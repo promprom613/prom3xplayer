@@ -51,6 +51,28 @@ object P3xArtCache {
      * A cover borrowed from another song, for songs without one. The same song always gets the
      * same borrowed cover once picked. Null when the option is off or nothing is cached yet.
      */
+    @Volatile
+    private var poolFiles: List<File> = emptyList()
+    @Volatile
+    private var poolStamp = -1L
+    @Volatile
+    private var poolCheckedAt = 0L
+
+    /** The list of borrowable covers, re-read only when the cache folder actually changed. */
+    private fun pool(dir: File): List<File> {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - poolCheckedAt > 5_000L || poolStamp < 0) {
+            poolCheckedAt = now
+            val stamp = dir.lastModified()
+            if (stamp != poolStamp || poolFiles.isEmpty()) {
+                poolStamp = stamp
+                poolFiles = dir.listFiles { f -> f.name.endsWith(".img") && f.length() > 0 }
+                    ?.sortedBy { it.name } ?: emptyList()
+            }
+        }
+        return poolFiles
+    }
+
     fun randomFor(context: Context, id: Long): File? {
         try {
             val ctx = context.applicationContext
@@ -60,12 +82,20 @@ object P3xArtCache {
             val map = ctx.getSharedPreferences("p3x_random_cover_map", 0)
             val saved = map.getString("c$id", null)?.let { File(dir, it) }
             if (saved != null && saved.length() > 0) return saved
-            val pool = dir.listFiles { f ->
-                f.name.endsWith(".img") && f.length() > 0 &&
-                    !f.name.startsWith(id.toString() + "_")
-            }?.sortedBy { it.name } ?: return null
-            if (pool.isEmpty()) return null
-            val pick = pool[Math.floorMod(id.hashCode() * 31 + 7, pool.size)]
+            val prefix = id.toString() + "_"
+            val all = pool(dir)
+            if (all.isEmpty()) return null
+            // never borrow the song's own file; the pick is stable for a given song
+            val start = Math.floorMod(id.hashCode() * 31 + 7, all.size)
+            var pick: File? = null
+            for (k in all.indices) {
+                val f = all[(start + k) % all.size]
+                if (!f.name.startsWith(prefix)) {
+                    pick = f
+                    break
+                }
+            }
+            if (pick == null) return null
             map.edit().putString("c$id", pick.name).apply()
             return pick
         } catch (e: Exception) {

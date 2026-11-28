@@ -67,7 +67,13 @@ constructor(
     var syncMarquee: Boolean = false
         set(v) {
             field = v
-            ellipsize = if (v) null else android.text.TextUtils.TruncateAt.MARQUEE
+            if (v) {
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setHorizontallyScrolling(false)
+            } else {
+                ellipsize = android.text.TextUtils.TruncateAt.MARQUEE
+                setHorizontallyScrolling(true)
+            }
             invalidate()
         }
 
@@ -83,30 +89,47 @@ constructor(
     private var lastLayout: android.text.Layout? = null
 
     // a relayout (e.g. after pressing a button) silently stops the marquee: restart it once
+    /** Draws the text itself: centered when it fits, otherwise scrolling on the shared clock. */
+    private fun drawSynced(canvas: android.graphics.Canvas) {
+        val t = text?.toString() ?: ""
+        if (t.isEmpty()) return
+        val avail = (width - compoundPaddingLeft - compoundPaddingRight).toFloat()
+        if (avail <= 0f) return
+        val d = resources.displayMetrics.density
+        syncPaint.set(paint)
+        syncPaint.color = currentTextColor
+        val fm = syncPaint.fontMetrics
+        val tw = syncPaint.measureText(t)
+        val lay = layout
+        val base = if (lay != null) (extendedPaddingTop + lay.getLineBaseline(0)).toFloat()
+        else extendedPaddingTop - fm.top
+        val left = compoundPaddingLeft.toFloat()
+        canvas.save()
+        // the framework may have scrolled this view; draw in plain view coordinates
+        canvas.translate(scrollX.toFloat(), scrollY.toFloat())
+        canvas.clipRect(left, 0f, left + avail, height.toFloat())
+        if (tw <= avail) {
+            val hg = gravity and android.view.Gravity.HORIZONTAL_GRAVITY_MASK
+            val x = when (hg) {
+                android.view.Gravity.CENTER_HORIZONTAL -> left + (avail - tw) / 2f
+                android.view.Gravity.RIGHT, android.view.Gravity.END -> left + avail - tw
+                else -> left
+            }
+            canvas.drawText(t, x, base, syncPaint)
+            canvas.restore()
+            return
+        }
+        val cycle = tw + 56f * d
+        val off = P3xMarqueeClock.offset(t, 42f * d, cycle)
+        canvas.drawText(t, left - off, base, syncPaint)
+        canvas.drawText(t, left - off + cycle, base, syncPaint)
+        canvas.restore()
+        postInvalidateOnAnimation()
+    }
+
     override fun onDraw(canvas: android.graphics.Canvas) {
         if (syncMarquee) {
-            val t = text?.toString() ?: ""
-            val lay = layout
-            val avail = width - compoundPaddingLeft - compoundPaddingRight
-            if (lay == null || t.isEmpty() || avail <= 0 ||
-                paint.measureText(t) <= avail) {
-                super.onDraw(canvas)
-                return
-            }
-            val d = resources.displayMetrics.density
-            syncPaint.set(paint)
-            syncPaint.color = currentTextColor
-            val tw = syncPaint.measureText(t)
-            val cycle = tw + 56f * d
-            val off = P3xMarqueeClock.offset(t, 42f * d, cycle)
-            val left = compoundPaddingLeft.toFloat()
-            val base = (extendedPaddingTop + lay.getLineBaseline(0)).toFloat()
-            canvas.save()
-            canvas.clipRect(left, 0f, (width - compoundPaddingRight).toFloat(), height.toFloat())
-            canvas.drawText(t, left - off, base, syncPaint)
-            canvas.drawText(t, left - off + cycle, base, syncPaint)
-            canvas.restore()
-            postInvalidateOnAnimation()
+            drawSynced(canvas)
             return
         }
         super.onDraw(canvas)

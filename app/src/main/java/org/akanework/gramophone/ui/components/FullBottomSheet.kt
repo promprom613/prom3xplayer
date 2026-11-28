@@ -277,6 +277,7 @@ class FullBottomSheet
     private val p3xAdd: android.widget.ImageView?
     private var p3xLiked = false
     private var p3xPendingUntil = 0L
+    private var p3xLastTransitionId: String? = null
     private var p3xAccent: Int = Color.WHITE
         set(v) {
             field = v
@@ -1538,6 +1539,13 @@ class FullBottomSheet
         p3xPendingUntil = 0L
         p3xSetLiked((mediaItem?.mediaMetadata?.userRating as? HeartRating)?.isHeart == true)
         p3xUpdatePlaylistLabel(mediaItem)
+        // liking rewrites the item (same song, playlist changed): do not redo cover, colors and
+        // title, that is what made the repeat button flicker
+        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED &&
+            mediaItem != null && mediaItem.mediaId == p3xLastTransitionId) {
+            return
+        }
+        p3xLastTransitionId = mediaItem?.mediaId
         if (instance?.mediaItemCount != 0) {
             bottomSheetFullCover.dispose()
             bottomSheetFullCover.loadNoPlaceholder(mediaItem?.mediaMetadata?.artworkUri) {

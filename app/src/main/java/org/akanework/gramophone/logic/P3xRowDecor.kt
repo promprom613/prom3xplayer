@@ -151,6 +151,13 @@ class P3xRowDecor(private val density: Float) : Drawable(), Animatable {
 
     override fun isRunning() = running
 
+    // views call this when they are detached or hidden: never keep timers running off screen
+    override fun setVisible(visible: Boolean, restart: Boolean): Boolean {
+        val changed = super.setVisible(visible, restart)
+        if (!visible) stop() else if (animate) start()
+        return changed
+    }
+
     override fun setAlpha(alpha: Int) {}
     override fun setColorFilter(colorFilter: ColorFilter?) {}
 

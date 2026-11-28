@@ -136,6 +136,17 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
         stickyHolder = h
         stickyFrame = frame
         bindDecor(h)
+        val sl = object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                ensureStickyText()
+            }
+
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                ensureStickyText()
+            }
+        }
+        stickyScroll = sl
+        rv.addOnScrollListener(sl)
         val ll = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateSticky() }
         stickyLayout = ll
         rv.addOnLayoutChangeListener(ll)
@@ -177,10 +188,22 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
             lastHasImage = hasImage
             applyStickyLook(v, rv)
         }
+        ensureStickyText()
         if (v.visibility != View.VISIBLE) v.visibility = View.VISIBLE
         if (v.alpha != 1f) v.alpha = 1f
         val ty = rv.paddingTop.toFloat()
         if (v.translationY != ty) v.translationY = ty
+    }
+
+    /** The pinned bar must always show its text: rebind it if anything blanked or hid it. */
+    private fun ensureStickyText() {
+        val h = stickyHolder ?: return
+        val c = h.counter
+        if (c.text.isNullOrEmpty() || c.visibility != View.VISIBLE || c.alpha != 1f) {
+            c.visibility = View.VISIBLE
+            c.alpha = 1f
+            bindDecor(h)
+        }
     }
 
     private fun removeSticky() {

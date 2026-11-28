@@ -1013,6 +1013,7 @@ class MainActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        idleHandler.removeCallbacksAndMessages(null)
         bgPrefs?.unregisterOnSharedPreferenceChangeListener(bgPrefListener)
         // https://github.com/androidx/media/issues/805
         if (needsMissingOnDestroyCallWorkarounds()

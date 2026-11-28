@@ -30,6 +30,7 @@ object P3xSelectionBar {
     private var allSongs: (() -> List<MediaItem>)? = null
     private var activity: MainActivity? = null
     private var backCb: OnBackPressedCallback? = null
+    private var observed = false
 
     fun ensure(a: MainActivity, songs: () -> List<MediaItem>) {
         allSongs = songs
@@ -42,6 +43,24 @@ object P3xSelectionBar {
             activity = a
         }
         if (bar == null) build(a)
+        if (!observed) {
+            observed = true
+            a.lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
+                override fun onDestroy(owner: androidx.lifecycle.LifecycleOwner) {
+                    // never keep the activity alive through this singleton
+                    P3xSelection.onChanged = null
+                    P3xSelection.items.clear()
+                    (bar?.parent as? ViewGroup)?.removeView(bar)
+                    bar = null
+                    count = null
+                    backCb?.remove()
+                    backCb = null
+                    allSongs = null
+                    activity = null
+                    observed = false
+                }
+            })
+        }
         if (backCb == null) {
             backCb = object : OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
