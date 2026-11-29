@@ -37,8 +37,12 @@ object P3xArtCache {
             val files = File(context.cacheDir, DIR).listFiles() ?: return
             var total = files.sumOf { it.length() }
             if (total <= MAX_BYTES) return
+            // covers that were handed to songs without art must survive, or those songs change
+            val keep = context.applicationContext.getSharedPreferences("p3x_random_cover_map", 0)
+                .all.values.mapNotNull { it as? String }.toSet()
             for (f in files.sortedBy { it.lastModified() }) {
                 if (total <= TRIM_TO) break
+                if (f.name in keep) continue
                 total -= f.length()
                 f.delete()
             }

@@ -301,32 +301,55 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
     }
 
     // pause playback when media volume is turned down to 0%, resume when it goes back up
-    // (only if that pause was caused by the volume, a manual pause stays paused)
+    // (only if that pause was caused by the volume, a manual pause stays paused).
+    // Three independent signals feed handleVolume() so one of them being late, frozen or missing
+    // on a given Android version can no longer leave the song stuck paused.
     private var pausedByVolume = false
     private var volumeActionAt = 0L
+    private var lastVolume = -1
     private val volumeZeroReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != "android.media.VOLUME_CHANGED_ACTION") return
             if (intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1)
                 != android.media.AudioManager.STREAM_MUSIC) return
-            val vol = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", -1)
-            val prev = intent.getIntExtra("android.media.EXTRA_PREV_VOLUME_STREAM_VALUE", -1)
-            val sp = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-            if (vol == 0 && prev != 0 && sp.getBoolean("p3x_pause_at_zero", true)) {
-                controller?.let {
-                    if (it.playWhenReady) {
-                        pausedByVolume = true
-                        volumeActionAt = android.os.SystemClock.elapsedRealtime()
-                        it.pause()
-                    }
-                }
-            } else if (vol > 0 && prev == 0 && pausedByVolume &&
-                sp.getBoolean("p3x_resume_on_volume", true)
-            ) {
-                pausedByVolume = false
+            handleVolume(currentMusicVolume())
+        }
+    }
+    private val volumeObserver = object : android.database.ContentObserver(
+        Handler(Looper.getMainLooper())
+    ) {
+        override fun onChange(selfChange: Boolean) {
+            handleVolume(currentMusicVolume())
+        }
+    }
+
+    private fun currentMusicVolume(): Int = try {
+        (getSystemService(AUDIO_SERVICE) as android.media.AudioManager)
+            .getStreamVolume(android.media.AudioManager.STREAM_MUSIC)
+    } catch (e: Exception) {
+        -1
+    }
+
+    private fun setPausedByVolume(v: Boolean) {
+        pausedByVolume = v
+        getSharedPreferences("p3x_state", 0).edit().putBoolean("paused_by_volume", v).apply()
+    }
+
+    private fun handleVolume(vol: Int) {
+        if (vol < 0 || vol == lastVolume) return
+        lastVolume = vol
+        val sp = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+        val c = controller ?: return
+        if (vol == 0) {
+            if (sp.getBoolean("p3x_pause_at_zero", true) && c.playWhenReady) {
                 volumeActionAt = android.os.SystemClock.elapsedRealtime()
-                controller?.let { if (!it.playWhenReady) it.play() }
+                setPausedByVolume(true)
+                c.pause()
             }
+        } else if (pausedByVolume && sp.getBoolean("p3x_resume_on_volume", true)) {
+            volumeActionAt = android.os.SystemClock.elapsedRealtime()
+            setPausedByVolume(false)
+            if (!c.playWhenReady) c.play()
         }
     }
 
@@ -357,6 +380,15 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
             @SuppressLint("WrongConstant")
             ContextCompat.RECEIVER_EXPORTED
         )
+        pausedByVolume = getSharedPreferences("p3x_state", 0).getBoolean("paused_by_volume", false)
+        lastVolume = currentMusicVolume()
+        try {
+            contentResolver.registerContentObserver(
+                android.provider.Settings.System.CONTENT_URI, true, volumeObserver
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "volume observer unavailable", e)
+        }
         instanceForWidgetAndLyricsOnly = this
         internalPlaybackThread.start()
         playbackHandler = Handler(internalPlaybackThread.looper)
@@ -806,6 +838,11 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         unregisterReceiver(seekReceiver)
         unregisterReceiver(btReceiver)
         unregisterReceiver(volumeZeroReceiver)
+        try {
+            contentResolver.unregisterContentObserver(volumeObserver)
+        } catch (e: Exception) {
+            // already gone
+        }
         prefs.unregisterOnSharedPreferenceChangeListener(this)
         // Important: this must happen before sending stop() as that changes state ENDED -> IDLE
         lastPlayedManager.save()
@@ -1054,7 +1091,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
             when (customCommand.customAction) {
                 SERVICE_POWER_OFF -> {
                     // literal off switch: pause, shuffle off, timers off, drop notification + service
-                    pausedByVolume = false
+                    setPausedByVolume(false)
                     timerDuration = null
                     this.controller?.let {
                         it.shuffleModeEnabled = false
@@ -1332,6 +1369,11 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         Haptics.tick(this, background = true)
     }
 
+    override fun onDeviceVolumeChanged(volume: Int, muted: Boolean) {
+        // the player reports it too (works even when the broadcast does not arrive)
+        handleVolume(if (muted) 0 else currentMusicVolume())
+    }
+
     override fun onPlayWhenReadyChanged(
         playWhenReady: Boolean,
         reason: @Player.PlayWhenReadyChangeReason Int
@@ -1339,7 +1381,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
             // a manual play/pause cancels the pending "resume when volume goes up"
             if (android.os.SystemClock.elapsedRealtime() - volumeActionAt > 2000L)
-                pausedByVolume = false
+                setPausedByVolume(false)
             hapticTick()
         }
         if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {

@@ -328,6 +328,7 @@ class GramophoneApplication : Application(), SingletonImageLoader.Factory,
         return ImageLoader.Builder(context)
             .diskCache(null)
             .components {
+                add(org.akanework.gramophone.logic.utils.P3xCoverInterceptor())
                 add(CoilArtPipeline.ThumbnailKeyer())
                 add(CoilArtPipeline.AlbumThumbnailKeyer())
                 add(CoilArtPipeline.AudioCoverKeyer())

@@ -1541,11 +1541,12 @@ class FullBottomSheet
         p3xUpdatePlaylistLabel(mediaItem)
         // liking rewrites the item (same song, playlist changed): do not redo cover, colors and
         // title, that is what made the repeat button flicker
+        val p3xKey = mediaItem?.let { it.mediaId + "|" + it.mediaMetadata.artworkUri }
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED &&
-            mediaItem != null && mediaItem.mediaId == p3xLastTransitionId) {
+            p3xKey != null && p3xKey == p3xLastTransitionId) {
             return
         }
-        p3xLastTransitionId = mediaItem?.mediaId
+        p3xLastTransitionId = p3xKey
         if (instance?.mediaItemCount != 0) {
             bottomSheetFullCover.dispose()
             bottomSheetFullCover.loadNoPlaceholder(mediaItem?.mediaMetadata?.artworkUri) {
