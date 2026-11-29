@@ -332,14 +332,18 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
 
     private fun setPausedByVolume(v: Boolean) {
         pausedByVolume = v
+        // After a pause the service normally leaves the foreground after 2 minutes. Then Android
+        // may freeze it or refuse to bring it back, and turning the volume up could no longer
+        // resume the song. While a volume pause is active it stays in the foreground.
+        setForegroundServiceTimeoutMs(if (v) 6L * 60 * 60 * 1000 else 120000L)
         getSharedPreferences("p3x_state", 0).edit().putBoolean("paused_by_volume", v).apply()
     }
 
     private fun handleVolume(vol: Int) {
         if (vol < 0 || vol == lastVolume) return
+        val c = controller ?: return
         lastVolume = vol
         val sp = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
-        val c = controller ?: return
         if (vol == 0) {
             if (sp.getBoolean("p3x_pause_at_zero", true) && c.playWhenReady) {
                 volumeActionAt = android.os.SystemClock.elapsedRealtime()
