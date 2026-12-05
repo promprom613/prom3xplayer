@@ -17,6 +17,8 @@
  */
 package org.akanework.gramophone.ui.components
 
+import org.akanework.gramophone.logic.P3xAnim
+import org.akanework.gramophone.logic.p3xStart
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -109,17 +111,17 @@ class SquigglyProgress : Drawable() {
             if (field) {
                 lastFrameTime = SystemClock.uptimeMillis()
             }
-            heightAnimator?.cancel()
+            P3xAnim.cancel(heightAnimator)
             heightAnimator =
                 ValueAnimator.ofFloat(heightFraction, if (animate) 1f else 0f).apply {
                     if (animate) {
-                        startDelay = 60
-                        duration = 800
+                        startDelay = P3xAnim.ms(60)
+                        duration = P3xAnim.ms(800)
                         interpolator = PathInterpolator(
                             0.05f, 0.7f, 0.1f, 1f
                         )
                     } else {
-                        duration = 550
+                        duration = P3xAnim.ms(550)
                         interpolator = PathInterpolator(
                             0f, 0f, 0f, 1f
                         )
@@ -135,7 +137,7 @@ class SquigglyProgress : Drawable() {
                             }
                         }
                     )
-                    start()
+                    p3xStart(if (animate) 800L else 550L)
                 }
         }
 

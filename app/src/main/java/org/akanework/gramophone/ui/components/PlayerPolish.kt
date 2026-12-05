@@ -1,5 +1,9 @@
 package org.akanework.gramophone.ui.components
 
+import org.akanework.gramophone.logic.P3xAnim
+import org.akanework.gramophone.logic.p3xStart
+import org.akanework.gramophone.logic.p3xCancel
+import org.akanework.gramophone.logic.p3xAnimate
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.TimeInterpolator
@@ -94,11 +98,11 @@ object ArtBlur {
             return
         }
         val old = iv.drawable
-        iv.animate().cancel()
+        iv.p3xCancel()
         if (old == null) {
             iv.setImageDrawable(d)
             iv.alpha = 0f
-            iv.animate().alpha(1f).setDuration(250).start()
+            iv.p3xAnimate().alpha(1f).setDuration(250).start()
             return
         }
         val from = if (old is TransitionDrawable) old.getDrawable(1) else old
@@ -106,7 +110,7 @@ object ArtBlur {
         td.isCrossFadeEnabled = true
         iv.alpha = 1f
         iv.setImageDrawable(td)
-        td.startTransition(ms)
+        td.startTransition(P3xAnim.real(ms.toLong()).toInt())
     }
 
     private fun blur(src: Bitmap): Bitmap {
@@ -433,11 +437,11 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
             return
         }
         val old = v.bg.drawable
-        v.bg.animate().cancel()
+        v.bg.p3xCancel()
         if (old == null) {
             v.bg.setImageDrawable(d)
             v.bg.alpha = 0f
-            v.bg.animate().alpha(1f).setDuration(250).start()
+            v.bg.p3xAnimate().alpha(1f).setDuration(250).start()
             return
         }
         val from = if (old is TransitionDrawable) old.getDrawable(1) else old
@@ -445,7 +449,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         td.isCrossFadeEnabled = true
         v.bg.alpha = 1f
         v.bg.setImageDrawable(td)
-        td.startTransition(320)
+        td.startTransition(P3xAnim.real(320).toInt())
     }
 
     // ---------------------------------------------------------------- ghosts (neighbour pages)
@@ -549,18 +553,18 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         shownLine = text
         views?.let { tv.setTextColor(it.details.currentTextColor) }
         val dy = 10 * density
-        tv.animate().cancel()
+        tv.p3xCancel()
         if (tv.text.isNullOrEmpty() || tv.alpha < 0.05f) {
             tv.text = text
             tv.translationY = dy
             tv.alpha = 0f
-            tv.animate().alpha(1f).translationY(0f).setDuration(260).start()
+            tv.p3xAnimate().alpha(1f).translationY(0f).setDuration(260).start()
             return
         }
-        tv.animate().alpha(0f).translationY(-dy).setDuration(140).withEndAction {
+        tv.p3xAnimate().alpha(0f).translationY(-dy).setDuration(140).withEndAction {
             tv.text = text
             tv.translationY = dy
-            tv.animate().alpha(1f).translationY(0f).setDuration(240).start()
+            tv.p3xAnimate().alpha(1f).translationY(0f).setDuration(240).start()
         }.start()
     }
 
@@ -605,14 +609,14 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
                     if (committing) {
                         grabCommit()
                     } else if (settle != null) {
-                        settle?.cancel()
+                        P3xAnim.cancel(settle)
                         settle = null
                         dragBase = currentC
                         grabbed = true
                     }
                     velocity = VelocityTracker.obtain().also { it.addMovement(ev) }
                 } else if (!committing) {
-                    settle?.end()
+                    P3xAnim.end(settle)
                 }
                 return false
             }
@@ -760,10 +764,10 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         val w = sheet.width.toFloat().coerceAtLeast(1f)
         val dist = abs(target - currentC)
         val frac = (dist / w).coerceIn(0f, 1f)
-        settle?.cancel()
+        P3xAnim.cancel(settle)
         val a = ValueAnimator.ofFloat(currentC, target)
         val durMs = if (commit) 1150f + 450f * frac else 380f + 260f * frac
-        a.duration = durMs.toLong()
+        a.duration = P3xAnim.ms(durMs.toLong())
         val toward = if (target >= currentC) vx else -vx
         val m0 = if (dist < 1f) 1f else
             (maxOf(toward, 0f) * (durMs / 1000f) / dist).coerceIn(0.8f, 2.5f)
@@ -794,7 +798,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
             }
         })
         settle = a
-        a.start()
+        a.p3xStart(durMs.toLong())
     }
 
     // ---------------------------------------------------------------- finishing a song change
@@ -822,7 +826,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
     private fun forceText(tv: TextView, text: CharSequence) {
         (tv.getTag(R.id.fade_out_animation) as? android.view.ViewPropertyAnimator)?.cancel()
         (tv.getTag(R.id.fade_in_animation) as? android.view.ViewPropertyAnimator)?.cancel()
-        tv.animate().cancel()
+        tv.p3xCancel()
         tv.setTag(androidx.core.R.id.text, null)
         tv.text = text
         tv.alpha = 1f
@@ -861,7 +865,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         val target = commitTarget
         val old = commitOld
         val oldDrawable = commitOldDrawable
-        settle?.cancel()
+        P3xAnim.cancel(settle)
         settle = null
         val incoming = if (dir > 0) v.gPrev else v.gNext
         // where the incoming page is right now becomes the new "current" offset

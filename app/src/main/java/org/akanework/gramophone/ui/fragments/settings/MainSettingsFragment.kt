@@ -43,7 +43,7 @@ class MainSettingsFragment : BasePreferenceFragment() {
             }
 
             "p3x_tutorial" -> {
-                startActivity(org.akanework.gramophone.ui.TutorialActivity::class.java)
+                startActivity(android.content.Intent(requireContext(), org.akanework.gramophone.ui.P3xTourActivity::class.java).putExtra(org.akanework.gramophone.ui.P3xTourActivity.EXTRA_RESTART, true))
                 return true
             }
 

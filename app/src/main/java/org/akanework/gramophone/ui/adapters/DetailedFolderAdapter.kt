@@ -17,6 +17,9 @@
 
 package org.akanework.gramophone.ui.adapters
 
+import org.akanework.gramophone.logic.P3xAnim
+import org.akanework.gramophone.logic.P3xItemAnimator
+import org.akanework.gramophone.logic.p3xAnimate
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -311,7 +314,7 @@ class DetailedFolderAdapter(
                 doUpdate()
                 return@let
             }
-            val animation = AnimationUtils.loadAnimation(
+            val animation = P3xAnim.load(
                 it.context,
                 if (invertedDirection) R.anim.slide_out_right else R.anim.slide_out_left
             )
@@ -325,9 +328,9 @@ class DetailedFolderAdapter(
                         throw IllegalStateException("unexpected onFullyDrawnListener")
                     val next = {
                         it.alpha = 1f
-                        it.itemAnimator = DefaultItemAnimator()
+                        it.itemAnimator = P3xItemAnimator()
                         it.startAnimation(
-                            AnimationUtils.loadAnimation(
+                            P3xAnim.load(
                                 it.context,
                                 if (invertedDirection) R.anim.slide_in_left else R.anim.slide_in_right
                             )
@@ -370,7 +373,7 @@ class DetailedFolderAdapter(
                 }
 
                 override fun handleOnBackCancelled() {
-                    recyclerView?.animate()
+                    recyclerView?.p3xAnimate()
                         ?.translationX(0f)
                         ?.alpha(1f)
                         ?.setDuration(150)
@@ -390,7 +393,7 @@ class DetailedFolderAdapter(
                             val remainingFraction = 1f - backProgress
                             val duration = (150 * remainingFraction).toLong().coerceAtLeast(50)
 
-                            it.animate()
+                            it.p3xAnimate()
                                 .translationX(width * 0.3f)
                                 .alpha(0f)
                                 .setDuration(duration)
@@ -402,9 +405,9 @@ class DetailedFolderAdapter(
                                     val i = AtomicInteger(2)
                                     val next = {
                                         it.alpha = 1f
-                                        it.itemAnimator = DefaultItemAnimator()
+                                        it.itemAnimator = P3xItemAnimator()
                                         it.startAnimation(
-                                            AnimationUtils.loadAnimation(
+                                            P3xAnim.load(
                                                 it.context,
                                                 R.anim.slide_in_left
                                             )
@@ -421,7 +424,7 @@ class DetailedFolderAdapter(
                                 }
                                 .start()
                         } else {
-                            it.animate()
+                            it.p3xAnimate()
                                 .translationX(0f)
                                 .alpha(1f)
                                 .setDuration(150)

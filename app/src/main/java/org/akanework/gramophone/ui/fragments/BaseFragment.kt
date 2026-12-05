@@ -44,9 +44,13 @@ abstract class BaseFragment(val wantsPlayer: Boolean? = null) : Fragment() {
         super.onCreate(savedInstanceState)
         // Enable material transitions.
         enterTransition = MaterialSharedAxis(MaterialSharedAxis.X, /* forward= */ true)
+            .apply { duration = org.akanework.gramophone.logic.P3xAnim.ms(450) }
         returnTransition = MaterialSharedAxis(MaterialSharedAxis.X, /* forward= */ false)
+            .apply { duration = org.akanework.gramophone.logic.P3xAnim.ms(450) }
         exitTransition = MaterialSharedAxis(MaterialSharedAxis.X, /* forward= */ true)
+            .apply { duration = org.akanework.gramophone.logic.P3xAnim.ms(450) }
         reenterTransition = MaterialSharedAxis(MaterialSharedAxis.X, /* forward= */ false)
+            .apply { duration = org.akanework.gramophone.logic.P3xAnim.ms(450) }
     }
 
     // https://github.com/material-components/material-components-android/issues/1984#issuecomment-1089710991

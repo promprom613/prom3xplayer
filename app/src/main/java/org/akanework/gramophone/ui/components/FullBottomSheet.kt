@@ -17,6 +17,10 @@
 
 package org.akanework.gramophone.ui.components
 
+import org.akanework.gramophone.logic.P3xAnim
+import org.akanework.gramophone.logic.p3xStart
+import org.akanework.gramophone.logic.p3xCancel
+import org.akanework.gramophone.logic.p3xAnimate
 import org.akanework.gramophone.logic.p3xBoost
 import org.akanework.gramophone.logic.gramophoneApplication
 import android.animation.ValueAnimator
@@ -180,7 +184,7 @@ class FullBottomSheet
 
     companion object {
         const val SLIDER_UPDATE_INTERVAL: Long = 100
-        const val BACKGROUND_COLOR_TRANSITION_SEC: Long = 300
+        val BACKGROUND_COLOR_TRANSITION_SEC: Long get() = P3xAnim.ms(300)
         const val FOREGROUND_COLOR_TRANSITION_SEC: Long = 150
         const val LYRIC_FADE_TRANSITION_SEC: Long = 125
         private const val TAG = "FullBottomSheet"
@@ -1417,17 +1421,17 @@ class FullBottomSheet
             }
 
             withContext(Dispatchers.Main) {
-                surfaceTransition.start()
-                primaryTransition.start()
-                secondaryContainerTransition.start()
-                onSecondaryContainerTransition.start()
-                colorContrastFaintedTransition.start()
-                colorOnSurfaceTransition.start()
-                lyricTextColorTransition.start()
-                lyricHighlightTlColorTransition.start()
-                loopTransition.start()
-                shuffleTransition.start()
-                favoriteTransition.start()
+                surfaceTransition.p3xStart(300)
+                primaryTransition.p3xStart(300)
+                secondaryContainerTransition.p3xStart(300)
+                onSecondaryContainerTransition.p3xStart(300)
+                colorContrastFaintedTransition.p3xStart(300)
+                colorOnSurfaceTransition.p3xStart(300)
+                lyricTextColorTransition.p3xStart(300)
+                lyricHighlightTlColorTransition.p3xStart(300)
+                loopTransition.p3xStart(300)
+                shuffleTransition.p3xStart(300)
+                favoriteTransition.p3xStart(300)
 
                 // Note: Animator.addListener isn't thread-safe on all Android versions, ensure we
                 // stay on the main thread to avoid crashes.
@@ -1520,13 +1524,13 @@ class FullBottomSheet
     }
 
     private suspend fun ValueAnimator.awaitEnd() {
-        if (!isStarted)
+        if (!isStarted && !P3xAnim.isManualRunning(this))
             return
         val waiter = CompletableDeferred<Unit>()
         doOnEnd {
             waiter.complete(Unit)
         }
-        if (!isStarted)
+        if (!isStarted && !P3xAnim.isManualRunning(this))
             return
         waiter.await()
     }
@@ -1650,7 +1654,7 @@ class FullBottomSheet
         val fromHeart = heart?.imageTintList?.defaultColor ?: p3xAccent
         val fromTitle = bottomSheetFullTitle.currentTextColor
         p3xAnim = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 220
+            duration = P3xAnim.ms(220)
             addUpdateListener {
                 val f = it.animatedFraction
                 heart?.imageTintList = ColorStateList.valueOf(
@@ -1660,21 +1664,21 @@ class FullBottomSheet
                     androidx.core.graphics.ColorUtils.blendARGB(fromTitle, toTitle, f)
                 )
             }
-            start()
+            p3xStart(220)
         }
         heart?.let { h ->
-            h.animate().cancel()
+            h.p3xCancel()
             h.scaleX = 1f
             h.scaleY = 1f
             if (p3xLiked) {
-                h.animate().scaleX(1.35f).scaleY(1.35f).setDuration(110).withEndAction {
-                    h.animate().scaleX(1f).scaleY(1f).setDuration(190)
+                h.p3xAnimate().scaleX(1.35f).scaleY(1.35f).setDuration(110).withEndAction {
+                    h.p3xAnimate().scaleX(1f).scaleY(1f).setDuration(190)
                         .setInterpolator(android.view.animation.OvershootInterpolator(2f))
                         .start()
                 }.start()
             } else {
-                h.animate().scaleX(0.8f).scaleY(0.8f).setDuration(90).withEndAction {
-                    h.animate().scaleX(1f).scaleY(1f).setDuration(140).start()
+                h.p3xAnimate().scaleX(0.8f).scaleY(0.8f).setDuration(90).withEndAction {
+                    h.p3xAnimate().scaleX(1f).scaleY(1f).setDuration(140).start()
                 }.start()
             }
         }

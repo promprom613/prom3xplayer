@@ -994,11 +994,12 @@ class MainActivity : BaseActivity() {
     private fun p3xMaybeShowTutorial() {
         p3xAskManageMedia()
         if (p3xTutorialShown || !ready || !hasWindowFocus()) return
-        if (prefs.getBoolean(TutorialActivity.PREF_DONE, false)) return
+        if (prefs.contains("p3x_tutorial_done")) prefs.edit().remove("p3x_tutorial_done").apply()
+        if (prefs.getBoolean(P3xTourActivity.PREF_DONE, false)) return
         p3xTutorialShown = true
         handler.postDelayed({
             if (!isFinishing && !isDestroyed)
-                startActivity(Intent(this, TutorialActivity::class.java))
+                startActivity(Intent(this, P3xTourActivity::class.java))
         }, 700)
     }
 

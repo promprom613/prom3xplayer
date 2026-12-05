@@ -1,5 +1,9 @@
 package org.akanework.gramophone.ui.components
 
+import org.akanework.gramophone.logic.P3xAnim
+import org.akanework.gramophone.logic.p3xStart
+import org.akanework.gramophone.logic.p3xCancel
+import org.akanework.gramophone.logic.p3xAnimate
 import android.animation.ObjectAnimator
 import android.content.Context
 import android.content.res.ColorStateList
@@ -104,13 +108,13 @@ class TabRail @JvmOverloads constructor(
 
     private fun fade(i: Int, on: Boolean) {
         ObjectAnimator.ofInt(circles[i], "alpha", circles[i].alpha, if (on) 255 else 0).apply {
-            duration = 180
-            start()
+            duration = P3xAnim.ms(180)
+            p3xStart(180)
         }
         tabButtons[i].imageTintList = ColorStateList.valueOf(if (on) onAccent() else idleTint)
-        if (on) tabButtons[i].animate().cancel().also {
+        if (on) tabButtons[i].p3xCancel().also {
             tabButtons[i].scaleX = 0.8f; tabButtons[i].scaleY = 0.8f
-            tabButtons[i].animate().scaleX(1f).scaleY(1f).setDuration(220)
+            tabButtons[i].p3xAnimate().scaleX(1f).scaleY(1f).setDuration(220)
                 .setInterpolator(android.view.animation.OvershootInterpolator(2f)).start()
         }
     }

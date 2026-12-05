@@ -1,5 +1,7 @@
 package org.akanework.gramophone.ui.components
 
+import org.akanework.gramophone.logic.P3xAnim
+import org.akanework.gramophone.logic.p3xStart
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
@@ -164,18 +166,18 @@ class LegacyLyricsAdapter(
             scaleX = animatedValue
             scaleY = animatedValue
         }
-        animator.duration = (LYRIC_SCROLL_DURATION * speed).toLong()
+        animator.duration = P3xAnim.ms((LYRIC_SCROLL_DURATION * speed).toLong())
         animator.interpolator = interpolator
-        animator.start()
+        animator.p3xStart((LYRIC_SCROLL_DURATION * speed).toLong())
 
         val colorAnimator = ValueAnimator.ofArgb(textColors.defaultColor, targetColor)
         colorAnimator.addUpdateListener { animation ->
             val animatedValue = animation.animatedValue as Int
             setTextColor(animatedValue)
         }
-        colorAnimator.duration = (LYRIC_SCROLL_DURATION * speed).toLong()
+        colorAnimator.duration = P3xAnim.ms((LYRIC_SCROLL_DURATION * speed).toLong())
         colorAnimator.interpolator = interpolator
-        colorAnimator.start()
+        colorAnimator.p3xStart((LYRIC_SCROLL_DURATION * speed).toLong())
     }
 
     private fun TextView.scaleText(scale: Float) {
@@ -288,7 +290,7 @@ class LegacyLyricsAdapter(
                                     0f,
                                     depth,
                                 )
-                                animator.setDuration(duration)
+                                animator.setDuration(P3xAnim.ms(duration))
                                 animator.interpolator = PathInterpolator(0.96f, 0.43f, 0.72f, 1f)
                                 animator.doOnEnd {
                                     val animator1 = ObjectAnimator.ofFloat(
@@ -297,11 +299,11 @@ class LegacyLyricsAdapter(
                                         depth,
                                         0f
                                     )
-                                    animator1.setDuration(durationReturn + ii * durationStep)
+                                    animator1.setDuration(P3xAnim.ms(durationReturn + ii * durationStep))
                                     animator1.interpolator = PathInterpolator(0.17f, 0f, -0.15f, 1f)
-                                    animator1.start()
+                                    animator1.p3xStart(durationReturn + ii * durationStep)
                                 }
-                                animator.start()
+                                animator.p3xStart(duration)
                             }
                         }
                     }

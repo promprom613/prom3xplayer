@@ -244,7 +244,7 @@ fun View.fadOutAnimation(
     setTag(
         R.id.fade_out_animation, animate()
             .alpha(0f)
-            .setDuration(CalculationUtils.lerp(0f, duration.toFloat(), this.alpha).toLong())
+            .setDuration(P3xAnim.ms(CalculationUtils.lerp(0f, duration.toFloat(), this.alpha).toLong()))
             .withEndAction {
                 this.visibility = visibility
                 setTag(R.id.fade_out_animation, null)
@@ -262,7 +262,7 @@ fun View.fadInAnimation(duration: Long = 300, completion: (() -> Unit)? = null) 
     setTag(
         R.id.fade_in_animation, animate()
             .alpha(1f)
-            .setDuration(CalculationUtils.lerp(duration.toFloat(), 0f, this.alpha).toLong())
+            .setDuration(P3xAnim.ms(CalculationUtils.lerp(duration.toFloat(), 0f, this.alpha).toLong()))
             .withEndAction {
                 setTag(R.id.fade_in_animation, null)
                 completion?.let {

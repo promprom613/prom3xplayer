@@ -50,6 +50,7 @@ open class MyRecyclerView : FixOnItemTouchListenerRecyclerView,
             addItemDecoration(GridPaddingDecoration(context))
         }
         arr.recycle()
+        itemAnimator = org.akanework.gramophone.logic.P3xItemAnimator()
     }
 
     constructor(context: Context, attributeSet: AttributeSet?)

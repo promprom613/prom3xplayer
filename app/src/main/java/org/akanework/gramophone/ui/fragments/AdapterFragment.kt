@@ -17,6 +17,7 @@
 
 package org.akanework.gramophone.ui.fragments
 
+import org.akanework.gramophone.logic.p3xAnimate
 import org.akanework.gramophone.ui.MainActivity
 import org.akanework.gramophone.logic.gramophoneApplication
 import kotlinx.coroutines.flow.combine
@@ -125,13 +126,13 @@ class AdapterFragment : BaseFragment(null) {
                         android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
                             if (!busy && pull >= trigger) {
                                 busy = true
-                                spinner.animate().translationY(16 * d).alpha(1f).setDuration(150).start()
+                                spinner.p3xAnimate().translationY(16 * d).alpha(1f).setDuration(150).start()
                                 (activity as? MainActivity)?.updateLibrary(smartScanFirst = true, then = {
-                                    spinner.animate().alpha(0f).translationY(-60 * d).setDuration(250)
+                                    spinner.p3xAnimate().alpha(0f).translationY(-60 * d).setDuration(250)
                                         .withEndAction { busy = false }.start()
                                 })
                             } else if (!busy) {
-                                spinner.animate().alpha(0f).translationY(-60 * d).setDuration(200).start()
+                                spinner.p3xAnimate().alpha(0f).translationY(-60 * d).setDuration(200).start()
                             }
                             pull = 0f
                         }

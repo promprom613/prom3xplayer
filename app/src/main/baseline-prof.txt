@@ -19,7 +19,6 @@ Landroidx/viewpager2/widget/ViewPager2;
 Lorg/akanework/gramophone/ui/fragments/BasePreferenceFragment;
 Lorg/akanework/gramophone/ui/fragments/BaseSettingsActivity;
 Lorg/akanework/gramophone/ui/components/NoAppFallbackPreference;
-Lorg/akanework/gramophone/ui/TutorialActivity;
 Lorg/akanework/gramophone/logic/LikedSongs;
 Lorg/akanework/gramophone/logic/BlackStatusBar;
 Lorg/akanework/gramophone/logic/PlaylistCovers;
@@ -82,5 +81,3 @@ Lorg/akanework/gramophone/ui/fragments/settings/LyricSettingsFragment;
 HSPLorg/akanework/gramophone/ui/fragments/settings/LyricSettingsFragment;-><init>()V
 HSPLorg/akanework/gramophone/ui/fragments/settings/LyricSettingsFragment;->onCreatePreferences(Landroid/os/Bundle;Ljava/lang/String;)V
 HSPLorg/akanework/gramophone/ui/fragments/settings/LyricSettingsFragment;->onPreferenceTreeClick(Landroidx/preference/Preference;)Z
-HSPLorg/akanework/gramophone/ui/TutorialActivity;-><init>()V
-HSPLorg/akanework/gramophone/ui/TutorialActivity;->onCreate(Landroid/os/Bundle;)V

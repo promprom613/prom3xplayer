@@ -306,7 +306,7 @@
             android:exported="false" />
 
         <activity
-            android:name=".ui.TutorialActivity"
+            android:name=".ui.P3xTourActivity"
             android:exported="false" />
 
         <activity

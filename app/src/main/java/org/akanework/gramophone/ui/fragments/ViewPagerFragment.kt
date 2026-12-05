@@ -17,6 +17,7 @@
 
 package org.akanework.gramophone.ui.fragments
 
+import org.akanework.gramophone.logic.p3xAnimate
 import org.akanework.gramophone.logic.P3xToast
 
 import android.content.ActivityNotFoundException
@@ -315,7 +316,7 @@ class ViewPagerFragment : BaseFragment(true) {
                 org.akanework.gramophone.logic.P3xSearch.query.value = ""
                 val imm = requireContext().getSystemService(android.view.inputmethod.InputMethodManager::class.java)
                 imm.hideSoftInputFromWindow(edit.windowToken, 0)
-                bar.animate().translationY(-bar.height - 60 * d).alpha(0f).setDuration(200)
+                bar.p3xAnimate().translationY(-bar.height - 60 * d).alpha(0f).setDuration(200)
                     .withEndAction { bar.visibility = View.GONE }.start()
             }
             val back = object : androidx.activity.OnBackPressedCallback(false) {
@@ -341,7 +342,7 @@ class ViewPagerFragment : BaseFragment(true) {
                     bar.visibility = View.VISIBLE
                     bar.alpha = 0f
                     bar.translationY = -90 * d
-                    bar.animate().translationY(0f).alpha(1f).setDuration(220).start()
+                    bar.p3xAnimate().translationY(0f).alpha(1f).setDuration(220).start()
                     edit.requestFocus()
                     val imm = requireContext().getSystemService(android.view.inputmethod.InputMethodManager::class.java)
                     imm.showSoftInput(edit, 0)

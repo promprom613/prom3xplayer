@@ -277,7 +277,7 @@ class P3xLiveBackground(private val source: () -> Drawable?) : Drawable() {
         }
         when (phase) {
             1 -> {
-                fade += dt / 180f
+                fade += dt / P3xAnim.real(180).toFloat()
                 if (fade >= 1f) {
                     fade = 1f
                     shown = pending
@@ -287,7 +287,7 @@ class P3xLiveBackground(private val source: () -> Drawable?) : Drawable() {
             }
 
             2 -> {
-                fade -= dt / 260f
+                fade -= dt / P3xAnim.real(260).toFloat()
                 if (fade <= 0f) {
                     fade = 0f
                     phase = 0

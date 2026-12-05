@@ -17,6 +17,7 @@
 
 package org.akanework.gramophone.ui.components
 
+import org.akanework.gramophone.logic.p3xAnimate
 import org.akanework.gramophone.logic.p3xPop
 
 import android.content.Context
@@ -168,7 +169,7 @@ class PreviewBottomSheet(
                 if (swiping) {
                     val dx = event.x - downX
                     swiping = false
-                    textGroup.animate().translationX(0f).alpha(1f).setDuration(160).start()
+                    textGroup.p3xAnimate().translationX(0f).alpha(1f).setDuration(160).start()
                     if (abs(dx) > 72 * density) {
                         if (dx < 0) instance?.seekToNext() else instance?.seekToPrevious()
                     }
@@ -179,7 +180,7 @@ class PreviewBottomSheet(
             MotionEvent.ACTION_CANCEL -> {
                 if (swiping) {
                     swiping = false
-                    textGroup.animate().translationX(0f).alpha(1f).setDuration(160).start()
+                    textGroup.p3xAnimate().translationX(0f).alpha(1f).setDuration(160).start()
                     return true
                 }
             }

@@ -1,5 +1,6 @@
 package org.akanework.gramophone.ui.adapters
 
+import org.akanework.gramophone.logic.P3xAnim
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -126,6 +127,11 @@ class SongSwipeCallback(
     override fun getSwipeVelocityThreshold(defaultValue: Float) = Float.MAX_VALUE
 
     override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {}
+
+    // the spring-back after the release runs at the app's own speed, not the system's
+    override fun getAnimationDuration(
+        recyclerView: RecyclerView, animationType: Int, animateDx: Float, animateDy: Float
+    ): Long = P3xAnim.ms(super.getAnimationDuration(recyclerView, animationType, animateDx, animateDy))
 
     private var lastDx = 0f
     private var holding = false
