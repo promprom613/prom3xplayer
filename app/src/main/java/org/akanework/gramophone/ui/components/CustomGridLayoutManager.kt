@@ -48,6 +48,8 @@ class CustomGridLayoutManager(
         const val LIST_LANDSCAPE_SPAN_SIZE = 6 // 50%
         const val GRID_PORTRAIT_SPAN_SIZE = 6 // 50%
         const val GRID_LANDSCAPE_SPAN_SIZE = 3 // 25%
+        const val MINI_GRID_PORTRAIT_SPAN_SIZE = 3 // 25%
+        const val MINI_GRID_LANDSCAPE_SPAN_SIZE = 2
         const val COMPACT_GRID_PORTRAIT_SPAN_SIZE = 4 // 33%
         const val COMPACT_GRID_LANDSCAPE_SPAN_SIZE = 2 // 16%
     }

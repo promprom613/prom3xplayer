@@ -101,26 +101,45 @@
         <menu>
             <group android:checkableBehavior="single">
                 <item
-                    android:id="@+id/compact_list"
+                    android:id="@+id/p3x_text_list"
                     android:orderInCategory="0"
+                    android:title="@string/p3x_layout_text"
+                    app:showAsAction="never" />
+                <item
+                    android:id="@+id/p3x_tiny_list"
+                    android:orderInCategory="1"
+                    android:title="@string/p3x_layout_tiny"
+                    app:showAsAction="never" />
+                <item
+                    android:id="@+id/compact_list"
+                    android:orderInCategory="2"
                     android:title="@string/compact_list"
                     app:showAsAction="never" />
                 <item
                     android:id="@+id/list"
-                    android:orderInCategory="1"
+                    android:orderInCategory="3"
                     android:title="@string/list"
                     app:showAsAction="never" />
                 <item
+                    android:id="@+id/p3x_large_list"
+                    android:orderInCategory="4"
+                    android:title="@string/p3x_layout_large"
+                    app:showAsAction="never" />
+                <item
+                    android:id="@+id/p3x_mini_grid"
+                    android:orderInCategory="5"
+                    android:title="@string/p3x_layout_mini_grid"
+                    app:showAsAction="never" />
+                <item
                     android:id="@+id/compact_grid"
-                    android:orderInCategory="2"
+                    android:orderInCategory="6"
                     android:title="@string/compact_grid"
                     app:showAsAction="never" />
                 <item
                     android:id="@+id/grid"
-                    android:orderInCategory="3"
+                    android:orderInCategory="7"
                     android:title="@string/grid"
-                    app:showAsAction="never"
-                    tools:checked="true" />
+                    app:showAsAction="never" />
             </group>
         </menu>
     </item>

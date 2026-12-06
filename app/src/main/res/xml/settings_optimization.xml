@@ -102,5 +102,13 @@
             android:title="@string/p3x_opt_no_live_bg_t"
             app:iconSpaceReserved="false" />
 
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="opt_still_seek"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/p3x_opt_still_seek_s"
+            android:title="@string/p3x_opt_still_seek_t"
+            app:iconSpaceReserved="false" />
+
     </PreferenceCategory>
 </PreferenceScreen>

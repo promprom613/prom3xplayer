@@ -357,6 +357,7 @@ class ViewPagerFragment : BaseFragment(true) {
             }
         })
 
+        viewPager2.orientation = ViewPager2.ORIENTATION_VERTICAL // vertical rail, vertical slide
         viewPager2.isUserInputEnabled = false // the rail is the only way to switch tabs
 
         return rootView

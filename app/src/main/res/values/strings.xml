@@ -1399,7 +1399,7 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="p3x_tour_f_welcome_t">Welcome to prom3xplayer</string>
     <string name="p3x_tour_f_welcome_b">A fast, light, ad-free player. This tour is a game: 12 short chapters covering every feature and every setting. Change settings right inside it, skip any time, replay it from Settings.</string>
     <string name="p3x_tour_f_tab_rail_t">The tab rail</string>
-    <string name="p3x_tour_f_tab_rail_b">The floating pill on the right switches between Songs, Albums, Artists, Genres, Dates, Folders and Playlists. Tap an icon. There is no sideways page swipe, so song rows can use swipes.</string>
+    <string name="p3x_tour_f_tab_rail_b">The floating pill on the right switches between Songs, Albums, Artists, Genres, Dates, Folders and Playlists. Tap an icon and the page slides up or down, like the rail itself. There is no page swipe, so song rows can use swipes.</string>
     <string name="p3x_tour_f_power_t">The power button</string>
     <string name="p3x_tour_f_power_b">The button at the bottom of the rail is a full off switch: it stops the music, cancels shuffle, removes the app from recents and clears the notification.</string>
     <string name="p3x_tour_f_top_bar_t">The pinned top bar</string>
@@ -1505,4 +1505,16 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="p3x_tour_ch_12">Optimization</string>
     <string name="p3x_tour_f_opt_note_t">If the app feels slow</string>
     <string name="p3x_tour_f_opt_note_b">Settings has an Optimization screen made for old phones. Performance mode switches everything on at once, or pick single switches: lighter or no blur, no cover colors, instant color changes, faster animations and more. Nothing is lost, switch any of them off again.</string>
+
+    <!-- Batch 15 -->
+    <string name="p3x_seek_style_t">Seek bar style</string>
+    <string name="p3x_layout_tiny">List (tiny)</string>
+    <string name="p3x_layout_text">Text only</string>
+    <string name="p3x_layout_large">List (large)</string>
+    <string name="p3x_layout_mini_grid">Grid (mini)</string>
+    <string name="p3x_opt_still_seek_t">Still seek bar</string>
+    <string name="p3x_opt_still_seek_s">The animated seek bar styles (comet, living wave, liquid, electric) stop moving. Pressing still animates.</string>
+    <string name="p3x_tour_k_seek">Pick the look of the player seek bar: 15 styles, one for each family from minimal to electric. They all follow the cover color.</string>
+    <string name="p3x_tour_f_display_t">Display modes</string>
+    <string name="p3x_tour_f_display_b">The sort button also holds Layout: text only, tiny, compact, list, large, and mini, compact or normal grids. Compact is now really compact.</string>
 </resources>

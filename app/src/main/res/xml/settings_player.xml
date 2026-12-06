@@ -58,14 +58,15 @@
             android:title="@string/settings_content_based_color"
             android:widgetLayout="@layout/preference_switch_widget" />
 
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
+        <DropDownPreference
+            android:defaultValue="0"
+            android:entries="@array/p3x_seek_style_names"
+            android:entryValues="@array/p3x_seek_style_values"
             android:icon="@drawable/ic_draw_abstract"
-            android:key="default_progress_bar"
-            android:layout="@layout/preference_switch"
-            android:summary="@string/settings_default_progress_bar_summary"
-            android:title="@string/settings_default_progress_bar"
-            android:widgetLayout="@layout/preference_switch_widget" />
+            android:key="p3x_seek_style"
+            android:layout="@layout/preference_dropdown_md"
+            android:title="@string/p3x_seek_style_t"
+            app:useSimpleSummaryProvider="true" />
 
         <SwitchPreferenceCompat
             android:defaultValue="true"

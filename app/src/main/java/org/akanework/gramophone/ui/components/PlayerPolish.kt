@@ -563,7 +563,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         val tv = lyricView ?: return
         if (text == shownLine) return
         shownLine = text
-        views?.let { tv.setTextColor(it.details.currentTextColor) }
+        tv.setTextColor(0xFFFFFFFF.toInt())
         val dy = 10 * density
         tv.p3xCancel()
         if (tv.text.isNullOrEmpty() || tv.alpha < 0.05f) {
@@ -758,6 +758,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
             commitOld = p.currentMediaItem
             commitOldDrawable = views?.cover?.drawable
             prepareClone(dir)
+            target?.let { sheet.p3xEarlyChange(it) }
             if (dir > 0) {
                 val wasRestart = restart
                 p.seekToPrevious()

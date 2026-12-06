@@ -65,6 +65,7 @@ internal object P3xTourSteps {
         f("f_search", 2, R.string.p3x_tour_f_search_t, R.string.p3x_tour_f_search_b, P3xTourMocks.TOP_BAR, 1),
         f("f_sort", 2, R.string.p3x_tour_f_sort_t, R.string.p3x_tour_f_sort_b, P3xTourMocks.TOP_BAR, 2),
         f("f_list_menu", 2, R.string.p3x_tour_f_list_menu_t, R.string.p3x_tour_f_list_menu_b, P3xTourMocks.TOP_BAR, 3),
+        f("f_display", 2, R.string.p3x_tour_f_display_t, R.string.p3x_tour_f_display_b, icon = R.drawable.ic_sort),
         f("f_pull", 2, R.string.p3x_tour_f_pull_t, R.string.p3x_tour_f_pull_b, P3xTourMocks.PULL),
         // 3 Songs
         f("f_multi", 3, R.string.p3x_tour_f_multi_t, R.string.p3x_tour_f_multi_b, P3xTourMocks.SELECT, 0),
@@ -110,7 +111,7 @@ internal object P3xTourSteps {
         s("bold_title", 7),
         s("centered_title", 7),
         s("content_based_color", 7),
-        s("default_progress_bar", 7),
+        s("p3x_seek_style", 7, R.string.p3x_tour_k_seek),
         s("haptic_tick", 7),
         s("audio_quality_info", 7),
         s("cookie_cover", 7),
@@ -161,6 +162,7 @@ internal object P3xTourSteps {
         s("opt_preload", 12),
         s("opt_slow_progress", 12),
         s("opt_no_live_bg", 12),
+        s("opt_still_seek", 12),
         f("f_opt_note", 12, R.string.p3x_tour_f_opt_note_t, R.string.p3x_tour_f_opt_note_b, icon = R.drawable.ic_speed,
             open = OptimizationSettingsActivity::class.java, keys = listOf("optimization"))
     )

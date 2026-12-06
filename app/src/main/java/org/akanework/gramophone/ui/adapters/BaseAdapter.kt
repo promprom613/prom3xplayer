@@ -102,6 +102,10 @@ abstract class BaseAdapter<T : Any>(
     private val listHeight = context.resources.getDimensionPixelSize(R.dimen.list_height)
     private val largerListHeight =
         context.resources.getDimensionPixelSize(R.dimen.larger_list_height)
+    private val compactListHeight = context.resources.getDimensionPixelSize(R.dimen.compact_list_height)
+    private val tinyListHeight = context.resources.getDimensionPixelSize(R.dimen.tiny_list_height)
+    private val textListHeight = context.resources.getDimensionPixelSize(R.dimen.text_list_height)
+    private val largeListHeight = context.resources.getDimensionPixelSize(R.dimen.large_list_height)
     private var gridHeight: Int? = null
     private var lockedInGridSize = false
     private val sorter = Sorter(sortHelper, naturalOrderHelper, rawOrderExposed)
@@ -362,8 +366,11 @@ abstract class BaseAdapter<T : Any>(
 
     override fun getItemViewType(position: Int): Int {
         return when (layoutType) {
-            LayoutType.GRID, LayoutType.COMPACT_GRID -> R.layout.adapter_grid_card
-            LayoutType.COMPACT_LIST -> R.layout.adapter_list_card
+            LayoutType.GRID, LayoutType.COMPACT_GRID, LayoutType.MINI_GRID -> R.layout.adapter_grid_card
+            LayoutType.COMPACT_LIST -> R.layout.adapter_list_card_compact
+            LayoutType.TINY_LIST -> R.layout.adapter_list_card_tiny
+            LayoutType.TEXT_LIST -> R.layout.adapter_list_card_text
+            LayoutType.LARGE_LIST -> R.layout.adapter_list_card_large
             LayoutType.LIST, null -> R.layout.adapter_list_card_larger
             else -> throw IllegalArgumentException()
         }
@@ -374,7 +381,7 @@ abstract class BaseAdapter<T : Any>(
         position: Int
     ) {
         val item = list!!.second[position]
-        if (layoutType == LayoutType.GRID || layoutType == LayoutType.COMPACT_GRID) {
+        if (layoutType?.isGrid == true) {
             lockedInGridSize = true
             val newHeight = gridHeight!!
             if (holder.itemView.layoutParams.height != newHeight) {
@@ -454,7 +461,7 @@ abstract class BaseAdapter<T : Any>(
                 if (!onRowTap(item, pos)) onClick(item, pos)
             }
         }
-        if (layoutType != LayoutType.GRID && layoutType != LayoutType.COMPACT_GRID) {
+        if (layoutType?.isGrid != true) {
             holder.itemView.setOnLongClickListener {
                 val pos = holder.bindingAdapterPosition
                 pos != RecyclerView.NO_POSITION && pos < getItemCount() && onRowLongPress(item, pos)
@@ -473,7 +480,7 @@ abstract class BaseAdapter<T : Any>(
 
     // need to call notifyDataSetChanged() afterwards, unless lockedInGridSize == false
     private fun calculateGridSizeIfNeeded() {
-        if (layoutType != LayoutType.GRID && layoutType != LayoutType.COMPACT_GRID) return
+        if (layoutType?.isGrid != true) return
         if (recyclerView != null && recyclerView!!.width != 0) {
             val cardPadding =
                 context.resources.getDimensionPixelSize(R.dimen.grid_card_side_padding)
@@ -618,7 +625,9 @@ abstract class BaseAdapter<T : Any>(
     }
 
     enum class LayoutType {
-        NONE, LIST, COMPACT_LIST, GRID, COMPACT_GRID
+        NONE, LIST, COMPACT_LIST, GRID, COMPACT_GRID, TINY_LIST, TEXT_LIST, LARGE_LIST, MINI_GRID;
+
+        val isGrid: Boolean get() = this == GRID || this == COMPACT_GRID || this == MINI_GRID
     }
 
     abstract class StoreItemHelper<T : Item>(
@@ -648,15 +657,18 @@ abstract class BaseAdapter<T : Any>(
         val count = ((to / (CustomGridLayoutManager.FULL_SPAN_COUNT / getSpanSize())
             .toFloat()) + 0.5f).toInt()
         return count * when (layoutType) {
-            LayoutType.GRID, LayoutType.COMPACT_GRID -> gridHeight!!
-            LayoutType.COMPACT_LIST -> listHeight
+            LayoutType.GRID, LayoutType.COMPACT_GRID, LayoutType.MINI_GRID -> gridHeight!!
+            LayoutType.COMPACT_LIST -> compactListHeight
+            LayoutType.TINY_LIST -> tinyListHeight
+            LayoutType.TEXT_LIST -> textListHeight
+            LayoutType.LARGE_LIST -> largeListHeight
             LayoutType.LIST, null -> largerListHeight
             else -> throw IllegalArgumentException()
         }
     }
 
     fun getSpanSize(): Int {
-        val isList = layoutType != LayoutType.GRID && layoutType != LayoutType.COMPACT_GRID
+        val isList = layoutType?.isGrid != true
         val lowWidth = context.resources.configuration.orientation ==
                 Configuration.ORIENTATION_PORTRAIT ||
                 context.resources.configuration.screenWidthDp < 600
@@ -665,6 +677,8 @@ abstract class BaseAdapter<T : Any>(
             isList -> CustomGridLayoutManager.LIST_LANDSCAPE_SPAN_SIZE
             layoutType == LayoutType.GRID && lowWidth -> CustomGridLayoutManager.GRID_PORTRAIT_SPAN_SIZE
             layoutType == LayoutType.GRID -> CustomGridLayoutManager.GRID_LANDSCAPE_SPAN_SIZE
+            layoutType == LayoutType.MINI_GRID && lowWidth -> CustomGridLayoutManager.MINI_GRID_PORTRAIT_SPAN_SIZE
+            layoutType == LayoutType.MINI_GRID -> CustomGridLayoutManager.MINI_GRID_LANDSCAPE_SPAN_SIZE
             layoutType == LayoutType.COMPACT_GRID && lowWidth -> CustomGridLayoutManager.COMPACT_GRID_PORTRAIT_SPAN_SIZE
             layoutType == LayoutType.COMPACT_GRID -> CustomGridLayoutManager.COMPACT_GRID_LANDSCAPE_SPAN_SIZE
             else -> throw IllegalStateException("invalid span size for layout")

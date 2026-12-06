@@ -319,6 +319,9 @@ class FullBottomSheet
         }
     }
     private val progressDrawable: SquigglyProgress
+    private var p3xSeek: P3xSeekDrawable? = null
+
+    private fun p3xSeekStyle() = prefs.getString("p3x_seek_style", "0")?.toIntOrNull() ?: 0
     private var pqs: PlaylistQueueSheet? = null
 
     init {
@@ -429,6 +432,9 @@ class FullBottomSheet
             it.transitionEnabled = true
             it.animate = false
         }
+        // the 15 seek bar styles replace the old wave and slider
+        p3xSeek = P3xSeekDrawable(context.resources.displayMetrics.density, p3xSeekStyle())
+        bottomSheetFullSeekBar.progressDrawable = p3xSeek
 
         bottomSheetFullCover.setOnClickListener {
             activity.startFragment(DetailDialogFragment()) {
@@ -756,14 +762,10 @@ class FullBottomSheet
     }
 
     private fun refreshSettings(key: String?) {
-        if (key == null || key == "default_progress_bar") {
-            if (prefs.getBooleanStrict("default_progress_bar", false)) {
-                bottomSheetFullSlider.visibility = VISIBLE
-                bottomSheetFullSeekBar.visibility = GONE
-            } else {
-                bottomSheetFullSlider.visibility = GONE
-                bottomSheetFullSeekBar.visibility = VISIBLE
-            }
+        if (key == null || key == "p3x_seek_style") {
+            bottomSheetFullSlider.visibility = GONE
+            bottomSheetFullSeekBar.visibility = VISIBLE
+            p3xSeek?.style = p3xSeekStyle()
         }
         if (key == null || key == "audio_quality_info") {
             enableQualityInfo = prefs.getBooleanStrict("audio_quality_info", true)
@@ -980,13 +982,13 @@ class FullBottomSheet
         }
     }
 
-    private fun addColorScheme() {
+    private fun addColorScheme(forItem: MediaItem? = null) {
         currentJob?.cancel()
         currentDisposable?.dispose()
         currentDisposable = null
         val job = CoroutineScope(Dispatchers.Default)
         currentJob = job
-        val mediaItem = instance?.currentMediaItem
+        val mediaItem = forItem ?: instance?.currentMediaItem
         val colorCacheKey = mediaItem?.mediaMetadata?.artworkUri?.let {
             "$it|" + prefs.getBoolean("color_accuracy", false)
         }
@@ -1618,6 +1620,25 @@ class FullBottomSheet
     /** Title color for [item]: bright pink when liked, normal theme color otherwise. */
     fun p3xTitleColorFor(item: MediaItem?): Int =
         if (LikedSongs.isLiked(item?.mediaId)) LikedSongs.PINK else p3xTitleBase
+
+    /**
+     * The moment a swipe is released and a song change is committed: the title color and the
+     * accent switch to the incoming song at once, without waiting for the player.
+     */
+    fun p3xEarlyChange(item: MediaItem) {
+        try {
+            val liked = LikedSongs.isLiked(item.mediaId)
+            p3xLiked = liked
+            bottomSheetFullTitle.setTextColor(p3xTitleColorFor(item))
+            p3xHeart?.imageTintList = ColorStateList.valueOf(if (liked) LikedSongs.PINK else p3xAccent)
+            if (!P3xOpt.on("opt_no_palette") && DynamicColors.isDynamicColorAvailable() &&
+                prefs.getBooleanStrict("content_based_color", true)
+            ) {
+                addColorScheme(item)
+            }
+        } catch (_: Throwable) {
+        }
+    }
 
     private fun p3xToggleLike() {
         val song = instance?.currentMediaItem ?: return

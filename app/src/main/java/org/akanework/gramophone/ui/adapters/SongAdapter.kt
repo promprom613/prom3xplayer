@@ -277,7 +277,7 @@ class SongAdapter(
         swipeCallback = SongSwipeCallback(
             context,
             { getSongList().getOrNull(it) },
-            { layoutType == LayoutType.LIST || layoutType == LayoutType.COMPACT_LIST },
+            { layoutType?.isGrid != true },
             ::p3xSwipeLike,
             ::p3xSwipePlayNext,
             { notifyItemChanged(it, true) }
