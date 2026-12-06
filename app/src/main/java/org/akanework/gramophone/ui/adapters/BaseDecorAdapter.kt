@@ -260,10 +260,12 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
         }
         if (adapter is SongAdapter) {
             val songs = adapter.getSongList()
-            val key = songs.size * 31 + System.identityHashCode(songs)
+            // order independent, so sorting does not recompute; the old text stays until the new one is ready
+            var idSum = 0
+            for (sg in songs) idSum += sg.mediaId.hashCode()
+            val key = songs.size * 31 + idSum
             if (key != sizeKey) {
                 sizeKey = key
-                sizeText = ""
                 Thread {
                     var total = 0L
                     for (s in songs) total += s.getFile()?.length() ?: 0L

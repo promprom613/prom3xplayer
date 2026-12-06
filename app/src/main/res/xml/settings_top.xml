@@ -63,6 +63,13 @@
         android:title="@string/settings_player_options" />
 
     <Preference
+        android:icon="@drawable/ic_speed"
+        android:key="optimization"
+        android:layout="@layout/preference_basic"
+        android:summary="@string/p3x_opt_summary"
+        android:title="@string/p3x_opt_title" />
+
+    <Preference
         android:icon="@drawable/ic_experiment"
         android:key="experimental"
         android:layout="@layout/preference_basic"

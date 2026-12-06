@@ -66,12 +66,14 @@ object P3xAnim {
     fun animatorsOn() = sys > 0.001f
 
     /** What the user should really see, in ms, for a duration written as stock 1x. */
-    fun real(baseMs: Long): Long = (baseMs * P3X_ANIM_SPEED).roundToLong().coerceAtLeast(1L)
+    private fun speed() = if (P3xOpt.on("opt_fast_anim")) P3X_ANIM_SPEED * 0.5f else P3X_ANIM_SPEED
+
+    fun real(baseMs: Long): Long = (baseMs * speed()).roundToLong().coerceAtLeast(1L)
 
     /** Duration to hand to an Animator so that it really lasts [real]. */
     fun ms(baseMs: Long): Long {
         val s = sys
-        return if (s > 0.001f) (baseMs * P3X_ANIM_SPEED / s).roundToLong().coerceAtLeast(1L)
+        return if (s > 0.001f) (baseMs * speed() / s).roundToLong().coerceAtLeast(1L)
         else real(baseMs)
     }
 

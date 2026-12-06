@@ -114,6 +114,7 @@ class GramophoneApplication : Application(), SingletonImageLoader.Factory,
 
     override fun onCreate() {
         super.onCreate()
+        P3xOpt.init(this)
         P3xAnim.init(this)
         BlackStatusBar.install(this)
         // disk read and write on first launch, but unavoidable as threads would race setDefaultNightMode

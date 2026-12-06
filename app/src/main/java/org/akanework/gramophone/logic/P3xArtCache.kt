@@ -77,6 +77,19 @@ object P3xArtCache {
         return poolFiles
     }
 
+    /** Covers that look the same (same byte size) count once, or one album would fill the pool. */
+    private fun distinct(all: List<File>): List<File> {
+        val seen = HashSet<Long>()
+        val out = ArrayList<File>()
+        for (f in all) if (seen.add(f.length())) out.add(f)
+        return out
+    }
+
+    /**
+     * The same song gets the same borrowed cover every time. The pick is spread over distinct
+     * covers with a mixed hash, and is only saved once the pool is big enough, so the first few
+     * cached covers do not get handed to every song for good.
+     */
     fun randomFor(context: Context, id: Long): File? {
         try {
             val ctx = context.applicationContext
@@ -84,23 +97,15 @@ object P3xArtCache {
                     .getBoolean("p3x_random_cover", true)) return null
             val dir = File(ctx.cacheDir, DIR)
             val map = ctx.getSharedPreferences("p3x_random_cover_map", 0)
-            val saved = map.getString("c$id", null)?.let { File(dir, it) }
+            val saved = map.getString("d$id", null)?.let { File(dir, it) }
             if (saved != null && saved.length() > 0) return saved
             val prefix = id.toString() + "_"
-            val all = pool(dir)
+            val all = distinct(pool(dir).filter { !it.name.startsWith(prefix) })
             if (all.isEmpty()) return null
-            // never borrow the song's own file; the pick is stable for a given song
-            val start = Math.floorMod(id.hashCode() * 31 + 7, all.size)
-            var pick: File? = null
-            for (k in all.indices) {
-                val f = all[(start + k) % all.size]
-                if (!f.name.startsWith(prefix)) {
-                    pick = f
-                    break
-                }
-            }
-            if (pick == null) return null
-            map.edit().putString("c$id", pick.name).apply()
+            var h = id * -7046029254386353131L
+            h = h xor (h ushr 32)
+            val pick = all[Math.floorMod(h, all.size.toLong()).toInt()]
+            if (all.size >= 8) map.edit().putString("d$id", pick.name).apply()
             return pick
         } catch (e: Exception) {
             return null

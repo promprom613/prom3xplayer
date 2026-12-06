@@ -432,7 +432,7 @@ abstract class BaseAdapter<T : Any>(
         val boundPos = holder.bindingAdapterPosition
         holder.songCover.load(coverUri) {
             placeholderScaleToFit(defaultCover)
-            crossfade(true)
+            crossfade(!org.akanework.gramophone.logic.P3xOpt.on("opt_no_crossfade"))
             error(defaultCover)
             listener(object : coil3.request.ImageRequest.Listener {
                 override fun onError(
@@ -444,7 +444,7 @@ abstract class BaseAdapter<T : Any>(
                     if (holder.bindingAdapterPosition != boundPos) return
                     val f = org.akanework.gramophone.logic.P3xArtCache
                         .randomFor(holder.songCover.context, sid) ?: return
-                    holder.songCover.load(f) { crossfade(true) }
+                    holder.songCover.load(f) { crossfade(!org.akanework.gramophone.logic.P3xOpt.on("opt_no_crossfade")) }
                 }
             })
         }

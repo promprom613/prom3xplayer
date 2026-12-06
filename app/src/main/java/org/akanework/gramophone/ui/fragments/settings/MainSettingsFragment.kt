@@ -59,6 +59,10 @@ class MainSettingsFragment : BasePreferenceFragment() {
                 startActivity(AudioSettingsActivity::class.java)
             }
 
+            "optimization" -> {
+                startActivity(OptimizationSettingsActivity::class.java)
+            }
+
             "experimental" -> {
                 startActivity(ExperimentalSettingsActivity::class.java)
             }

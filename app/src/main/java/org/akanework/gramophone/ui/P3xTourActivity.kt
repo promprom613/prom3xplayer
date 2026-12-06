@@ -146,7 +146,8 @@ class P3xTourActivity : BaseActivity() {
         val files = intArrayOf(
             R.xml.settings_top, R.xml.settings_appearance, R.xml.settings_player,
             R.xml.settings_behavior, R.xml.settings_audio, R.xml.settings_replaygain,
-            R.xml.settings_lyric, R.xml.settings_experimental, R.xml.settings_about
+            R.xml.settings_lyric, R.xml.settings_experimental, R.xml.settings_about,
+            R.xml.settings_optimization
         )
         for (f in files) {
             val p = resources.getXml(f)

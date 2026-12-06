@@ -1,6 +1,7 @@
 package org.akanework.gramophone.ui.components
 
 import org.akanework.gramophone.logic.P3xAnim
+import org.akanework.gramophone.logic.P3xOpt
 import org.akanework.gramophone.logic.p3xStart
 import org.akanework.gramophone.logic.p3xCancel
 import org.akanework.gramophone.logic.p3xAnimate
@@ -61,11 +62,12 @@ object ArtBlur {
         BitmapDrawable(ctx.resources, b).also { it.setFilterBitmap(true) }
 
     fun load(ctx: Context, uri: Any?, onDone: (Drawable?) -> Unit): Disposable? {
-        if (uri == null) {
+        if (uri == null || P3xOpt.on("opt_blur_off")) {
             onDone(null)
             return null
         }
-        val key = uri.toString()
+        val light = P3xOpt.on("opt_blur_light")
+        val key = uri.toString() + if (light) "|l" else ""
         cache.get(key)?.let {
             onDone(drawableOf(ctx, it))
             return null
@@ -73,14 +75,14 @@ object ArtBlur {
         return ctx.imageLoader.enqueue(
             ImageRequest.Builder(ctx).apply {
                 data(uri)
-                size(32, 32)
+                size(if (light) 16 else 32, if (light) 16 else 32)
                 allowConversionToBitmap(true)
                 scale(Scale.FILL)
                 allowHardware(false)
                 target(onSuccess = {
                     val src = (it.asDrawable(ctx.resources) as? BitmapDrawable)?.bitmap
                     if (src != null) {
-                        val blurred = blur(src)
+                        val blurred = blur(src, light)
                         cache.put(key, blurred)
                         onDone(drawableOf(ctx, blurred))
                     } else {
@@ -99,6 +101,11 @@ object ArtBlur {
         }
         val old = iv.drawable
         iv.p3xCancel()
+        if (P3xOpt.on("opt_no_crossfade")) {
+            iv.alpha = 1f
+            iv.setImageDrawable(d)
+            return
+        }
         if (old == null) {
             iv.setImageDrawable(d)
             iv.alpha = 0f
@@ -113,13 +120,13 @@ object ArtBlur {
         td.startTransition(P3xAnim.real(ms.toLong()).toInt())
     }
 
-    private fun blur(src: Bitmap): Bitmap {
-        val w = 32
-        val h = 32
+    private fun blur(src: Bitmap, light: Boolean = false): Bitmap {
+        val w = if (light) 16 else 32
+        val h = w
         val small = Bitmap.createScaledBitmap(src, w, h, true)
         var px = IntArray(w * h)
         small.getPixels(px, 0, w, 0, 0, w, h)
-        repeat(3) { px = boxPass(px, w, h) }
+        repeat(if (light) 1 else 3) { px = boxPass(px, w, h) }
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         out.setPixels(px, 0, w, 0, 0, w, h)
         return out
@@ -438,6 +445,11 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         }
         val old = v.bg.drawable
         v.bg.p3xCancel()
+        if (P3xOpt.on("opt_no_crossfade")) {
+            v.bg.alpha = 1f
+            v.bg.setImageDrawable(d)
+            return
+        }
         if (old == null) {
             v.bg.setImageDrawable(d)
             v.bg.alpha = 0f

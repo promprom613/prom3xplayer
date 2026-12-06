@@ -9,6 +9,7 @@ import org.akanework.gramophone.ui.fragments.settings.BlacklistSettingsActivity
 import org.akanework.gramophone.ui.fragments.settings.ExperimentalSettingsActivity
 import org.akanework.gramophone.ui.fragments.settings.LyricSettingsActivity
 import org.akanework.gramophone.ui.fragments.settings.MainSettingsActivity
+import org.akanework.gramophone.ui.fragments.settings.OptimizationSettingsActivity
 import org.akanework.gramophone.ui.fragments.settings.ReplayGainSettingsActivity
 
 /**
@@ -34,7 +35,7 @@ internal object P3xTourSteps {
         R.string.p3x_tour_ch_1, R.string.p3x_tour_ch_2, R.string.p3x_tour_ch_3,
         R.string.p3x_tour_ch_4, R.string.p3x_tour_ch_5, R.string.p3x_tour_ch_6,
         R.string.p3x_tour_ch_7, R.string.p3x_tour_ch_8, R.string.p3x_tour_ch_9,
-        R.string.p3x_tour_ch_10, R.string.p3x_tour_ch_11
+        R.string.p3x_tour_ch_10, R.string.p3x_tour_ch_11, R.string.p3x_tour_ch_12
     )
 
     /** Feature step (no preference), optionally covering [keys] that have nothing to change. */
@@ -146,7 +147,22 @@ internal object P3xTourSteps {
             open = ExperimentalSettingsActivity::class.java, keys = listOf("self_log", "crash")),
         f("f_about", 11, R.string.p3x_tour_f_about_t, R.string.p3x_tour_f_about_b, icon = R.drawable.ic_info,
             open = AboutSettingsActivity::class.java,
-            keys = listOf("app_name", "app_version", "package_type", "contributors", "open_source_licenses"))
+            keys = listOf("app_name", "app_version", "package_type", "contributors", "open_source_licenses")),
+        // 12 Optimization
+        s("opt_master", 12),
+        s("opt_blur_light", 12),
+        s("opt_blur_off", 12),
+        s("opt_no_palette", 12),
+        s("opt_snap_colors", 12),
+        s("opt_fast_anim", 12),
+        s("opt_no_bars", 12),
+        s("opt_no_crossfade", 12),
+        s("opt_wallpaper_light", 12),
+        s("opt_preload", 12),
+        s("opt_slow_progress", 12),
+        s("opt_no_live_bg", 12),
+        f("f_opt_note", 12, R.string.p3x_tour_f_opt_note_t, R.string.p3x_tour_f_opt_note_b, icon = R.drawable.ic_speed,
+            open = OptimizationSettingsActivity::class.java, keys = listOf("optimization"))
     )
     // STEPS-END
 }

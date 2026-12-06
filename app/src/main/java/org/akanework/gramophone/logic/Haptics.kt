@@ -56,4 +56,49 @@ object Haptics {
             // haptics are best effort only
         }
     }
+
+    /**
+     * The like buzz: a click and a soft tick on phones with a good motor (Android 11+), the
+     * normal tick elsewhere. Called at the peak of the heart pop so buzz and motion line up.
+     */
+    fun heart(ctx: Context, liked: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            tick(ctx)
+            return
+        }
+        try {
+            val app = ctx.applicationContext
+            if (!PreferenceManager.getDefaultSharedPreferences(app).getBoolean("haptic_tick", true))
+                return
+            val vib: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                (app.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)
+                    ?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                app.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            }
+            if (vib == null || !vib.hasVibrator()) return
+            val c = VibrationEffect.Composition.PRIMITIVE_CLICK
+            val t = VibrationEffect.Composition.PRIMITIVE_TICK
+            if (!vib.areAllPrimitivesSupported(c, t)) {
+                tick(ctx)
+                return
+            }
+            val effect = VibrationEffect.startComposition()
+                .addPrimitive(c, if (liked) 0.9f else 0.5f)
+                .addPrimitive(t, 0.4f, 60)
+                .compose()
+            if (Build.VERSION.SDK_INT >= 33) {
+                vib.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH))
+            } else {
+                @Suppress("DEPRECATION")
+                vib.vibrate(
+                    effect, AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+                )
+            }
+        } catch (_: Exception) {
+        }
+    }
 }

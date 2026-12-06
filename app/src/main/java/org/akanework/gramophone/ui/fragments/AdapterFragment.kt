@@ -63,6 +63,8 @@ class AdapterFragment : BaseFragment(null) {
 
     companion object {
         private const val TAG = "AdapterFragment"
+        // first visible row and its offset per tab, kept while the app lives
+        private val p3xScroll = HashMap<String, Pair<Int, Int>>()
     }
 
     private lateinit var adapter: BaseInterface<*>
@@ -93,6 +95,7 @@ class AdapterFragment : BaseFragment(null) {
         recyclerView.enableEdgeToEdgePaddingListener()
         adapter = createAdapter(savedInstanceState)
         recyclerView.adapter = adapter.concatAdapter
+        p3xRestoreScroll()
         run {
             val d = resources.displayMetrics.density
             val spinner = android.widget.ProgressBar(requireContext()).apply {
@@ -188,7 +191,36 @@ class AdapterFragment : BaseFragment(null) {
         return rootView
     }
 
+    private fun p3xScrollKey() = adapter.javaClass.name + "|" + arguments.toString()
+
+    private fun p3xRestoreScroll() {
+        val saved = p3xScroll[p3xScrollKey()] ?: return
+        val lm = recyclerView.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager ?: return
+        val concat = adapter.concatAdapter
+        fun go(): Boolean {
+            if (concat.itemCount <= saved.first) return false
+            lm.scrollToPositionWithOffset(saved.first, saved.second)
+            return true
+        }
+        if (go()) return
+        concat.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
+            override fun onChanged() = check()
+            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = check()
+            private fun check() {
+                if (go()) concat.unregisterAdapterDataObserver(this)
+            }
+        })
+    }
+
     override fun onDestroyView() {
+        try {
+            val lm = recyclerView.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager
+            if (lm != null) {
+                val pos = lm.findFirstVisibleItemPosition()
+                if (pos >= 0) p3xScroll[p3xScrollKey()] = Pair(pos, lm.findViewByPosition(pos)?.top ?: 0)
+            }
+        } catch (_: Throwable) {
+        }
         adapter.onFullyDrawnListener = null
         super.onDestroyView()
     }

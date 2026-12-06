@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+        android:layout="@layout/preference_category_md"
+        android:title="@string/p3x_opt_cat">
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="opt_master"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/p3x_opt_master_s"
+            android:title="@string/p3x_opt_master_t"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="opt_blur_light"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/p3x_opt_blur_light_s"
+            android:title="@string/p3x_opt_blur_light_t"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="opt_blur_off"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/p3x_opt_blur_off_s"
+            android:title="@string/p3x_opt_blur_off_t"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="opt_no_palette"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/p3x_opt_no_palette_s"
+            android:title="@string/p3x_opt_no_palette_t"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="opt_snap_colors"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/p3x_opt_snap_colors_s"
+            android:title="@string/p3x_opt_snap_colors_t"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="opt_fast_anim"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/p3x_opt_fast_anim_s"
+            android:title="@string/p3x_opt_fast_anim_t"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="opt_no_bars"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/p3x_opt_no_bars_s"
+            android:title="@string/p3x_opt_no_bars_t"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="opt_no_crossfade"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/p3x_opt_no_crossfade_s"
+            android:title="@string/p3x_opt_no_crossfade_t"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="opt_wallpaper_light"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/p3x_opt_wallpaper_light_s"
+            android:title="@string/p3x_opt_wallpaper_light_t"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="opt_preload"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/p3x_opt_preload_s"
+            android:title="@string/p3x_opt_preload_t"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="opt_slow_progress"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/p3x_opt_slow_progress_s"
+            android:title="@string/p3x_opt_slow_progress_t"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="opt_no_live_bg"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/p3x_opt_no_live_bg_s"
+            android:title="@string/p3x_opt_no_live_bg_t"
+            app:iconSpaceReserved="false" />
+
+    </PreferenceCategory>
+</PreferenceScreen>

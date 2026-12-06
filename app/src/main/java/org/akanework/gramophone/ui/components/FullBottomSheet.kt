@@ -18,6 +18,7 @@
 package org.akanework.gramophone.ui.components
 
 import org.akanework.gramophone.logic.P3xAnim
+import org.akanework.gramophone.logic.P3xOpt
 import org.akanework.gramophone.logic.p3xStart
 import org.akanework.gramophone.logic.p3xCancel
 import org.akanework.gramophone.logic.p3xAnimate
@@ -1224,7 +1225,7 @@ class FullBottomSheet
             backgroundProcessedColor
         )
 
-        if (animate) {
+        if (animate && !P3xOpt.on("opt_snap_colors")) {
 
             val surfaceTransition = ValueAnimator.ofArgb(
                 (background as ColorDrawable).color,
@@ -1314,7 +1315,6 @@ class FullBottomSheet
                         ColorStateList.valueOf(p3xBoost(progressColor))
                     bottomSheetFullSeekBar.thumbTintList =
                         ColorStateList.valueOf(p3xBoost(progressColor))
-                    bottomSheetFullLyricView.updateHighlightColor(progressColor)
                     p3xAdd?.imageTintList = ColorStateList.valueOf(p3xBoost(progressColor))
                 }
                 duration = BACKGROUND_COLOR_TRANSITION_SEC
@@ -1557,7 +1557,13 @@ class FullBottomSheet
                 scale(Scale.FILL)
                 error(R.drawable.ic_default_cover)
             }
-            if (DynamicColors.isDynamicColorAvailable() &&
+            if (P3xOpt.on("opt_no_palette")) {
+                // no cover analysis at all: keep the neutral theme colors
+                if (viewModel.lastBitmapUri != null) {
+                    viewModel.lastBitmapUri = null
+                    removeColorScheme()
+                }
+            } else if (DynamicColors.isDynamicColorAvailable() &&
                 prefs.getBooleanStrict("content_based_color", true)
             ) {
                 addColorScheme()
@@ -1621,7 +1627,6 @@ class FullBottomSheet
         // the player reports the old rating until the favorites file is written, ignore that
         p3xPendingUntil = android.os.SystemClock.uptimeMillis() + 6000L
         p3xRenderLiked(true)
-        Haptics.tick(context)
         activity.markIsFavoriteStatus(listOf(entry), now)
     }
 
@@ -1653,34 +1658,52 @@ class FullBottomSheet
         }
         val fromHeart = heart?.imageTintList?.defaultColor ?: p3xAccent
         val fromTitle = bottomSheetFullTitle.currentTextColor
+        val liked = p3xLiked
+        val base = 320L
+        val peak = 0.35f
+        // ONE animator drives scale and both colors, so the pop, the tint and the buzz stay in step
         p3xAnim = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = P3xAnim.ms(220)
+            duration = P3xAnim.ms(base)
+            interpolator = android.view.animation.LinearInterpolator()
             addUpdateListener {
                 val f = it.animatedFraction
+                val ce = android.view.animation.DecelerateInterpolator(1.4f).getInterpolation(f)
                 heart?.imageTintList = ColorStateList.valueOf(
-                    androidx.core.graphics.ColorUtils.blendARGB(fromHeart, toHeart, f)
+                    androidx.core.graphics.ColorUtils.blendARGB(fromHeart, toHeart, ce)
                 )
                 bottomSheetFullTitle.setTextColor(
-                    androidx.core.graphics.ColorUtils.blendARGB(fromTitle, toTitle, f)
+                    androidx.core.graphics.ColorUtils.blendARGB(fromTitle, toTitle, ce)
                 )
+                val sc = if (liked) {
+                    if (f < peak) {
+                        val g = f / peak
+                        1f + 0.35f * Math.sin(g * Math.PI / 2).toFloat()
+                    } else {
+                        val g = (f - peak) / (1f - peak)
+                        1f + 0.35f * (1f - g) * (1f - g) * Math.cos(g * Math.PI).toFloat()
+                    }
+                } else {
+                    1f - 0.2f * Math.sin(f * Math.PI).toFloat()
+                }
+                heart?.scaleX = sc
+                heart?.scaleY = sc
             }
-            p3xStart(220)
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(a: android.animation.Animator) {
+                    heart?.scaleX = 1f
+                    heart?.scaleY = 1f
+                }
+            })
+            p3xStart(base)
         }
+        // the buzz lands exactly when the heart reaches its biggest size
         heart?.let { h ->
             h.p3xCancel()
             h.scaleX = 1f
             h.scaleY = 1f
-            if (p3xLiked) {
-                h.p3xAnimate().scaleX(1.35f).scaleY(1.35f).setDuration(110).withEndAction {
-                    h.p3xAnimate().scaleX(1f).scaleY(1f).setDuration(190)
-                        .setInterpolator(android.view.animation.OvershootInterpolator(2f))
-                        .start()
-                }.start()
-            } else {
-                h.p3xAnimate().scaleX(0.8f).scaleY(0.8f).setDuration(90).withEndAction {
-                    h.p3xAnimate().scaleX(1f).scaleY(1f).setDuration(140).start()
-                }.start()
-            }
+            h.postDelayed({
+                Haptics.heart(context, liked)
+            }, if (liked) (P3xAnim.real(base) * peak).toLong() else 0L)
         }
     }
 
@@ -1747,7 +1770,7 @@ class FullBottomSheet
             }
             if (!runnableRunning) {
                 runnableRunning = true
-                handler.postDelayed(positionRunnable, SLIDER_UPDATE_INTERVAL)
+                handler.postDelayed(positionRunnable, P3xOpt.sliderInterval())
             }
             bottomSheetFullCover.startRotation()
         } else if (playbackState != Player.STATE_BUFFERING) {
@@ -1815,7 +1838,7 @@ class FullBottomSheet
             bottomSheetFullLyricView.updateLyricPositionFromPlaybackPos()
             polish?.updateLyricLine()
             if (instance?.isPlaying == true && runnableRunning) {
-                handler.postDelayed(this, SLIDER_UPDATE_INTERVAL)
+                handler.postDelayed(this, P3xOpt.sliderInterval())
             } else {
                 runnableRunning = false
             }

@@ -56,7 +56,7 @@ class P3xRowDecor(private val density: Float) : Drawable(), Animatable {
     var animate = false
         set(v) {
             field = v
-            if (v) start() else stop()
+            if (v && !P3xOpt.on("opt_no_bars")) start() else stop()
         }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -277,7 +277,7 @@ class P3xLiveBackground(private val source: () -> Drawable?) : Drawable() {
         }
         when (phase) {
             1 -> {
-                fade += dt / P3xAnim.real(180).toFloat()
+                fade += dt / (if (P3xOpt.on("opt_no_live_bg")) 1f else P3xAnim.real(180).toFloat())
                 if (fade >= 1f) {
                     fade = 1f
                     shown = pending
@@ -287,7 +287,7 @@ class P3xLiveBackground(private val source: () -> Drawable?) : Drawable() {
             }
 
             2 -> {
-                fade -= dt / P3xAnim.real(260).toFloat()
+                fade -= dt / (if (P3xOpt.on("opt_no_live_bg")) 1f else P3xAnim.real(260).toFloat())
                 if (fade <= 0f) {
                     fade = 0f
                     phase = 0

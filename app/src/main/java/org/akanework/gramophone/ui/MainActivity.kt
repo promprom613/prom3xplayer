@@ -895,7 +895,7 @@ class MainActivity : BaseActivity() {
     private var bgJob: kotlinx.coroutines.Job? = null
     private val bgPrefListener =
         android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == "main_bg_uri") applyMainBackground()
+            if (key == "main_bg_uri" || key == "opt_wallpaper_light" || key == "opt_master") applyMainBackground()
         }
 
     private fun setupMainBackground() {
@@ -953,7 +953,11 @@ class MainActivity : BaseActivity() {
         while (bounds.outWidth / (sample * 2) >= w && bounds.outHeight / (sample * 2) >= h) {
             sample *= 2
         }
-        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        val lite = org.akanework.gramophone.logic.P3xOpt.on("opt_wallpaper_light")
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = if (lite) sample * 2 else sample
+            if (lite) inPreferredConfig = android.graphics.Bitmap.Config.RGB_565
+        }
         contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
     } catch (_: Throwable) {
         null
@@ -991,7 +995,35 @@ class MainActivity : BaseActivity() {
     private var p3xTutorialShown = false
 
     /** Shows the walkthrough once, the first time the app is opened and ready for use. */
+    private var p3xPreloaded = false
+
+    /** Optimization option: warms the first covers in the background after the library loaded. */
+    private fun p3xPreloadCovers() {
+        if (p3xPreloaded || !org.akanework.gramophone.logic.P3xOpt.on("opt_preload")) return
+        p3xPreloaded = true
+        lifecycleScope.launch(Dispatchers.IO) {
+            kotlinx.coroutines.delay(2500)
+            val songs = try {
+                reader.songListFlow.first()
+            } catch (_: Throwable) {
+                return@launch
+            }
+            for (song in songs.take(80)) {
+                val uri = song.mediaMetadata.artworkUri ?: continue
+                try {
+                    imageLoader.enqueue(
+                        coil3.request.ImageRequest.Builder(this@MainActivity).data(uri)
+                            .size(160, 160).build()
+                    )
+                } catch (_: Throwable) {
+                }
+                kotlinx.coroutines.delay(40)
+            }
+        }
+    }
+
     private fun p3xMaybeShowTutorial() {
+        p3xPreloadCovers()
         p3xAskManageMedia()
         if (p3xTutorialShown || !ready || !hasWindowFocus()) return
         if (prefs.contains("p3x_tutorial_done")) prefs.edit().remove("p3x_tutorial_done").apply()

@@ -1397,7 +1397,7 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="p3x_tour_m_lyric_line">Hold on to the night</string>
     <string name="p3x_tour_m_borrow">No art here: it borrows a cover and its colors.</string>
     <string name="p3x_tour_f_welcome_t">Welcome to prom3xplayer</string>
-    <string name="p3x_tour_f_welcome_b">A fast, light, ad-free player. This tour is a game: 11 short chapters covering every feature and every setting. Change settings right inside it, skip any time, replay it from Settings.</string>
+    <string name="p3x_tour_f_welcome_b">A fast, light, ad-free player. This tour is a game: 12 short chapters covering every feature and every setting. Change settings right inside it, skip any time, replay it from Settings.</string>
     <string name="p3x_tour_f_tab_rail_t">The tab rail</string>
     <string name="p3x_tour_f_tab_rail_b">The floating pill on the right switches between Songs, Albums, Artists, Genres, Dates, Folders and Playlists. Tap an icon. There is no sideways page swipe, so song rows can use swipes.</string>
     <string name="p3x_tour_f_power_t">The power button</string>
@@ -1473,4 +1473,36 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="p3x_tour_k_rg_no_rg_gain">Gain for songs without ReplayGain tags so they sit closer to tagged ones.</string>
     <string name="p3x_tour_k_offload">Lets the audio hardware decode to save battery. If sound glitches, set it to Disabled.</string>
     <string name="p3x_tour_k_mq_preview">An experimental multi-queue preview. It may be unstable.</string>
+
+    <!-- Optimization -->
+    <string name="p3x_opt_title">Optimization</string>
+    <string name="p3x_opt_summary">Make the app lighter for old phones. Every option is a switch.</string>
+    <string name="p3x_opt_cat">Performance</string>
+    <string name="p3x_opt_master_t">Performance mode</string>
+    <string name="p3x_opt_master_s">Turns on every option below at once. Best for old or low-RAM phones.</string>
+    <string name="p3x_opt_blur_light_t">Lighter blur</string>
+    <string name="p3x_opt_blur_light_s">Smaller, cheaper blurred backgrounds in the player and mini player.</string>
+    <string name="p3x_opt_blur_off_t">Blur off</string>
+    <string name="p3x_opt_blur_off_s">No blurred backgrounds at all. Plain black behind the player.</string>
+    <string name="p3x_opt_no_palette_t">No cover colors</string>
+    <string name="p3x_opt_no_palette_s">Skips analysing the cover for colors. Saves CPU and memory on every song change.</string>
+    <string name="p3x_opt_snap_colors_t">Instant color changes</string>
+    <string name="p3x_opt_snap_colors_s">Colors switch at once instead of fading, so a song change costs one frame instead of many.</string>
+    <string name="p3x_opt_fast_anim_t">Faster animations</string>
+    <string name="p3x_opt_fast_anim_s">Halves every animation time in the app.</string>
+    <string name="p3x_opt_no_bars_t">Still playing bars</string>
+    <string name="p3x_opt_no_bars_s">The bars on the playing row stop moving and keep their color.</string>
+    <string name="p3x_opt_no_crossfade_t">No cover crossfades</string>
+    <string name="p3x_opt_no_crossfade_s">Covers appear at once instead of fading in.</string>
+    <string name="p3x_opt_wallpaper_light_t">Light library background</string>
+    <string name="p3x_opt_wallpaper_light_s">Loads your background picture at half size with less memory.</string>
+    <string name="p3x_opt_preload_t">Preload covers at start</string>
+    <string name="p3x_opt_preload_s">Warms up the first covers in the background after the library loads, so scrolling is smoother. Uses a little more memory and battery at launch.</string>
+    <string name="p3x_opt_slow_progress_t">Update progress less often</string>
+    <string name="p3x_opt_slow_progress_s">The player progress bar updates every 200 ms instead of 100 ms.</string>
+    <string name="p3x_opt_no_live_bg_t">Still list background</string>
+    <string name="p3x_opt_no_live_bg_s">The soft background change when the song changes happens at once.</string>
+    <string name="p3x_tour_ch_12">Optimization</string>
+    <string name="p3x_tour_f_opt_note_t">If the app feels slow</string>
+    <string name="p3x_tour_f_opt_note_b">Settings has an Optimization screen made for old phones. Performance mode switches everything on at once, or pick single switches: lighter or no blur, no cover colors, instant color changes, faster animations and more. Nothing is lost, switch any of them off again.</string>
 </resources>
