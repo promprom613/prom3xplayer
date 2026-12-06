@@ -234,7 +234,7 @@ class SongAdapter(
 
     @SuppressLint("NotifyDataSetChanged")
     private fun onLikedChanged() {
-        notifyDataSetChanged() // pink titles
+        notifyItemRangeChanged(0, getSongList().size, "p3x_color") // pink titles, rows keep their scroll
         val st = sortType.value
         if (st == Sorter.Type.ByLikedDescending || st == Sorter.Type.ByLikedAscending)
             resortTrigger.value++
@@ -266,7 +266,7 @@ class SongAdapter(
 
     private val pendingListener: (Set<String>) -> Unit = { changed ->
         getSongList().forEachIndexed { i, s ->
-            if (changed.contains(s.mediaId)) notifyItemChanged(i)
+            if (changed.contains(s.mediaId)) notifyItemChanged(i, "p3x_color")
         }
     }
 
@@ -413,6 +413,18 @@ class SongAdapter(
     }
 
     private fun p3xBind(holder: ViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.isNotEmpty() && payloads.all { it == "p3x_color" }) {
+            // only the color changed: touch nothing else so scrolling titles keep scrolling
+            val tc = titleColorOf(getSongList()[position])
+            if (tc != null) {
+                holder.title.setTextColor(tc)
+                holder.titleColored = true
+            } else if (holder.titleColored) {
+                holder.title.setTextColor(holder.defaultTitleColors)
+                holder.titleColored = false
+            }
+            return
+        }
         if (payloads.isNotEmpty()) {
             if (payloads.none { it is Boolean && it }) {
                 holder.nowPlaying.drawable?.level = if (currentIsPlaying == true) 1 else 0

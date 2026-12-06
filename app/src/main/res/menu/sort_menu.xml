@@ -126,6 +126,11 @@
                     android:title="@string/p3x_layout_large"
                     app:showAsAction="never" />
                 <item
+                    android:id="@+id/p3x_wide_list"
+                    android:orderInCategory="4"
+                    android:title="@string/p3x_layout_wide"
+                    app:showAsAction="never" />
+                <item
                     android:id="@+id/p3x_mini_grid"
                     android:orderInCategory="5"
                     android:title="@string/p3x_layout_mini_grid"

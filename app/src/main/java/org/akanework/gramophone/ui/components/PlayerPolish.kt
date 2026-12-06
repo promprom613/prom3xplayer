@@ -543,6 +543,14 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         }
     }
 
+    /** The swipe ghosts follow the accent as it changes, so a swipe never shows the old color. */
+    fun recolorGhostTitles(color: Int) {
+        val v = views ?: return
+        for (g in listOf(v.gPrev, v.gNext)) {
+            if (g.title.currentTextColor != org.akanework.gramophone.logic.LikedSongs.PINK) g.title.setTextColor(color)
+        }
+    }
+
     fun updateLyricLine() {
         if (lyricState != 2) return
         val syn = lyrics as? SemanticLyrics.SyncedLyrics ?: return

@@ -435,6 +435,8 @@ class FullBottomSheet
         // the 15 seek bar styles replace the old wave and slider
         p3xSeek = P3xSeekDrawable(context.resources.displayMetrics.density, p3xSeekStyle())
         bottomSheetFullSeekBar.progressDrawable = p3xSeek
+        bottomSheetFullSeekBar.thumb = null
+        bottomSheetFullSeekBar.splitTrack = false
 
         bottomSheetFullCover.setOnClickListener {
             activity.startFragment(DetailDialogFragment()) {
@@ -1309,6 +1311,7 @@ class FullBottomSheet
             primaryTransition.apply {
                 addUpdateListener { animation ->
                     val progressColor = animation.animatedValue as Int
+                    polish?.recolorGhostTitles(progressColor)
                     bottomSheetFullSlider.thumbTintList =
                         ColorStateList.valueOf(p3xBoost(progressColor))
                     bottomSheetFullSlider.trackActiveTintList =
@@ -1456,6 +1459,7 @@ class FullBottomSheet
             setBackgroundColor(backgroundProcessedColor)
             
             p3xTitleBase = colorPrimary
+            polish?.recolorGhostTitles(colorPrimary)
             p3xAdd?.imageTintList = ColorStateList.valueOf(p3xBoost(colorPrimary))
             bottomSheetFullTitle.setTextColor(
                 if (p3xLiked) LikedSongs.PINK else colorPrimary

@@ -317,7 +317,8 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
                 Pair(R.id.p3x_tiny_list, BaseAdapter.LayoutType.TINY_LIST),
                 Pair(R.id.p3x_text_list, BaseAdapter.LayoutType.TEXT_LIST),
                 Pair(R.id.p3x_large_list, BaseAdapter.LayoutType.LARGE_LIST),
-                Pair(R.id.p3x_mini_grid, BaseAdapter.LayoutType.MINI_GRID)
+                Pair(R.id.p3x_mini_grid, BaseAdapter.LayoutType.MINI_GRID),
+                Pair(R.id.p3x_wide_list, BaseAdapter.LayoutType.WIDE_LIST)
             )
             buttonMap.forEach {
                 popupMenu.menu.findItem(it.key).isVisible = adapter.sortTypes.contains(it.value)

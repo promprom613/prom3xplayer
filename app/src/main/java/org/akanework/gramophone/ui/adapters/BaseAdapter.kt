@@ -106,6 +106,7 @@ abstract class BaseAdapter<T : Any>(
     private val tinyListHeight = context.resources.getDimensionPixelSize(R.dimen.tiny_list_height)
     private val textListHeight = context.resources.getDimensionPixelSize(R.dimen.text_list_height)
     private val largeListHeight = context.resources.getDimensionPixelSize(R.dimen.large_list_height)
+    private val wideListHeight = context.resources.getDimensionPixelSize(R.dimen.wide_list_height)
     private var gridHeight: Int? = null
     private var lockedInGridSize = false
     private val sorter = Sorter(sortHelper, naturalOrderHelper, rawOrderExposed)
@@ -371,6 +372,7 @@ abstract class BaseAdapter<T : Any>(
             LayoutType.TINY_LIST -> R.layout.adapter_list_card_tiny
             LayoutType.TEXT_LIST -> R.layout.adapter_list_card_text
             LayoutType.LARGE_LIST -> R.layout.adapter_list_card_large
+            LayoutType.WIDE_LIST -> R.layout.adapter_list_card_wide
             LayoutType.LIST, null -> R.layout.adapter_list_card_larger
             else -> throw IllegalArgumentException()
         }
@@ -625,7 +627,7 @@ abstract class BaseAdapter<T : Any>(
     }
 
     enum class LayoutType {
-        NONE, LIST, COMPACT_LIST, GRID, COMPACT_GRID, TINY_LIST, TEXT_LIST, LARGE_LIST, MINI_GRID;
+        NONE, LIST, COMPACT_LIST, GRID, COMPACT_GRID, TINY_LIST, TEXT_LIST, LARGE_LIST, MINI_GRID, WIDE_LIST;
 
         val isGrid: Boolean get() = this == GRID || this == COMPACT_GRID || this == MINI_GRID
     }
@@ -662,6 +664,7 @@ abstract class BaseAdapter<T : Any>(
             LayoutType.TINY_LIST -> tinyListHeight
             LayoutType.TEXT_LIST -> textListHeight
             LayoutType.LARGE_LIST -> largeListHeight
+            LayoutType.WIDE_LIST -> wideListHeight
             LayoutType.LIST, null -> largerListHeight
             else -> throw IllegalArgumentException()
         }
