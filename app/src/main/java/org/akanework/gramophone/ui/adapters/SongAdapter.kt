@@ -187,7 +187,6 @@ class SongAdapter(
         val entry = uk.akane.libphonograph.manipulator.PlaylistSerializer.Entry.ofMediaItem(song)
             ?: return
         val nowLiked = !LikedSongs.isLiked(song.mediaId)
-        org.akanework.gramophone.logic.Haptics.tick(context)
         LikedSongs.setLocal(song.mediaId, nowLiked)
         mainActivity.markIsFavoriteStatus(listOf(entry), nowLiked)
     }
@@ -195,7 +194,6 @@ class SongAdapter(
     /** Swipe right: play next. Songs swiped one after another line up in swipe order. */
     private fun p3xSwipePlayNext(song: MediaItem) {
         val player = mainActivity.getPlayer() ?: return
-        org.akanework.gramophone.logic.Haptics.tick(context)
         if (org.akanework.gramophone.logic.PendingNext.isPending(song.mediaId)) {
             // swiping the same song again cancels its play-next
             var i = player.mediaItemCount - 1

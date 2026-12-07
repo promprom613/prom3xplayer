@@ -19,6 +19,7 @@ package org.akanework.gramophone.ui.components
 
 import org.akanework.gramophone.logic.P3xAnim
 import org.akanework.gramophone.logic.P3xOpt
+import org.akanework.gramophone.logic.P3xWaveform
 import org.akanework.gramophone.logic.p3xStart
 import org.akanework.gramophone.logic.p3xCancel
 import org.akanework.gramophone.logic.p3xAnimate
@@ -206,6 +207,7 @@ class FullBottomSheet
             override fun onStartTrackingTouch(seekBar: SeekBar?) {
                 isUserTracking = true
                 progressDrawable.animate = false
+                p3xSeek?.playing = true
             }
 
             override fun onStopTrackingTouch(seekBar: SeekBar?) {
@@ -220,6 +222,7 @@ class FullBottomSheet
                 isUserTracking = false
                 progressDrawable.animate =
                     instance?.isPlaying == true || instance?.playWhenReady == true
+                p3xSeek?.playing = instance?.isPlaying == true
             }
 
             override fun onStartTrackingTouch(slider: Slider) {
@@ -768,6 +771,7 @@ class FullBottomSheet
             bottomSheetFullSlider.visibility = GONE
             bottomSheetFullSeekBar.visibility = VISIBLE
             p3xSeek?.style = p3xSeekStyle()
+            p3xWaveSchedule(instance?.currentMediaItem)
         }
         if (key == null || key == "audio_quality_info") {
             enableQualityInfo = prefs.getBooleanStrict("audio_quality_info", true)
@@ -1240,6 +1244,7 @@ class FullBottomSheet
                 p3xTitleBase,
                 colorPrimary
             )
+            val p3xFromSub = bottomSheetFullSubtitle.currentTextColor
 
             val secondaryContainerTransition = ValueAnimator.ofArgb(
                 bottomSheetFullControllerButton.backgroundTintList!!.defaultColor,
@@ -1312,6 +1317,11 @@ class FullBottomSheet
                 addUpdateListener { animation ->
                     val progressColor = animation.animatedValue as Int
                     polish?.recolorGhostTitles(progressColor)
+                    val subColor = androidx.core.graphics.ColorUtils.blendARGB(
+                        p3xFromSub, colorSecondary, animation.animatedFraction
+                    )
+                    bottomSheetFullSubtitle.setTextColor(subColor)
+                    polish?.recolorGhostArtists(subColor)
                     bottomSheetFullSlider.thumbTintList =
                         ColorStateList.valueOf(p3xBoost(progressColor))
                     bottomSheetFullSlider.trackActiveTintList =
@@ -1467,6 +1477,7 @@ class FullBottomSheet
             bottomSheetFullSubtitle.setTextColor(
                 colorSecondary
             )
+            polish?.recolorGhostArtists(colorSecondary)
             bottomSheetFullControllerButton.backgroundTintList =
                 ColorStateList.valueOf(colorSecondaryContainer)
             bottomSheetFullControllerButton.iconTint =
@@ -1583,8 +1594,20 @@ class FullBottomSheet
                 skipAnimation = firstTime
             )
             updateDuration()
+            p3xWaveSchedule(mediaItem)
         } else {
             bottomSheetFullCover.dispose()
+        }
+    }
+
+    /** Real waveform: only for the Waveform style, and late on purpose (see P3xWaveform). */
+    private fun p3xWaveSchedule(item: MediaItem?) {
+        p3xSeek?.setWave(null)
+        P3xWaveform.cancel()
+        if (item == null || p3xSeekStyle() != 4 || P3xOpt.on("opt_no_wave")) return
+        val uri = item.requestMetadata.mediaUri ?: item.localConfiguration?.uri ?: return
+        P3xWaveform.request(context.applicationContext, item.mediaId + "|" + uri, uri, 1400L) { w ->
+            p3xSeek?.setWave(w)
         }
     }
 
@@ -1792,6 +1815,7 @@ class FullBottomSheet
             }
             if (!isUserTracking) {
                 progressDrawable.animate = true
+                p3xSeek?.playing = true
             }
             if (!runnableRunning) {
                 runnableRunning = true
@@ -1811,6 +1835,7 @@ class FullBottomSheet
             }
             if (!isUserTracking) {
                 progressDrawable.animate = false
+                p3xSeek?.playing = false
             }
         }
     }

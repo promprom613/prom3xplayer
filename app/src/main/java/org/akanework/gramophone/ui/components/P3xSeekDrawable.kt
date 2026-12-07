@@ -40,6 +40,30 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
             kick()
         }
 
+    /** true while music plays or the bar is dragged: the bar is "alive", otherwise it calms down */
+    var playing: Boolean = false
+        set(v) {
+            if (field == v) return
+            field = v
+            aliveTarget = if (v) 1f else 0f
+            kick()
+        }
+
+    private var alive = 0f
+    private var aliveTarget = 0f
+    private var tk = 1f
+    private var wave: FloatArray? = null
+    private var waveMix = 0f
+    private var waveTarget = 0f
+
+    /** Real song waveform (160 peaks 0..1) for the Waveform style, or null to fade back to the fake one. */
+    fun setWave(w: FloatArray?) {
+        if (w != null) wave = w
+        waveTarget = if (w != null) 1f else 0f
+        invalidateSelf()
+        kick()
+    }
+
     private var accent = 0xFFB388FF.toInt()
     private var frac = 0f
     private var press = 0f
@@ -81,15 +105,20 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
         return true
     }
 
-    private fun animatedNow() = style in ANIMATED && !P3xOpt.on("opt_still_seek")
+    private fun animatedNow() = style in ANIMATED && alive > 0.02f && !P3xOpt.on("opt_still_seek")
 
-    private fun needsTick() = animatedNow() || abs(press - pressTarget) > 0.01f
+    private fun needsTick() = animatedNow() || abs(press - pressTarget) > 0.01f ||
+        abs(alive - aliveTarget) > 0.005f || abs(waveMix - waveTarget) > 0.005f
 
     private val tick = Runnable {
         running = false
         val v = callback as? View
         if (v != null && v.isShown) {
             press += (pressTarget - press) * 0.3f
+            alive += (aliveTarget - alive) * 0.14f
+            if (abs(alive - aliveTarget) <= 0.005f) alive = aliveTarget
+            waveMix += (waveTarget - waveMix) * 0.12f
+            if (abs(waveMix - waveTarget) <= 0.005f) waveMix = waveTarget
             invalidateSelf()
             kick()
         }
@@ -113,7 +142,8 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
         val right = b.right.toFloat()
         val w = right - left
         val x = left + r + frac * (w - 2 * r)
-        val grow = 1f + 0.35f * press
+        tk = 0.45f + 0.55f * alive
+        val grow = (1f + 0.35f * press) * (0.6f + 0.4f * alive)
         p.shader = null
         p.style = Paint.Style.FILL
         p.strokeCap = Paint.Cap.ROUND
@@ -139,7 +169,7 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
 
     private fun line(c: Canvas, x0: Float, x1: Float, y: Float, wd: Float, color: Int) {
         p.style = Paint.Style.STROKE
-        p.strokeWidth = wd
+        p.strokeWidth = wd * tk
         p.color = color
         c.drawLine(x0, y, x1, y, p)
         p.style = Paint.Style.FILL
@@ -164,7 +194,7 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
             ColorUtils.blendARGB(accent, 0xFF000000.toInt(), 0.35f), accent, Shader.TileMode.CLAMP
         )
         p.style = Paint.Style.STROKE
-        p.strokeWidth = dp(6f)
+        p.strokeWidth = tk * dp(6f)
         c.drawLine(l, cy, x, cy, p)
         p.shader = null
         p.style = Paint.Style.FILL
@@ -184,7 +214,7 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
         p.color = 0x22FFFFFF
         c.drawRoundRect(rect, h / 2, h / 2, p)
         p.style = Paint.Style.STROKE
-        p.strokeWidth = dp(1f)
+        p.strokeWidth = tk * dp(1f)
         p.color = 0x44FFFFFF
         c.drawRoundRect(rect, h / 2, h / 2, p)
         p.style = Paint.Style.FILL
@@ -205,7 +235,7 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
                 ColorUtils.setAlphaComponent(accent, 200), Shader.TileMode.CLAMP
             )
             p.style = Paint.Style.STROKE
-            p.strokeWidth = dp(7f)
+            p.strokeWidth = tk * dp(7f)
             c.drawLine(x - tr, cy, x, cy, p)
             p.shader = null
             p.style = Paint.Style.FILL
@@ -226,24 +256,32 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
         val n = ((r - l) / step).toInt().coerceAtLeast(1)
         val maxH = dp(34f)
         p.style = Paint.Style.STROKE
-        p.strokeWidth = dp(3f)
+        p.strokeWidth = tk * dp(3f)
         for (i in 0 until n) {
             val bx = l + step * i + step / 2
             val v = Math.sin(i * 12.9898) * 43758.5453
             val noise = (v - floor(v)).toFloat()
             val env = 0.55f + 0.45f * sin(i * 0.17f)
-            val h = maxH * (0.18f + 0.82f * (0.35f * noise + 0.65f * env * env)).coerceIn(0.15f, 1f)
+            val fakeH = maxH * (0.18f + 0.82f * (0.35f * noise + 0.65f * env * env)).coerceIn(0.15f, 1f)
+            var h = fakeH
+            val wv = wave
+            if (wv != null && waveMix > 0f) {
+                val real = maxH * (0.10f + 0.90f * wv[(i * wv.size / n).coerceIn(0, wv.size - 1)])
+                h = fakeH + (real - fakeH) * waveMix
+            }
+            val flat = dp(3f)
+            h = flat + (h - flat) * alive
             p.color = if (bx <= x) accent else faint(80)
             c.drawLine(bx, cy - h / 2, bx, cy + h / 2, p)
         }
         p.style = Paint.Style.FILL
         p.color = 0xFFFFFFFF.toInt()
-        rect.set(x - dp(1f), cy - dp(18f), x + dp(1f), cy + dp(18f))
+        rect.set(x - dp(1f), cy - dp(18f) * (0.4f + 0.6f * alive), x + dp(1f), cy + dp(18f) * (0.4f + 0.6f * alive))
         c.drawRoundRect(rect, dp(1f), dp(1f), p)
     }
 
     private fun creative(c: Canvas, l: Float, r: Float, cy: Float, x: Float, g: Float) {
-        val amp = dp(5f)
+        val amp = dp(5f) * (0.2f + 0.8f * alive)
         val wl = dp(38f)
         val ph = (now / 700.0).toFloat()
         fun wave(to: Float, color: Int, wd: Float) {
@@ -255,7 +293,7 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
                 path.lineTo(px, cy + amp * sin((px - l) / wl * 6.2832f + ph))
             }
             p.style = Paint.Style.STROKE
-            p.strokeWidth = wd
+            p.strokeWidth = wd * tk
             p.color = color
             c.drawPath(path, p)
             p.style = Paint.Style.FILL
@@ -272,7 +310,7 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
         val gap = dp(4f)
         val n = ((r - l + gap) / (seg + gap)).toInt().coerceAtLeast(1)
         val sw = (r - l - gap * (n - 1)) / n
-        val hh = dp(10f)
+        val hh = dp(10f) * (0.4f + 0.6f * alive)
         for (i in 0 until n) {
             val sx = l + i * (sw + gap)
             rect.set(sx, cy - hh / 2, sx + sw, cy + hh / 2)
@@ -291,7 +329,7 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
         p.color = 0x66000000
         c.drawRoundRect(rect, h / 2, h / 2, p)
         p.style = Paint.Style.STROKE
-        p.strokeWidth = dp(1f)
+        p.strokeWidth = tk * dp(1f)
         p.color = 0x1FFFFFFF
         c.drawRoundRect(rect, h / 2, h / 2, p)
         p.style = Paint.Style.FILL
@@ -314,7 +352,7 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
             null, Shader.TileMode.CLAMP
         )
         p.style = Paint.Style.STROKE
-        p.strokeWidth = dp(6f)
+        p.strokeWidth = tk * dp(6f)
         c.drawLine(l, cy, x, cy, p)
         p.shader = null
         p.style = Paint.Style.FILL
@@ -329,13 +367,13 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
             line(c, tx, tx, cy - dp(6f), dp(1f), 0x33FFFFFF)
         }
         p.style = Paint.Style.STROKE
-        p.strokeWidth = dp(2f)
+        p.strokeWidth = tk * dp(2f)
         p.color = accent
         c.drawLine(l, cy, x, cy, p)
         p.style = Paint.Style.FILL
         dot(c, x, cy, dp(11f) * g, 0xFF1A1A1A.toInt())
         p.style = Paint.Style.STROKE
-        p.strokeWidth = dp(2f)
+        p.strokeWidth = tk * dp(2f)
         p.color = accent
         c.drawCircle(x, cy, dp(11f) * g, p)
         p.style = Paint.Style.FILL
@@ -374,14 +412,14 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
             path.moveTo(px, cy)
             while (px <= to) {
                 val k = (px - l) / dp(46f)
-                val hh = dp(6f) + dp(4f) * sin(k * 2.6f + t).toFloat()
+                val hh = (dp(6f) + dp(4f) * sin(k * 2.6f + t).toFloat()) * (0.35f + 0.65f * alive)
                 path.lineTo(px, cy - hh)
                 px += dp(3f)
             }
             var qx = px - dp(3f)
             while (qx >= l) {
                 val k = (qx - l) / dp(46f)
-                val hh = dp(6f) + dp(4f) * cos(k * 2.1f - t * 1.3).toFloat()
+                val hh = (dp(6f) + dp(4f) * cos(k * 2.1f - t * 1.3).toFloat()) * (0.35f + 0.65f * alive)
                 path.lineTo(qx, cy + hh)
                 qx -= dp(3f)
             }
@@ -406,15 +444,15 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
             val v = Math.sin((i + seed * 7) * 12.9898) * 43758.5453
             val n = (v - floor(v)).toFloat() - 0.5f
             val edge = if (px >= x) 0f else 1f
-            path.lineTo(px, cy + n * dp(9f) * edge)
+            path.lineTo(px, cy + n * dp(9f) * edge * alive)
             i++
         }
         p.style = Paint.Style.STROKE
         p.strokeJoin = Paint.Join.ROUND
-        p.strokeWidth = dp(6f)
+        p.strokeWidth = tk * dp(6f)
         p.color = ColorUtils.setAlphaComponent(accent, 60)
         c.drawPath(path, p)
-        p.strokeWidth = dp(1.8f)
+        p.strokeWidth = tk * dp(1.8f)
         p.color = accent
         c.drawPath(path, p)
         p.style = Paint.Style.FILL
@@ -445,7 +483,7 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
         p.color = 0xFF000000.toInt()
         c.drawPath(path, p)
         p.style = Paint.Style.STROKE
-        p.strokeWidth = dp(2f)
+        p.strokeWidth = tk * dp(2f)
         p.color = accent
         c.drawPath(path, p)
         p.style = Paint.Style.FILL
@@ -458,7 +496,7 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
             Shader.TileMode.CLAMP
         )
         p.style = Paint.Style.STROKE
-        p.strokeWidth = dp(4f)
+        p.strokeWidth = tk * dp(4f)
         c.drawLine(l, cy, x, cy, p)
         p.shader = null
         p.style = Paint.Style.FILL

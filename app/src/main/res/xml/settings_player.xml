@@ -58,7 +58,7 @@
             android:title="@string/settings_content_based_color"
             android:widgetLayout="@layout/preference_switch_widget" />
 
-        <DropDownPreference
+        <org.akanework.gramophone.ui.components.P3xSeekStyleListPreference
             android:defaultValue="0"
             android:entries="@array/p3x_seek_style_names"
             android:entryValues="@array/p3x_seek_style_values"

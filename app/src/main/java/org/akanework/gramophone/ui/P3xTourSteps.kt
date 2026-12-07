@@ -163,6 +163,7 @@ internal object P3xTourSteps {
         s("opt_slow_progress", 12),
         s("opt_no_live_bg", 12),
         s("opt_still_seek", 12),
+        s("opt_no_wave", 12),
         f("f_opt_note", 12, R.string.p3x_tour_f_opt_note_t, R.string.p3x_tour_f_opt_note_b, icon = R.drawable.ic_speed,
             open = OptimizationSettingsActivity::class.java, keys = listOf("optimization"))
     )

@@ -551,6 +551,12 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         }
     }
 
+    fun recolorGhostArtists(color: Int) {
+        val v = views ?: return
+        v.gPrev.artist.setTextColor(color)
+        v.gNext.artist.setTextColor(color)
+    }
+
     fun updateLyricLine() {
         if (lyricState != 2) return
         val syn = lyrics as? SemanticLyrics.SyncedLyrics ?: return

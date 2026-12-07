@@ -1,0 +1,203 @@
+package org.akanework.gramophone.logic
+
+import android.content.Context
+import android.media.AudioFormat
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import java.io.File
+import java.nio.ByteOrder
+import java.security.MessageDigest
+import kotlin.math.abs
+import kotlin.math.sqrt
+
+/**
+ * Real waveform of a song for the Waveform seek style. One low priority thread decodes the song
+ * and keeps only 160 peaks. It starts late on purpose (the caller passes the delay) so the song
+ * change animation never competes with it, and every new request cancels the one before.
+ */
+object P3xWaveform {
+    const val BUCKETS = 160
+    private const val STEP = 12
+    private const val ABORT_MS = 30_000L
+    private val main = Handler(Looper.getMainLooper())
+    private var pending: Runnable? = null
+
+    @Volatile
+    private var live = 0
+
+    fun cancel() {
+        pending?.let { main.removeCallbacks(it) }
+        pending = null
+        live++
+    }
+
+    fun request(context: Context, key: String, uri: Uri, delayMs: Long, cb: (FloatArray?) -> Unit) {
+        cancel()
+        val ticket = live
+        val app = context.applicationContext
+        val r = Runnable {
+            pending = null
+            if (ticket != live) return@Runnable
+            val t = Thread({
+                val w = readCache(app, key) ?: decode(app, uri, ticket)?.also {
+                    if (ticket == live) writeCache(app, key, it)
+                }
+                if (w != null && ticket == live) {
+                    main.post { if (ticket == live) cb(w) }
+                }
+            }, "p3x-wave")
+            t.priority = Thread.MIN_PRIORITY
+            t.isDaemon = true
+            t.start()
+        }
+        pending = r
+        main.postDelayed(r, delayMs)
+    }
+
+    private fun cacheFile(ctx: Context, key: String): File {
+        val md = MessageDigest.getInstance("MD5").digest(key.toByteArray())
+        val name = md.joinToString("") { "%02x".format(it) }
+        return File(File(ctx.cacheDir, "p3x_wave"), name)
+    }
+
+    private fun readCache(ctx: Context, key: String): FloatArray? = try {
+        val f = cacheFile(ctx, key)
+        if (f.length() == BUCKETS.toLong()) {
+            val b = f.readBytes()
+            FloatArray(BUCKETS) { (b[it].toInt() and 0xFF) / 255f }
+        } else null
+    } catch (_: Throwable) {
+        null
+    }
+
+    private fun writeCache(ctx: Context, key: String, w: FloatArray) {
+        try {
+            val f = cacheFile(ctx, key)
+            f.parentFile?.mkdirs()
+            f.writeBytes(ByteArray(BUCKETS) { (w[it].coerceIn(0f, 1f) * 255f).toInt().toByte() })
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun decode(ctx: Context, uri: Uri, ticket: Int): FloatArray? {
+        val ex = MediaExtractor()
+        var codec: MediaCodec? = null
+        try {
+            ex.setDataSource(ctx, uri, null)
+            var track = -1
+            var fmt: MediaFormat? = null
+            for (i in 0 until ex.trackCount) {
+                val f = ex.getTrackFormat(i)
+                if (f.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true) {
+                    track = i
+                    fmt = f
+                    break
+                }
+            }
+            if (track < 0 || fmt == null) return null
+            val durUs = if (fmt.containsKey(MediaFormat.KEY_DURATION))
+                fmt.getLong(MediaFormat.KEY_DURATION) else 0L
+            if (durUs <= 0L) return null
+            val mime = fmt.getString(MediaFormat.KEY_MIME) ?: return null
+            ex.selectTrack(track)
+            codec = MediaCodec.createDecoderByType(mime)
+            codec.configure(fmt, null, null, 0)
+            codec.start()
+            val peaks = FloatArray(BUCKETS)
+            val info = MediaCodec.BufferInfo()
+            val t0 = SystemClock.uptimeMillis()
+            var inDone = false
+            var outDone = false
+            var isFloat = false
+            while (!outDone) {
+                if (ticket != live || SystemClock.uptimeMillis() - t0 > ABORT_MS) return null
+                if (!inDone) {
+                    val i = codec.dequeueInputBuffer(5000)
+                    if (i >= 0) {
+                        val buf = codec.getInputBuffer(i)
+                        val n = if (buf != null) ex.readSampleData(buf, 0) else -1
+                        if (n < 0) {
+                            codec.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                            inDone = true
+                        } else {
+                            codec.queueInputBuffer(i, 0, n, ex.sampleTime, 0)
+                            ex.advance()
+                        }
+                    }
+                }
+                val o = codec.dequeueOutputBuffer(info, 5000)
+                if (o >= 0) {
+                    if (info.size > 0) {
+                        val ob = codec.getOutputBuffer(o)
+                        if (ob != null) {
+                            ob.position(info.offset)
+                            ob.limit(info.offset + info.size)
+                            ob.order(ByteOrder.nativeOrder())
+                            val b = ((info.presentationTimeUs * BUCKETS) / durUs).toInt()
+                                .coerceIn(0, BUCKETS - 1)
+                            var m = peaks[b]
+                            if (isFloat) {
+                                val fb = ob.asFloatBuffer()
+                                var k = 0
+                                while (k < fb.limit()) {
+                                    val v = abs(fb.get(k))
+                                    if (v > m) m = v
+                                    k += STEP
+                                }
+                            } else {
+                                val sb = ob.asShortBuffer()
+                                var k = 0
+                                while (k < sb.limit()) {
+                                    val v = abs(sb.get(k).toInt()) / 32768f
+                                    if (v > m) m = v
+                                    k += STEP
+                                }
+                            }
+                            peaks[b] = m
+                        }
+                    }
+                    codec.releaseOutputBuffer(o, false)
+                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outDone = true
+                } else if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    val of = codec.outputFormat
+                    isFloat = Build.VERSION.SDK_INT >= 24 &&
+                        of.containsKey(MediaFormat.KEY_PCM_ENCODING) &&
+                        of.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
+                }
+            }
+            var max = 0f
+            for (v in peaks) if (v > max) max = v
+            if (max <= 0f) return null
+            // fill empty buckets from the left neighbour, then soften with a 3 tap blend
+            for (i in 1 until BUCKETS) if (peaks[i] <= 0f) peaks[i] = peaks[i - 1]
+            val out = FloatArray(BUCKETS)
+            for (i in 0 until BUCKETS) {
+                val a = peaks[(i - 1).coerceAtLeast(0)]
+                val c = peaks[(i + 1).coerceAtMost(BUCKETS - 1)]
+                out[i] = sqrt(((a + 2f * peaks[i] + c) / 4f / max).coerceIn(0f, 1f))
+            }
+            return out
+        } catch (_: Throwable) {
+            return null
+        } finally {
+            try {
+                codec?.stop()
+            } catch (_: Throwable) {
+            }
+            try {
+                codec?.release()
+            } catch (_: Throwable) {
+            }
+            try {
+                ex.release()
+            } catch (_: Throwable) {
+            }
+        }
+    }
+}

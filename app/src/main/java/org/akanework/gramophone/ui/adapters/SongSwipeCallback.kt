@@ -68,8 +68,11 @@ class SongSwipeCallback(
             icon.setTint(Color.WHITE)
             icon.alpha = (255 * strength).toInt()
             val cy = (v.top + v.bottom) / 2
-            val l = if (towardsLeft) v.right - iconPad - iconSize else v.left + iconPad
-            icon.setBounds(l, cy - iconSize / 2, l + iconSize, cy + iconSize / 2)
+            // the icon pops to 1.3x just past the commit point
+            val over = ((abs(tx) - v.width * 0.35f) / (v.width * 0.06f)).coerceIn(0f, 1f)
+            val half = (iconSize / 2f * (1f + 0.3f * over)).toInt()
+            val cx = if (towardsLeft) v.right - iconPad - iconSize / 2 else v.left + iconPad + iconSize / 2
+            icon.setBounds(cx - half, cy - half, cx + half, cy + half)
             icon.draw(c)
         }
     }
@@ -131,10 +134,15 @@ class SongSwipeCallback(
     // the spring-back after the release runs at the app's own speed, not the system's
     override fun getAnimationDuration(
         recyclerView: RecyclerView, animationType: Int, animateDx: Float, animateDy: Float
-    ): Long = P3xAnim.ms(super.getAnimationDuration(recyclerView, animationType, animateDx, animateDy))
+    ): Long = if (animationType == ItemTouchHelper.ANIMATION_TYPE_SWIPE_CANCEL) {
+        P3xAnim.ms(520L)
+    } else {
+        P3xAnim.ms(super.getAnimationDuration(recyclerView, animationType, animateDx, animateDy))
+    }
 
     private var lastDx = 0f
     private var holding = false
+    private var crossed = false
 
     override fun onChildDraw(
         c: Canvas, recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder,
@@ -144,12 +152,23 @@ class SongSwipeCallback(
             if (isCurrentlyActive) {
                 lastDx = dX
                 holding = true
+                // one tick when the drag crosses the commit point (and again if it goes back)
+                val past = abs(dX) > viewHolder.itemView.width * 0.35f
+                if (past != crossed) {
+                    crossed = past
+                    if (past) org.akanework.gramophone.logic.Haptics.tick(context)
+                }
             } else if (holding) {
                 holding = false
+                crossed = false
                 val pos = viewHolder.bindingAdapterPosition
                 val song = if (pos == RecyclerView.NO_POSITION) null else songAt(pos)
                 if (song != null && abs(lastDx) > viewHolder.itemView.width * 0.35f) {
-                    if (lastDx < 0) onLike(song) else onPlayNext(song)
+                    // run the action only after the row has glided home, so a rebind cannot cut it
+                    val like = lastDx < 0
+                    recyclerView.postDelayed({
+                        if (like) onLike(song) else onPlayNext(song)
+                    }, P3xAnim.real(430L))
                 }
             }
         }
