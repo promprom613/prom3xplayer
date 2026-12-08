@@ -30,7 +30,7 @@ class P3xSeekStyleListPreference(context: Context, attrs: AttributeSet?) :
         val vals = entryValues ?: return
         val ctx = context
         val accent = MaterialColors.getColor(
-            ctx, com.google.android.material.R.attr.colorPrimary, 0xFFB388FF.toInt()
+            ctx, androidx.appcompat.R.attr.colorPrimary, 0xFFB388FF.toInt()
         )
         val onSurface = MaterialColors.getColor(
             ctx, com.google.android.material.R.attr.colorOnSurface, Color.WHITE
