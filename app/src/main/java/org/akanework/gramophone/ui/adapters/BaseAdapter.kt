@@ -214,6 +214,7 @@ abstract class BaseAdapter<T : Any>(
                 Sorter.Type.None
             }
             else Sorter.Type.None
+        sorter.randomSeed = prefs0().getLong("R" + getAdapterType(this), 0L)
         sortType = MutableStateFlow(
             if (prefSortType != Sorter.Type.None && sortTypes.contains(prefSortType))
                 prefSortType
@@ -315,6 +316,13 @@ abstract class BaseAdapter<T : Any>(
 
     fun p3xLoaded() = list != null
     fun p3xReshuffle() { resortTrigger.value++ }
+
+    /** New random order, saved per list so it survives restarts. */
+    fun p3xNewSeed() {
+        val seed = System.nanoTime()
+        sorter.randomSeed = seed
+        prefs0().edit().putLong("R" + getAdapterType(this), seed).apply()
+    }
 
     /** Playlist rows have a small play (shuffle) button next to the menu button. */
     /** Return true to consume a tap before the normal click action (multi-select). */

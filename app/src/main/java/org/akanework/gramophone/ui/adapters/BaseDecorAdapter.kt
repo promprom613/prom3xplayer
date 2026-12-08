@@ -370,6 +370,7 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
             }
 
             popupMenu.menu.findItem(activeEntry.key).isChecked = true
+            popupMenu.menu.findItem(R.id.p3x_reshuffle).isVisible = currentSort == Sorter.Type.Random
 
             if (adapter.canChangeLayout) {
                 when (adapter.layoutType) {
@@ -393,10 +394,6 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
             }
 
             popupMenu.setOnMenuItemClickListener { menuItem ->
-                if (menuItem.itemId == R.id.random) {
-                    Sorter.Type.randomSeed = System.nanoTime()
-                    (adapter as? BaseAdapter<*>)?.p3xReshuffle()
-                }
                 when (menuItem.itemId) {
                     in buttonMap.keys -> {
                         if (!menuItem.isChecked) {
@@ -406,6 +403,8 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
                             val targetType = if (!reverse) baseType else
                                 Sorter.Type.inverse(baseType) ?: baseType
                             reverseItem.isChecked = reverse
+                            if (baseType == Sorter.Type.Random)
+                                (adapter as? BaseAdapter<*>)?.p3xNewSeed()
                             adapter.sort(targetType)
                             menuItem.isChecked = true
                             prefs.edit {
@@ -428,6 +427,14 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
                                     layoutMap[menuItem.itemId].toString()
                                 )
                             }
+                        }
+                        true
+                    }
+
+                    R.id.p3x_reshuffle -> {
+                        (adapter as? BaseAdapter<*>)?.let {
+                            it.p3xNewSeed()
+                            it.p3xReshuffle()
                         }
                         true
                     }

@@ -1616,7 +1616,7 @@ class FullBottomSheet
         P3xWaveform.cancel()
         if (item == null || p3xSeekStyle() != 4 || P3xOpt.on("opt_no_wave")) return
         val uri = item.requestMetadata.mediaUri ?: item.localConfiguration?.uri ?: return
-        P3xWaveform.request(context.applicationContext, item.mediaId + "|" + uri, uri, 1400L) { w ->
+        P3xWaveform.request(context.applicationContext, item.mediaId + "|" + uri, uri, 3000L) { w ->
             p3xSeek?.setWave(w)
         }
     }

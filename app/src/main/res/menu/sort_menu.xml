@@ -88,6 +88,11 @@
             app:showAsAction="never" />
     </group>
     <item
+        android:id="@+id/p3x_reshuffle"
+        android:title="@string/p3x_reshuffle"
+        app:showAsAction="never"
+        android:orderInCategory="989" />
+    <item
         android:id="@+id/reverse_order"
         android:checkable="true"
         android:title="@string/reverse_order"

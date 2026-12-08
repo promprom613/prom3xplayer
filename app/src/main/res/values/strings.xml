@@ -1532,4 +1532,5 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="p3x_tour_f_display_t">Display modes</string>
     <string name="p3x_tour_f_display_b">The sort button also holds Layout: text only, tiny, compact, list, large, and mini, compact or normal grids. Compact is now really compact.</string>
     <string name="p3x_layout_wide">3wr</string>
+    <string name="p3x_reshuffle">Reshuffle</string>
 </resources>

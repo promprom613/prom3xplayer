@@ -28,6 +28,17 @@ class Sorter<T>(
     private val rawOrderExposed: Type? = null
 ) {
 
+    /** Order of the Random sort; only changes when Random is picked or reshuffled. */
+    @Volatile
+    var randomSeed: Long = 0L
+
+    private fun p3xMix(v: Long): Long {
+        var z = v
+        z = (z xor (z ushr 30)) * -0x40a7b892e31b1a47L
+        z = (z xor (z ushr 27)) * -0x6b2fb644ecceee15L
+        return z xor (z ushr 31)
+    }
+
     abstract class Helper<T>(typesSupported: Set<Type>) {
         init {
             if (typesSupported.contains(Type.NaturalOrder) || typesSupported.contains(Type.None))
@@ -111,9 +122,6 @@ class Sorter<T>(
         None;
 
         companion object {
-        @Volatile
-        var randomSeed: Long = 0L
-
             fun inverse(type: Type): Type? = when (type) {
                 ByTitleDescending -> ByTitleAscending
                 ByTitleAscending -> ByTitleDescending
@@ -370,7 +378,7 @@ class Sorter<T>(
 
             Type.Random -> {
                 SupportComparator.createInversionComparator(
-                    compareBy<T> { (it.hashCode().toLong() * -7046029254386353131L) xor Type.randomSeed },
+                    compareBy<T> { p3xMix(sortingHelper.getId(it).hashCode().toLong() + randomSeed) },
                     false, null
                 )
             }

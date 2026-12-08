@@ -29,7 +29,8 @@ class SongSwipeCallback(
     private val canSwipe: () -> Boolean,
     private val onLike: (MediaItem) -> Unit,
     private val onPlayNext: (MediaItem) -> Unit,
-    private val onSnapBack: (Int) -> Unit
+    private val onSnapBack: (Int) -> Unit,
+    private val onTint: (BaseAdapter.ViewHolder, MediaItem, Boolean, Float) -> Unit
 ) : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val likeIcon = AppCompatResources.getDrawable(context, R.drawable.p3x_heart)?.mutate()
@@ -143,6 +144,24 @@ class SongSwipeCallback(
     private var lastDx = 0f
     private var holding = false
     private var crossed = false
+    // rows released past the commit point keep their new title color while gliding home
+    private val committed = HashSet<RecyclerView.ViewHolder>()
+
+    /** Blend the title toward its after-swipe color, following the row's position. */
+    private fun tint(viewHolder: RecyclerView.ViewHolder, dx: Float) {
+        val holder = viewHolder as? BaseAdapter.ViewHolder ?: return
+        val pos = holder.bindingAdapterPosition
+        if (pos == RecyclerView.NO_POSITION) return
+        val song = songAt(pos) ?: return
+        val width = holder.itemView.width
+        if (width <= 0) return
+        onTint(holder, song, dx < 0, (abs(dx) / (width * 0.35f)).coerceIn(0f, 1f))
+    }
+
+    override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+        super.clearView(recyclerView, viewHolder)
+        if (!committed.remove(viewHolder)) tint(viewHolder, 0f)
+    }
 
     override fun onChildDraw(
         c: Canvas, recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder,
@@ -166,11 +185,17 @@ class SongSwipeCallback(
                 if (song != null && abs(lastDx) > viewHolder.itemView.width * 0.35f) {
                     // run the action only after the row has glided home, so a rebind cannot cut it
                     val like = lastDx < 0
+                    tint(viewHolder, lastDx)
+                    committed.add(viewHolder)
                     recyclerView.postDelayed({
                         if (like) onLike(song) else onPlayNext(song)
                     }, P3xAnim.real(430L))
                 }
             }
+        }
+        if (actionState == ItemTouchHelper.ACTION_STATE_SWIPE) {
+            if (isCurrentlyActive) committed.remove(viewHolder)
+            if (viewHolder !in committed) tint(viewHolder, dX)
         }
         super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive)
     }

@@ -262,6 +262,38 @@ class SongAdapter(
             org.akanework.gramophone.logic.PendingNext.BLUE
         else if (LikedSongs.isLiked(item.mediaId)) LikedSongs.PINK else null
 
+    /** The title color [song] will have once the swipe action has run. */
+    private fun p3xColorAfterSwipe(song: MediaItem, like: Boolean): Int? {
+        val pending = org.akanework.gramophone.logic.PendingNext.isPending(song.mediaId)
+        val liked = LikedSongs.isLiked(song.mediaId)
+        val blue = org.akanework.gramophone.logic.PendingNext.BLUE
+        return if (like) {
+            if (pending) blue else if (!liked) LikedSongs.PINK else null
+        } else if (pending) {
+            if (liked) LikedSongs.PINK else null
+        } else if (mainActivity.getPlayer()?.mediaItemCount == 0) {
+            titleColorOf(song) // it starts playing right away, nothing is queued
+        } else blue
+    }
+
+    private fun p3xSwipeTint(holder: ViewHolder, song: MediaItem, like: Boolean, f: Float) {
+        val from = titleColorOf(song)
+        val to = if (f > 0f) p3xColorAfterSwipe(song, like) else from
+        if (f > 0f && from != to) {
+            val def = holder.defaultTitleColors.defaultColor
+            holder.title.setTextColor(
+                androidx.core.graphics.ColorUtils.blendARGB(from ?: def, to ?: def, f)
+            )
+            holder.titleColored = true
+        } else if (from != null) {
+            holder.title.setTextColor(from)
+            holder.titleColored = true
+        } else if (holder.titleColored) {
+            holder.title.setTextColor(holder.defaultTitleColors)
+            holder.titleColored = false
+        }
+    }
+
     private val pendingListener: (Set<String>) -> Unit = { changed ->
         getSongList().forEachIndexed { i, s ->
             if (changed.contains(s.mediaId)) notifyItemChanged(i, "p3x_color")
@@ -278,7 +310,8 @@ class SongAdapter(
             { layoutType?.isGrid != true },
             ::p3xSwipeLike,
             ::p3xSwipePlayNext,
-            { notifyItemChanged(it, true) }
+            { notifyItemChanged(it, true) },
+            ::p3xSwipeTint
         ).also { it.attach(recyclerView) }
         if (folder) {
             prefs.registerOnSharedPreferenceChangeListener(this)

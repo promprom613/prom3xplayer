@@ -261,7 +261,7 @@ class P3xLiveBackground(private val source: () -> Drawable?) : Drawable() {
         val b = bounds
         if (b.isEmpty) return
         val now = android.os.SystemClock.uptimeMillis()
-        val dt = if (last == 0L) 16L else (now - last).coerceIn(0L, 64L)
+        val dt = if (last == 0L) 16L else (now - last).coerceIn(0L, 34L)
         last = now
         val cur = source()
         val ck = keyOf(cur)
@@ -277,7 +277,7 @@ class P3xLiveBackground(private val source: () -> Drawable?) : Drawable() {
         }
         when (phase) {
             1 -> {
-                fade += dt / (if (P3xOpt.on("opt_no_live_bg")) 1f else P3xAnim.real(180).toFloat())
+                fade += dt / (if (P3xOpt.on("opt_no_live_bg")) 1f else P3xAnim.real(700).toFloat())
                 if (fade >= 1f) {
                     fade = 1f
                     shown = pending
@@ -287,7 +287,7 @@ class P3xLiveBackground(private val source: () -> Drawable?) : Drawable() {
             }
 
             2 -> {
-                fade -= dt / (if (P3xOpt.on("opt_no_live_bg")) 1f else P3xAnim.real(260).toFloat())
+                fade -= dt / (if (P3xOpt.on("opt_no_live_bg")) 1f else P3xAnim.real(950).toFloat())
                 if (fade <= 0f) {
                     fade = 0f
                     phase = 0
