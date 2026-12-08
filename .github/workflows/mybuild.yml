@@ -1,11 +1,17 @@
 name: Build fork
 on:
+  push:
+    branches: [beta]
   workflow_dispatch:
     inputs:
       release:
         description: "Also publish a GitHub release with the APK"
         type: boolean
         default: false
+
+concurrency:
+  group: build-fork
+  cancel-in-progress: true
 
 permissions:
   contents: write
