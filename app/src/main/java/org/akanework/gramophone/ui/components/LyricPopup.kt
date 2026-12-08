@@ -18,9 +18,10 @@ import org.akanework.gramophone.logic.p3xCancel
 import org.akanework.gramophone.logic.p3xStart
 
 /**
- * Floating pill with the current lyric line, shown above the mini player in the songs list.
- * Lines change with a fade and a short slide up. It never changes visibility (only alpha), so it
- * cannot trigger layout transitions, and it never takes touches.
+ * Floating pill with the current lyric line. It lives inside the library screen, so it exists
+ * only there, and it is pinned to the collapsed mini player position: when the player sheet opens
+ * it simply covers the pill. Fade in/out is debounced so a short gap between lines (or a song
+ * change) never makes it blink. Only alpha changes, never visibility, and it takes no touches.
  */
 class LyricPopup @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
@@ -29,27 +30,9 @@ class LyricPopup @JvmOverloads constructor(
     private val tv = TextView(context)
     private var sheet: View? = null
     private var wantShown = false
-    private var base = 0f // 0..1, follows "is there a line to show"
-    private var factor = 1f // 0..1, follows the player sheet (1 = mini player, 0 = opened)
-    private var baseAnim: ValueAnimator? = null
-
-    private val sheetCb = object : BottomSheetBehavior.BottomSheetCallback() {
-        override fun onStateChanged(bottomSheet: View, newState: Int) {
-            when (newState) {
-                BottomSheetBehavior.STATE_COLLAPSED -> factor = 1f
-                BottomSheetBehavior.STATE_DRAGGING, BottomSheetBehavior.STATE_SETTLING -> {}
-                else -> factor = 0f
-            }
-            place()
-            applyAlpha()
-        }
-
-        override fun onSlide(bottomSheet: View, slideOffset: Float) {
-            factor = if (slideOffset < -0.01f) 0f else (1f - slideOffset * 4f).coerceIn(0f, 1f)
-            place()
-            applyAlpha()
-        }
-    }
+    private var anim: ValueAnimator? = null
+    private val loc = IntArray(2)
+    private val hideRunnable = Runnable { setWanted(false) }
     private val sheetLayout = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> place() }
     private val listener: () -> Unit = { refresh() }
 
@@ -78,30 +61,20 @@ class LyricPopup @JvmOverloads constructor(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         P3xLyricBus.onChange = listener
-        val s = (parent as? View)?.findViewById<View>(R.id.player_layout)
-        sheet = s
-        if (s != null) {
-            s.addOnLayoutChangeListener(sheetLayout)
-            try {
-                val bh = BottomSheetBehavior.from(s)
-                bh.addBottomSheetCallback(sheetCb)
-                factor = if (bh.state == BottomSheetBehavior.STATE_COLLAPSED) 1f else 0f
-            } catch (_: Throwable) {
-            }
+        sheet = rootView.findViewById(R.id.player_layout)
+        sheet?.addOnLayoutChangeListener(sheetLayout)
+        post {
+            place()
+            refresh()
         }
-        post { refresh() }
     }
 
     override fun onDetachedFromWindow() {
         if (P3xLyricBus.onChange === listener) P3xLyricBus.onChange = null
-        sheet?.let {
-            it.removeOnLayoutChangeListener(sheetLayout)
-            try {
-                BottomSheetBehavior.from(it).removeBottomSheetCallback(sheetCb)
-            } catch (_: Throwable) {
-            }
-        }
+        removeCallbacks(hideRunnable)
+        sheet?.removeOnLayoutChangeListener(sheetLayout)
         sheet = null
+        anim?.cancel()
         super.onDetachedFromWindow()
     }
 
@@ -110,37 +83,47 @@ class LyricPopup @JvmOverloads constructor(
         place()
     }
 
-    /** Sits right above the mini player. Only the position is set here, never the alpha. */
+    /** Pinned right above the collapsed mini player, whatever the sheet is doing right now. */
     private fun place() {
         val s = sheet ?: return
-        val y = (s.top - measuredHeight - 10 * d).coerceAtLeast(0f)
+        val sp = s.parent as? View ?: return
+        val p = parent as? View ?: return
+        val peek = try {
+            BottomSheetBehavior.from(s).peekHeight
+        } catch (_: Throwable) {
+            return
+        }
+        if (peek <= 0) return
+        sp.getLocationOnScreen(loc)
+        val collapsedTop = loc[1] + sp.height - peek
+        p.getLocationOnScreen(loc)
+        val y = collapsedTop - measuredHeight - 10 * d - loc[1]
         if (translationY != y) translationY = y
-    }
-
-    private fun applyAlpha() {
-        val a = base * factor
-        if (alpha != a) alpha = a
     }
 
     private fun setWanted(show: Boolean) {
         if (show == wantShown) return
         wantShown = show
-        baseAnim?.cancel()
-        val anim = ValueAnimator.ofFloat(base, if (show) 1f else 0f)
-        anim.duration = P3xAnim.ms(220)
-        anim.addUpdateListener {
-            base = it.animatedValue as Float
-            applyAlpha()
-        }
-        baseAnim = anim
-        anim.p3xStart(220)
+        anim?.cancel()
+        val a = ValueAnimator.ofFloat(alpha, if (show) 1f else 0f)
+        a.duration = P3xAnim.ms(220)
+        a.addUpdateListener { alpha = it.animatedValue as Float }
+        anim = a
+        a.p3xStart(220)
     }
 
     private fun refresh() {
         val t = P3xLyricBus.line
         val show = P3xLyricBus.hostOn && t.isNotEmpty() && !P3xOpt.on("opt_no_lyric_popup")
-        if (show && t != tv.text.toString()) swapText(t)
-        setWanted(show)
+        if (show) {
+            removeCallbacks(hideRunnable)
+            if (t != tv.text.toString()) swapText(t)
+            setWanted(true)
+        } else if (wantShown) {
+            // wait a moment: a blank between two lines must not blink the pill
+            removeCallbacks(hideRunnable)
+            postDelayed(hideRunnable, 450)
+        }
     }
 
     /** Old line slides up and fades out, the new one rises in from below. */
