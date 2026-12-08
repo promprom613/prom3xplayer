@@ -577,6 +577,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         val tv = lyricView ?: return
         if (text == shownLine) return
         shownLine = text
+        org.akanework.gramophone.logic.P3xLyricBus.publish(if (lyricState == 2) text else "")
         tv.setTextColor(0xFFFFFFFF.toInt())
         val dy = 10 * density
         tv.p3xCancel()

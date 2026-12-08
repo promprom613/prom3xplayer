@@ -231,8 +231,9 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
             holder.playAll.visibility = View.GONE
             holder.shuffleAll.visibility = View.GONE
         }
-        holder.search.visibility = if (topLevel) View.VISIBLE else View.GONE
-        holder.more.visibility = if (topLevel) View.VISIBLE else View.GONE
+        // sort, search and menu live in the floating ActionRail now
+        holder.search.visibility = View.GONE
+        holder.more.visibility = View.GONE
         holder.search.setOnClickListener {
             val open = org.akanework.gramophone.logic.P3xSearch.openBar
             if (open != null) open() else
@@ -241,7 +242,7 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
             )
         }
         holder.more.setOnClickListener { anchor ->
-            val pm = PopupMenu(context, anchor)
+            val pm = PopupMenu(context, org.akanework.gramophone.logic.P3xRailActions.anchor ?: anchor)
             pm.inflate(R.menu.home_menu)
             pm.menu.removeItem(R.id.search)
             pm.setOnMenuItemClickListener { item ->
@@ -289,8 +290,18 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
         }
         holder.sortButton.visibility =
             if (adapter.sortType.value != Sorter.Type.None || adapter.canChangeLayout) View.VISIBLE else View.GONE
+        if (topLevel) {
+            val sortOk = holder.sortButton.visibility == View.VISIBLE
+            holder.sortButton.visibility = View.GONE
+            recyclerView?.let { rv ->
+                org.akanework.gramophone.logic.P3xRailActions.entries[this] =
+                    org.akanework.gramophone.logic.P3xRailActions.Entry(
+                        rv, holder.sortButton, holder.search, holder.more, sortOk
+                    )
+            }
+        }
         holder.sortButton.setOnClickListener { view ->
-            val popupMenu = PopupMenu(context, view)
+            val popupMenu = PopupMenu(context, org.akanework.gramophone.logic.P3xRailActions.anchor ?: view)
             popupMenu.inflate(R.menu.sort_menu)
             val buttonMap = mapOf(
                 Pair(R.id.natural, Sorter.Type.NaturalOrder),
@@ -508,6 +519,9 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
     }
 
     override fun onViewRecycled(holder: ViewHolder) {
+        org.akanework.gramophone.logic.P3xRailActions.entries[this]?.let {
+            if (it.sort === holder.sortButton) org.akanework.gramophone.logic.P3xRailActions.entries.remove(this)
+        }
         holder.sortButton.setOnClickListener(null)
         holder.search.setOnClickListener(null)
         holder.more.setOnClickListener(null)
@@ -525,6 +539,7 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
 
     override fun onDetachedFromRecyclerView(recyclerView: MyRecyclerView) {
         super.onDetachedFromRecyclerView(recyclerView)
+        org.akanework.gramophone.logic.P3xRailActions.entries.remove(this)
         this.recyclerView = null
     }
 

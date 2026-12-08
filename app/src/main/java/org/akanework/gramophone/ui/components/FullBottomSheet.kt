@@ -282,6 +282,7 @@ class FullBottomSheet
     private val bottomSheetPlaybackSpeedButton: MaterialButton
     private val bottomSheetFavoriteButton: MaterialButton
     private val p3xHeart: android.widget.ImageView?
+    private val p3xMore: android.widget.ImageView?
     private val p3xAdd: android.widget.ImageView?
     private var p3xLiked = false
     private var p3xPendingUntil = 0L
@@ -360,6 +361,8 @@ class FullBottomSheet
         }
         p3xTitleBase = bottomSheetFullTitle.textColors.defaultColor
         p3xHeart?.setOnClickListener { p3xToggleLike() }
+        p3xMore = findViewById(R.id.p3x_more_btn)
+        p3xMore?.imageTintList = ColorStateList.valueOf(p3xTitleBase)
         findViewById<View>(R.id.p3x_more_btn)?.setOnClickListener { v ->
             val item = instance?.currentMediaItem ?: return@setOnClickListener
             val pm = androidx.appcompat.widget.PopupMenu(context, v)
@@ -1331,6 +1334,7 @@ class FullBottomSheet
                     bottomSheetFullSeekBar.thumbTintList =
                         ColorStateList.valueOf(p3xBoost(progressColor))
                     p3xAdd?.imageTintList = ColorStateList.valueOf(p3xBoost(progressColor))
+                    p3xMore?.imageTintList = ColorStateList.valueOf(p3xBoost(progressColor))
                 }
                 duration = BACKGROUND_COLOR_TRANSITION_SEC
             }
@@ -1471,6 +1475,7 @@ class FullBottomSheet
             p3xTitleBase = colorPrimary
             polish?.recolorGhostTitles(colorPrimary)
             p3xAdd?.imageTintList = ColorStateList.valueOf(p3xBoost(colorPrimary))
+            p3xMore?.imageTintList = ColorStateList.valueOf(p3xBoost(colorPrimary))
             bottomSheetFullTitle.setTextColor(
                 if (p3xLiked) LikedSongs.PINK else colorPrimary
             )

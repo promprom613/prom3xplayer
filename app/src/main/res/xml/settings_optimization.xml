@@ -118,5 +118,13 @@
             android:title="@string/p3x_opt_no_wave_t"
             app:iconSpaceReserved="false" />
 
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="opt_no_lyric_popup"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/p3x_opt_no_lyric_popup_s"
+            android:title="@string/p3x_opt_no_lyric_popup_t"
+            app:iconSpaceReserved="false" />
+
     </PreferenceCategory>
 </PreferenceScreen>

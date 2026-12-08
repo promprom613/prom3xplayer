@@ -92,7 +92,28 @@ class ViewPagerFragment : BaseFragment(true) {
     private var closeRef: (() -> Unit)? = null
     private fun close() { closeRef?.invoke() }
 
+    private var p3xPos = -1
+
+    private fun p3xHostSync() {
+        if (!::viewPager2.isInitialized || !::adapter.isInitialized) return
+        val pos = if (p3xPos >= 0) p3xPos else viewPager2.currentItem
+        val on = viewLifecycleOwnerLiveData.value != null && isResumed &&
+            pos in 0 until adapter.itemCount && adapter.getItemId(pos).toInt() == R.id.songs
+        org.akanework.gramophone.logic.P3xLyricBus.host(on)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        p3xHostSync()
+    }
+
+    override fun onPause() {
+        org.akanework.gramophone.logic.P3xLyricBus.host(false)
+        super.onPause()
+    }
+
     override fun onDestroyView() {
+        org.akanework.gramophone.logic.P3xLyricBus.host(false)
         org.akanework.gramophone.logic.P3xSearch.openBar = null
         org.akanework.gramophone.logic.P3xSearch.query.value = ""
         super.onDestroyView()
@@ -354,6 +375,8 @@ class ViewPagerFragment : BaseFragment(true) {
         viewPager2.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 rail.select(position)
+                p3xPos = position
+                p3xHostSync()
             }
         })
 

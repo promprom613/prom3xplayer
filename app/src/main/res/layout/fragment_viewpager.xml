@@ -51,11 +51,24 @@
         android:clipToPadding="false"
         app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
-    <org.akanework.gramophone.ui.components.TabRail
-        android:id="@+id/p3x_rail"
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="end|center_vertical"
-        android:layout_marginEnd="52dp" />
+        android:layout_marginEnd="52dp"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+
+        <org.akanework.gramophone.ui.components.TabRail
+            android:id="@+id/p3x_rail"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
+
+        <org.akanework.gramophone.ui.components.ActionRail
+            android:id="@+id/p3x_action_rail"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp" />
+    </LinearLayout>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

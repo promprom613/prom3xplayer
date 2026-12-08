@@ -1515,6 +1515,8 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="p3x_opt_still_seek_t">Still seek bar</string>
     <string name="p3x_opt_still_seek_s">The animated seek bar styles (comet, living wave, liquid, electric) stop moving. Pressing still animates.</string>
     <string name="p3x_tour_k_seek">Pick the look of the player seek bar: 15 styles, one for each family from minimal to electric, each shown live in the list. They all follow the cover color, and they calm down when the music is paused. Waveform draws the real waveform of the song.</string>
+    <string name="p3x_opt_no_lyric_popup_t">No lyric popup</string>
+    <string name="p3x_opt_no_lyric_popup_s">The floating lyric line above the mini player in the songs list is not shown.</string>
     <string name="p3x_opt_no_wave_t">No real waveform</string>
     <string name="p3x_opt_no_wave_s">The Waveform seek style keeps its decorative bars. Nothing is decoded in the background.</string>
     <string name="p3x_tour_f_display_t">Display modes</string>
