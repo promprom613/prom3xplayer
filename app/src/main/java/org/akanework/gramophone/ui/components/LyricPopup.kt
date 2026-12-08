@@ -1,5 +1,6 @@
 package org.akanework.gramophone.ui.components
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.util.AttributeSet
@@ -14,6 +15,7 @@ import org.akanework.gramophone.logic.P3xLyricBus
 import org.akanework.gramophone.logic.P3xOpt
 import org.akanework.gramophone.logic.p3xAnimate
 import org.akanework.gramophone.logic.p3xCancel
+import org.akanework.gramophone.logic.p3xStart
 
 /**
  * Floating pill with the current lyric line, shown above the mini player in the songs list.
@@ -27,12 +29,26 @@ class LyricPopup @JvmOverloads constructor(
     private val tv = TextView(context)
     private var sheet: View? = null
     private var wantShown = false
-    private var slide = 1f
-    private var fading = false
+    private var base = 0f // 0..1, follows "is there a line to show"
+    private var factor = 1f // 0..1, follows the player sheet (1 = mini player, 0 = opened)
+    private var baseAnim: ValueAnimator? = null
 
     private val sheetCb = object : BottomSheetBehavior.BottomSheetCallback() {
-        override fun onStateChanged(bottomSheet: View, newState: Int) = place()
-        override fun onSlide(bottomSheet: View, slideOffset: Float) = place()
+        override fun onStateChanged(bottomSheet: View, newState: Int) {
+            when (newState) {
+                BottomSheetBehavior.STATE_COLLAPSED -> factor = 1f
+                BottomSheetBehavior.STATE_DRAGGING, BottomSheetBehavior.STATE_SETTLING -> {}
+                else -> factor = 0f
+            }
+            place()
+            applyAlpha()
+        }
+
+        override fun onSlide(bottomSheet: View, slideOffset: Float) {
+            factor = if (slideOffset < -0.01f) 0f else (1f - slideOffset * 4f).coerceIn(0f, 1f)
+            place()
+            applyAlpha()
+        }
     }
     private val sheetLayout = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> place() }
     private val listener: () -> Unit = { refresh() }
@@ -67,7 +83,9 @@ class LyricPopup @JvmOverloads constructor(
         if (s != null) {
             s.addOnLayoutChangeListener(sheetLayout)
             try {
-                BottomSheetBehavior.from(s).addBottomSheetCallback(sheetCb)
+                val bh = BottomSheetBehavior.from(s)
+                bh.addBottomSheetCallback(sheetCb)
+                factor = if (bh.state == BottomSheetBehavior.STATE_COLLAPSED) 1f else 0f
             } catch (_: Throwable) {
             }
         }
@@ -92,45 +110,37 @@ class LyricPopup @JvmOverloads constructor(
         place()
     }
 
-    /** Sits right above the mini player and fades out while the player sheet opens. */
+    /** Sits right above the mini player. Only the position is set here, never the alpha. */
     private fun place() {
         val s = sheet ?: return
-        val p = parent as? View ?: return
-        val peek = try {
-            BottomSheetBehavior.from(s).peekHeight
-        } catch (_: Throwable) {
-            return
-        }
-        val collapsedTop = p.height - peek
-        translationY = (s.top - measuredHeight - 10 * d).coerceAtLeast(0f)
-        val delta = collapsedTop - s.top // > 0 while the sheet opens
-        slide = when {
-            delta < -2 * d -> 0f
-            else -> (1f - delta / (48 * d)).coerceIn(0f, 1f)
-        }
-        if (slide < 1f || !wantShown) {
-            p3xCancel()
-            fading = false
-            alpha = if (wantShown) slide else 0f
-        } else if (alpha < 1f && !fading) {
-            fadeTo(1f)
-        }
+        val y = (s.top - measuredHeight - 10 * d).coerceAtLeast(0f)
+        if (translationY != y) translationY = y
     }
 
-    private fun fadeTo(a: Float) {
-        p3xCancel()
-        fading = true
-        p3xAnimate().alpha(a).setDuration(220).withEndAction { fading = false }.start()
+    private fun applyAlpha() {
+        val a = base * factor
+        if (alpha != a) alpha = a
+    }
+
+    private fun setWanted(show: Boolean) {
+        if (show == wantShown) return
+        wantShown = show
+        baseAnim?.cancel()
+        val anim = ValueAnimator.ofFloat(base, if (show) 1f else 0f)
+        anim.duration = P3xAnim.ms(220)
+        anim.addUpdateListener {
+            base = it.animatedValue as Float
+            applyAlpha()
+        }
+        baseAnim = anim
+        anim.p3xStart(220)
     }
 
     private fun refresh() {
         val t = P3xLyricBus.line
         val show = P3xLyricBus.hostOn && t.isNotEmpty() && !P3xOpt.on("opt_no_lyric_popup")
         if (show && t != tv.text.toString()) swapText(t)
-        if (show != wantShown) {
-            wantShown = show
-            if (!show) fadeTo(0f) else place()
-        }
+        setWanted(show)
     }
 
     /** Old line slides up and fades out, the new one rises in from below. */

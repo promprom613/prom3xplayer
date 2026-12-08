@@ -60,6 +60,31 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
     private var lastHasImage: Boolean? = null
     private var stickyView: View? = null
     private var stickyHolder: ViewHolder? = null
+    private var railSortAction: ((View) -> Unit)? = null
+    private val railTarget = object : org.akanework.gramophone.logic.P3xRailActions.Target {
+        override fun sort(anchor: View) {
+            if (adapter.sortType.value != Sorter.Type.None || adapter.canChangeLayout) railSortAction?.invoke(anchor)
+        }
+
+        override fun search() {
+            val open = org.akanework.gramophone.logic.P3xSearch.openBar
+            if (open != null) open() else
+                (context as? org.akanework.gramophone.ui.MainActivity)?.startFragment(
+                    org.akanework.gramophone.ui.fragments.SearchFragment()
+                )
+        }
+
+        override fun more(anchor: View) {
+            val pm = PopupMenu(context, anchor)
+            pm.inflate(R.menu.home_menu)
+            pm.menu.removeItem(R.id.search)
+            pm.setOnMenuItemClickListener { item ->
+                hostPager?.runMenuItem(item.itemId)
+                true
+            }
+            pm.show()
+        }
+    }
     private var stickyFrame: FrameLayout? = null
     private var stickyScroll: RecyclerView.OnScrollListener? = null
     private var stickyLayout: View.OnLayoutChangeListener? = null
@@ -242,7 +267,7 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
             )
         }
         holder.more.setOnClickListener { anchor ->
-            val pm = PopupMenu(context, org.akanework.gramophone.logic.P3xRailActions.anchor ?: anchor)
+            val pm = PopupMenu(context, anchor)
             pm.inflate(R.menu.home_menu)
             pm.menu.removeItem(R.id.search)
             pm.setOnMenuItemClickListener { item ->
@@ -291,17 +316,15 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
         holder.sortButton.visibility =
             if (adapter.sortType.value != Sorter.Type.None || adapter.canChangeLayout) View.VISIBLE else View.GONE
         if (topLevel) {
-            val sortOk = holder.sortButton.visibility == View.VISIBLE
             holder.sortButton.visibility = View.GONE
-            recyclerView?.let { rv ->
+            val rv = recyclerView ?: (holder.itemView.parent as? RecyclerView)
+            if (rv != null) {
                 org.akanework.gramophone.logic.P3xRailActions.entries[this] =
-                    org.akanework.gramophone.logic.P3xRailActions.Entry(
-                        rv, holder.sortButton, holder.search, holder.more, sortOk
-                    )
+                    org.akanework.gramophone.logic.P3xRailActions.Entry(rv, railTarget)
             }
         }
-        holder.sortButton.setOnClickListener { view ->
-            val popupMenu = PopupMenu(context, org.akanework.gramophone.logic.P3xRailActions.anchor ?: view)
+        val sortAction: (View) -> Unit = { view ->
+            val popupMenu = PopupMenu(context, view)
             popupMenu.inflate(R.menu.sort_menu)
             val buttonMap = mapOf(
                 Pair(R.id.natural, Sorter.Type.NaturalOrder),
@@ -434,6 +457,8 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
             onSortButtonPressed(popupMenu)
             popupMenu.show()
         }
+        railSortAction = sortAction
+        holder.sortButton.setOnClickListener(sortAction)
         holder.playAll.setOnClickListener {
             if (adapter is SongAdapter) {
                 val controller = adapter.getActivity().getPlayer()
@@ -519,9 +544,6 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
     }
 
     override fun onViewRecycled(holder: ViewHolder) {
-        org.akanework.gramophone.logic.P3xRailActions.entries[this]?.let {
-            if (it.sort === holder.sortButton) org.akanework.gramophone.logic.P3xRailActions.entries.remove(this)
-        }
         holder.sortButton.setOnClickListener(null)
         holder.search.setOnClickListener(null)
         holder.more.setOnClickListener(null)
