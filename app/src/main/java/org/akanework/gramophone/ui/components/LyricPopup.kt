@@ -75,6 +75,7 @@ class LyricPopup @JvmOverloads constructor(
         sheet?.removeOnLayoutChangeListener(sheetLayout)
         sheet = null
         anim?.cancel()
+        stretch?.cancel()
         super.onDetachedFromWindow()
     }
 
@@ -126,20 +127,60 @@ class LyricPopup @JvmOverloads constructor(
         }
     }
 
-    /** Old line slides up and fades out, the new one rises in from below. */
+    private var stretch: ValueAnimator? = null
+
+    private fun settleText(t: String) {
+        stretch?.cancel()
+        layoutParams?.let { it.width = LayoutParams.WRAP_CONTENT; layoutParams = it }
+        (tv.layoutParams as? LayoutParams)?.let { it.width = LayoutParams.WRAP_CONTENT; tv.layoutParams = it }
+        tv.text = t
+    }
+
+    /**
+     * Old line slides up and fades out, then the pill stretches to the width of the new line
+     * while the new text rises in from below.
+     */
     private fun swapText(t: String) {
         tv.p3xCancel()
+        stretch?.cancel()
         val dy = 8 * d
-        if (tv.text.isNullOrEmpty() || alpha < 0.05f) {
-            tv.text = t
+        if (tv.text.isNullOrEmpty() || alpha < 0.05f || width <= 0) {
+            settleText(t)
             tv.alpha = 1f
             tv.translationY = 0f
             return
         }
-        tv.p3xAnimate().alpha(0f).translationY(-dy).setDuration(130).withEndAction {
+        val oldW = width
+        tv.p3xAnimate().alpha(0f).translationY(-dy).setDuration(120).withEndAction {
             tv.text = t
+            tv.measure(
+                MeasureSpec.makeMeasureSpec(tv.maxWidth, MeasureSpec.AT_MOST),
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+            )
+            val tw = tv.measuredWidth
+            val newW = tw + (32 * d).toInt()
+            val plp = layoutParams
+            val tlp = tv.layoutParams as? LayoutParams
+            if (plp == null || tlp == null || oldW == newW) {
+                settleText(t)
+            } else {
+                tlp.width = tw
+                tv.layoutParams = tlp
+                val a = ValueAnimator.ofInt(oldW, newW)
+                a.duration = P3xAnim.ms(320)
+                a.interpolator = android.view.animation.DecelerateInterpolator(1.6f)
+                a.addUpdateListener {
+                    plp.width = it.animatedValue as Int
+                    layoutParams = plp
+                }
+                a.addListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(an: android.animation.Animator) = settleText(t)
+                })
+                stretch = a
+                a.p3xStart(320)
+            }
             tv.translationY = dy
-            tv.p3xAnimate().alpha(1f).translationY(0f).setDuration(220).start()
+            tv.p3xAnimate().alpha(1f).translationY(0f).setDuration(260).start()
         }.start()
     }
 }

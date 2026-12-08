@@ -287,6 +287,7 @@ class FullBottomSheet
     private var p3xLiked = false
     private var p3xPendingUntil = 0L
     private var p3xLastTransitionId: String? = null
+    private var p3xFmtKey: String? = null
     private var p3xAccent: Int = Color.WHITE
         set(v) {
             field = v
@@ -396,7 +397,10 @@ class FullBottomSheet
 
                 GramophonePlaybackService.SERVICE_GET_AUDIO_FORMAT -> {
                     val format = instance?.getAudioFormat()
-                    this.currentFormat = format
+                    val fmtKey = instance?.currentMediaItem?.mediaId
+                    // a null report for the same song (e.g. right after a like) must not hide the line
+                    if (format != null || fmtKey != p3xFmtKey) this.currentFormat = format
+                    p3xFmtKey = fmtKey
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
                         !handler.hasCallbacks(formatUpdateRunnable)
                     ) {
@@ -1516,6 +1520,7 @@ class FullBottomSheet
             bottomSheetPlaybackSpeedButton.iconTint =
                 ColorStateList.valueOf(colorOnSurface)
             p3xAccent = p3xBoost(colorPrimary)
+            p3xSettleHeart()
             bottomSheetPlaylistButton.iconTint =
                 ColorStateList.valueOf(p3xAccent)
             bottomSheetShuffleButton.iconTint =
@@ -1698,6 +1703,12 @@ class FullBottomSheet
         p3xRenderLiked(false)
     }
 
+    /** Heart color from the latest accent, unless the like animation is still driving it. */
+    private fun p3xSettleHeart() {
+        if (p3xAnim?.isRunning == true) return
+        p3xHeart?.imageTintList = ColorStateList.valueOf(if (p3xLiked) LikedSongs.PINK else p3xAccent)
+    }
+
     private fun p3xRenderLiked(animate: Boolean) {
         val heart = p3xHeart
         val toHeart = if (p3xLiked) LikedSongs.PINK else p3xAccent
@@ -1722,7 +1733,9 @@ class FullBottomSheet
                 val f = it.animatedFraction
                 val ce = android.view.animation.DecelerateInterpolator(1.4f).getInterpolation(f)
                 heart?.imageTintList = ColorStateList.valueOf(
-                    androidx.core.graphics.ColorUtils.blendARGB(fromHeart, toHeart, ce)
+                    androidx.core.graphics.ColorUtils.blendARGB(
+                        fromHeart, if (liked) LikedSongs.PINK else p3xAccent, ce
+                    )
                 )
                 bottomSheetFullTitle.setTextColor(
                     androidx.core.graphics.ColorUtils.blendARGB(fromTitle, toTitle, ce)
@@ -1745,6 +1758,8 @@ class FullBottomSheet
                 override fun onAnimationEnd(a: android.animation.Animator) {
                     heart?.scaleX = 1f
                     heart?.scaleY = 1f
+                    heart?.imageTintList =
+                        ColorStateList.valueOf(if (p3xLiked) LikedSongs.PINK else p3xAccent)
                 }
             })
             p3xStart(base)

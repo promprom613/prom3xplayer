@@ -97,8 +97,7 @@ class ViewPagerFragment : BaseFragment(true) {
     private fun p3xHostSync() {
         if (!::viewPager2.isInitialized || !::adapter.isInitialized) return
         val pos = if (p3xPos >= 0) p3xPos else viewPager2.currentItem
-        val on = viewLifecycleOwnerLiveData.value != null && isResumed &&
-            pos in 0 until adapter.itemCount && adapter.getItemId(pos).toInt() == R.id.songs
+        val on = viewLifecycleOwnerLiveData.value != null && isResumed && pos >= 0
         org.akanework.gramophone.logic.P3xLyricBus.host(on)
     }
 

@@ -1356,6 +1356,16 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="p3x_more">More</string>
 
     <!-- Tutorial suite -->
+    <string name="p3x_tour_f_action_rail_t">Action pill</string>
+    <string name="p3x_tour_f_action_rail_b">Under the tab rail a second pill holds sort, search and the library menu. Sort opens the order and layout, the magnifier opens search, the dots hold the rest. It always acts on the tab you are looking at.</string>
+    <string name="p3x_tour_f_lyric_popup_t">Lyric popup</string>
+    <string name="p3x_tour_f_lyric_popup_b">While a song with synced lyrics plays, the current line floats above the mini player on every library tab. Lines swap with a soft fade and the pill stretches to fit. Switch it off with No lyric popup in Optimization.</string>
+    <string name="p3x_tour_f_look_rest_t">More looks</string>
+    <string name="p3x_tour_f_look_rest_b">Pure dark, tab order, file names, round corners, bold and centered titles, cover colors, haptic ticks, the audio quality line and cookie covers live in the Appearance and Player screens. Open them to flip any switch.</string>
+    <string name="p3x_tour_f_lyric_settings_t">Lyric settings</string>
+    <string name="p3x_tour_f_lyric_settings_b">Bold, centered, size, status bar and notification lyrics, trimming, animation and automatic translation: all in the lyrics screen.</string>
+    <string name="p3x_tour_f_behavior_t">Behavior and loudness</string>
+    <string name="p3x_tour_f_behavior_b">Library filter, blacklist, autoplay, previous-button rules, covers and ReplayGain loudness live in Behavior and Audio settings. Open Behavior to change them.</string>
     <string name="p3x_tour_ch_1">Welcome</string>
     <string name="p3x_tour_ch_2">Library</string>
     <string name="p3x_tour_ch_3">Songs</string>
@@ -1397,7 +1407,7 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="p3x_tour_m_lyric_line">Hold on to the night</string>
     <string name="p3x_tour_m_borrow">No art here: it borrows a cover and its colors.</string>
     <string name="p3x_tour_f_welcome_t">Welcome to prom3xplayer</string>
-    <string name="p3x_tour_f_welcome_b">A fast, light, ad-free player. This tour is a game: 12 short chapters covering every feature and every setting. Change settings right inside it, skip any time, replay it from Settings.</string>
+    <string name="p3x_tour_f_welcome_b">A fast, light, ad-free player. This tour is short: a few pages per area, playable settings right inside it, skip any time, replay it from Settings.</string>
     <string name="p3x_tour_f_tab_rail_t">The tab rail</string>
     <string name="p3x_tour_f_tab_rail_b">The floating pill on the right switches between Songs, Albums, Artists, Genres, Dates, Folders and Playlists. Tap an icon and the page slides up or down, like the rail itself. There is no page swipe, so song rows can use swipes.</string>
     <string name="p3x_tour_f_power_t">The power button</string>
@@ -1443,9 +1453,9 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="p3x_tour_f_cover_swipe_t">Swipe the cover</string>
     <string name="p3x_tour_f_cover_swipe_b">In the full player swipe the cover or the title to change song. The glide starts at your finger speed and brakes smoothly, and it never locks while moving.</string>
     <string name="p3x_tour_f_player_menu_t">The player menu</string>
-    <string name="p3x_tour_f_player_menu_b">The three-dot menu in the full player has the same actions as a song row.</string>
+    <string name="p3x_tour_f_player_menu_b">The three-dot button under the cover, drawn in the accent color, has the same actions as a song row.</string>
     <string name="p3x_tour_f_lyrics_t">Lyrics</string>
-    <string name="p3x_tour_f_lyrics_b">Songs with lyrics get a small L badge. In the player the current line shows between cover and title. No lyrics, no line.</string>
+    <string name="p3x_tour_f_lyrics_b">Songs with lyrics get a small L badge. In the player the current line shows between cover and title. Unsynced lyrics show a short note instead.</string>
     <string name="p3x_tour_f_speed_timer_t">Speed and sleep timer</string>
     <string name="p3x_tour_f_speed_timer_b">The player has a playback speed button and a sleep timer that stops the music after the time you pick.</string>
     <string name="p3x_tour_f_vol_zero_t">Volume down to zero</string>
