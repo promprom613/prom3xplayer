@@ -17,6 +17,7 @@
 
 package org.akanework.gramophone.ui
 
+import org.akanework.gramophone.logic.p3xSwapIcon
 import org.akanework.gramophone.logic.P3xToast
 
 import android.content.Intent
@@ -532,8 +533,10 @@ class AudioPreviewActivity : BaseActivity(), View.OnClickListener {
     private fun updatePlayPauseButton() {
         if (player.isPlaying) {
             if (playPauseButton.getTag(R.id.play_next) as Int? != 1) {
-                playPauseButton.icon = AppCompatResources.getDrawable(this, R.drawable.play_anim)
-                playPauseButton.icon.startAnimation()
+                playPauseButton.p3xSwapIcon(
+                    AppCompatResources.getDrawable(this, R.drawable.ic_pause_filled),
+                    playPauseButton.getTag(R.id.play_next) != null
+                )
                 playPauseButton.setTag(R.id.play_next, 1)
             }
             if (!isUserTracking) {
@@ -545,9 +548,10 @@ class AudioPreviewActivity : BaseActivity(), View.OnClickListener {
             }
         } else if (player.playbackState != Player.STATE_BUFFERING) {
             if (playPauseButton.getTag(R.id.play_next) as Int? != 2) {
-                playPauseButton.icon =
-                    AppCompatResources.getDrawable(this, R.drawable.pause_anim)
-                playPauseButton.icon.startAnimation()
+                playPauseButton.p3xSwapIcon(
+                    AppCompatResources.getDrawable(this, R.drawable.ic_play_arrow_filled),
+                    playPauseButton.getTag(R.id.play_next) != null
+                )
                 playPauseButton.setTag(R.id.play_next, 2)
             }
             if (!isUserTracking) {

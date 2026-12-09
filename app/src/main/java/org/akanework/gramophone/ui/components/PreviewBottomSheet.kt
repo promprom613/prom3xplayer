@@ -17,6 +17,7 @@
 
 package org.akanework.gramophone.ui.components
 
+import org.akanework.gramophone.logic.p3xSwapIcon
 import org.akanework.gramophone.logic.p3xAnimate
 import org.akanework.gramophone.logic.p3xPop
 
@@ -196,14 +197,16 @@ class PreviewBottomSheet(
         if (playbackState == Player.STATE_BUFFERING) return
         val myTag = bottomSheetPreviewControllerButton.getTag(R.id.play_next) as Int?
         if (instance?.isPlaying == true && myTag != 1) {
-            bottomSheetPreviewControllerButton.icon =
-                AppCompatResources.getDrawable(context, R.drawable.ic_pause_filled)
-            bottomSheetPreviewControllerButton.p3xPop()
+            bottomSheetPreviewControllerButton.p3xSwapIcon(
+                AppCompatResources.getDrawable(context, R.drawable.ic_pause_filled),
+                myTag != null
+            )
             bottomSheetPreviewControllerButton.setTag(R.id.play_next, 1)
         } else if (instance?.isPlaying == false && myTag != 2) {
-            bottomSheetPreviewControllerButton.icon =
-                AppCompatResources.getDrawable(context, R.drawable.ic_play_arrow_filled)
-            bottomSheetPreviewControllerButton.p3xPop()
+            bottomSheetPreviewControllerButton.p3xSwapIcon(
+                AppCompatResources.getDrawable(context, R.drawable.ic_play_arrow_filled),
+                myTag != null
+            )
             bottomSheetPreviewControllerButton.setTag(R.id.play_next, 2)
         }
     }

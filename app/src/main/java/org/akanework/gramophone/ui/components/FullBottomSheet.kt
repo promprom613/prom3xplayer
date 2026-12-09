@@ -20,6 +20,8 @@ package org.akanework.gramophone.ui.components
 import org.akanework.gramophone.logic.P3xAnim
 import org.akanework.gramophone.logic.P3xOpt
 import org.akanework.gramophone.logic.P3xWaveform
+import org.akanework.gramophone.logic.p3xBlendTint
+import org.akanework.gramophone.logic.p3xSwapIcon
 import org.akanework.gramophone.logic.p3xStart
 import org.akanework.gramophone.logic.p3xCancel
 import org.akanework.gramophone.logic.p3xAnimate
@@ -240,10 +242,7 @@ class FullBottomSheet
             }
         }
     private val formatUpdateRunnable = Runnable {
-        updateQualityIndicators(
-            if (enableQualityInfo)
-                AudioFormatDetector.detectAudioFormat(currentFormat) else null
-        )
+        updateQualityIndicators(p3xFormatInfo())
     }
     var visibilityDueToLyrics: Int = VISIBLE
         set(value) {
@@ -288,6 +287,50 @@ class FullBottomSheet
     private var p3xPendingUntil = 0L
     private var p3xLastTransitionId: String? = null
     private var p3xFmtKey: String? = null
+    private var p3xGoodInfo: AudioFormatInfo? = null
+    private var p3xGoodKey: String? = null
+    private var p3xLoopRes = 0
+
+    private fun p3xLoopTint() = ColorStateList(
+        arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+        intArrayOf(p3xAccent, androidx.core.graphics.ColorUtils.setAlphaComponent(p3xAccent, 110))
+    )
+
+    private fun p3xSetLoopIcon(res: Int) {
+        if (p3xLoopRes == res) return
+        val first = p3xLoopRes == 0
+        p3xLoopRes = res
+        bottomSheetLoopButton.p3xSwapIcon(AppCompatResources.getDrawable(context, res), !first)
+    }
+
+    /**
+     * Quality line for the current song. A like rewrites the playing item, and for a moment the
+     * format list is empty, doubled or missing the bitrate: for the SAME song keep what we know
+     * and only fill gaps, so the line never flickers or disappears.
+     */
+    private fun p3xFormatInfo(): AudioFormatInfo? {
+        if (!enableQualityInfo) {
+            p3xGoodInfo = null
+            p3xGoodKey = null
+            return null
+        }
+        val raw = AudioFormatDetector.detectAudioFormat(currentFormat)
+        val key = instance?.currentMediaItem?.mediaId
+        val good = p3xGoodInfo
+        val info = if (key != null && key == p3xGoodKey && good != null) {
+            if (raw == null) good else raw.copy(
+                sampleRate = raw.sampleRate ?: good.sampleRate,
+                bitDepth = raw.bitDepth ?: good.bitDepth,
+                sourceChannels = raw.sourceChannels ?: good.sourceChannels,
+                bitrate = raw.bitrate ?: good.bitrate
+            )
+        } else raw
+        if (info != null || key != p3xGoodKey) {
+            p3xGoodInfo = info
+            p3xGoodKey = key
+        }
+        return info
+    }
     private var p3xAccent: Int = Color.WHITE
         set(v) {
             field = v
@@ -356,9 +399,14 @@ class FullBottomSheet
                 p3xUpdatePlaylistLabel(instance?.currentMediaItem)
             }
         }
-        listOf(bottomSheetShuffleButton, bottomSheetLoopButton, bottomSheetFavoriteButton,
+        listOf(bottomSheetShuffleButton, bottomSheetFavoriteButton,
             bottomSheetTimerButton).forEach { b ->
             b.addOnCheckedChangeListener { v, _ -> v.p3xPop() }
+        }
+        // repeat: same smooth animation and duration as the play button (icon swap + tint blend)
+        bottomSheetLoopButton.addOnCheckedChangeListener { v, checked ->
+            val off = androidx.core.graphics.ColorUtils.setAlphaComponent(p3xAccent, 110)
+            v.p3xBlendTint(if (checked) off else p3xAccent, if (checked) p3xAccent else off, p3xLoopTint())
         }
         p3xTitleBase = bottomSheetFullTitle.textColors.defaultColor
         p3xHeart?.setOnClickListener { p3xToggleLike() }
@@ -782,10 +830,7 @@ class FullBottomSheet
         }
         if (key == null || key == "audio_quality_info") {
             enableQualityInfo = prefs.getBooleanStrict("audio_quality_info", true)
-            updateQualityIndicators(
-                if (enableQualityInfo)
-                    AudioFormatDetector.detectAudioFormat(currentFormat) else null
-            )
+            updateQualityIndicators(p3xFormatInfo())
         }
         if (key == null || key == "centered_title") {
             if (prefs.getBooleanStrict("centered_title", false)) {
@@ -1800,20 +1845,17 @@ class FullBottomSheet
         when (repeatMode) {
             Player.REPEAT_MODE_ALL -> {
                 bottomSheetLoopButton.isChecked = true
-                bottomSheetLoopButton.icon =
-                    AppCompatResources.getDrawable(context, R.drawable.ic_repeat)
+                p3xSetLoopIcon(R.drawable.ic_repeat)
             }
 
             Player.REPEAT_MODE_ONE -> {
                 bottomSheetLoopButton.isChecked = true
-                bottomSheetLoopButton.icon =
-                    AppCompatResources.getDrawable(context, R.drawable.ic_repeat_one)
+                p3xSetLoopIcon(R.drawable.ic_repeat_one)
             }
 
             Player.REPEAT_MODE_OFF -> {
                 bottomSheetLoopButton.isChecked = false
-                bottomSheetLoopButton.icon =
-                    AppCompatResources.getDrawable(context, R.drawable.ic_repeat)
+                p3xSetLoopIcon(R.drawable.ic_repeat)
             }
         }
     }
@@ -1825,13 +1867,14 @@ class FullBottomSheet
     override fun onPlaybackStateChanged(playbackState: Int) {
         if (instance?.isPlaying == true) {
             if (bottomSheetFullControllerButton.getTag(R.id.play_next) as Int? != 1) {
-                bottomSheetFullControllerButton.icon =
+                bottomSheetFullControllerButton.p3xSwapIcon(
                     AppCompatResources.getDrawable(
                         wrappedContext ?: context,
                         R.drawable.ic_pause_filled
-                    )
+                    ),
+                    bottomSheetFullControllerButton.getTag(R.id.play_next) != null
+                )
                 bottomSheetFullControllerButton.setTag(R.id.play_next, 1)
-                bottomSheetFullControllerButton.p3xPop()
             }
             if (!isUserTracking) {
                 progressDrawable.animate = true
@@ -1844,13 +1887,14 @@ class FullBottomSheet
             bottomSheetFullCover.startRotation()
         } else if (playbackState != Player.STATE_BUFFERING) {
             if (bottomSheetFullControllerButton.getTag(R.id.play_next) as Int? != 2) {
-                bottomSheetFullControllerButton.icon =
+                bottomSheetFullControllerButton.p3xSwapIcon(
                     AppCompatResources.getDrawable(
                         wrappedContext ?: context,
                         R.drawable.ic_play_arrow_filled
-                    )
+                    ),
+                    bottomSheetFullControllerButton.getTag(R.id.play_next) != null
+                )
                 bottomSheetFullControllerButton.setTag(R.id.play_next, 2)
-                bottomSheetFullControllerButton.p3xPop()
                 bottomSheetFullCover.stopRotation()
             }
             if (!isUserTracking) {

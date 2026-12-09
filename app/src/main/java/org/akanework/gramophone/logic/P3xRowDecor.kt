@@ -261,23 +261,25 @@ class P3xLiveBackground(private val source: () -> Drawable?) : Drawable() {
         val b = bounds
         if (b.isEmpty) return
         val now = android.os.SystemClock.uptimeMillis()
-        val dt = if (last == 0L) 16L else (now - last).coerceIn(0L, 34L)
-        last = now
         val cur = source()
         val ck = keyOf(cur)
         if (shown == null) {
             shown = cur
             shownKey = ck
         } else if (ck != shownKey && cur != null) {
+            if (phase == 0) last = now - 16L // the idle poll gap is not part of the fade
             if (phase == 0 || phase == 2) {
                 phase = 1
             }
             pending = cur
             pendingKey = ck
         }
+        val dt = if (last == 0L) 16L else (now - last).coerceIn(0L, 50L)
+        last = now
+        // 400 ms to black + 400 ms back = 800 ms in total
         when (phase) {
             1 -> {
-                fade += dt / (if (P3xOpt.on("opt_no_live_bg")) 1f else P3xAnim.real(700).toFloat())
+                fade += dt / (if (P3xOpt.on("opt_no_live_bg")) 1f else 400f)
                 if (fade >= 1f) {
                     fade = 1f
                     shown = pending
@@ -287,7 +289,7 @@ class P3xLiveBackground(private val source: () -> Drawable?) : Drawable() {
             }
 
             2 -> {
-                fade -= dt / (if (P3xOpt.on("opt_no_live_bg")) 1f else P3xAnim.real(950).toFloat())
+                fade -= dt / (if (P3xOpt.on("opt_no_live_bg")) 1f else 400f)
                 if (fade <= 0f) {
                     fade = 0f
                     phase = 0
@@ -317,7 +319,7 @@ class P3xLiveBackground(private val source: () -> Drawable?) : Drawable() {
             canvas.drawRect(b, paint)
         }
         if (fade > 0f) {
-            paint.color = ((fade * 255).toInt().coerceIn(0, 255) shl 24)
+            paint.color = ((fade * fade * (3f - 2f * fade) * 255).toInt().coerceIn(0, 255) shl 24)
             canvas.drawRect(b, paint)
         }
         // animate while fading; otherwise just check now and then for a song change

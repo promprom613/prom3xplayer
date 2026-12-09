@@ -559,10 +559,20 @@ fun ActionBar(
                 },
                 enabled = !mqState.isDetached(),
             ) {
-                Icon(
-                    painter = painterResource(if (isPlaying) R.drawable.ic_pause_filled else R.drawable.ic_play_arrow),
-                    contentDescription = null,
-                )
+                androidx.compose.animation.Crossfade(
+                    targetState = isPlaying,
+                    animationSpec = androidx.compose.animation.core.tween(
+                        durationMillis = org.akanework.gramophone.logic.P3xAnim
+                            .real(org.akanework.gramophone.logic.P3X_BTN_MS).toInt()
+                    )
+                ) { playing ->
+                    Icon(
+                        painter = painterResource(
+                            if (playing) R.drawable.ic_pause_filled else R.drawable.ic_play_arrow
+                        ),
+                        contentDescription = null,
+                    )
+                }
             }
             IconButton(
                 onClick = {

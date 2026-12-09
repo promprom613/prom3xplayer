@@ -240,6 +240,37 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
     private var commitOldDrawable: Drawable? = null
     private var syncWait: String? = null
 
+    // background that follows the swipe: black at the halfway point, 100% blur once settled
+    private var pendingBg: Drawable? = null
+    private var dimDrawable: android.graphics.drawable.ColorDrawable? = null
+    private var curP = 0f
+
+    private fun bgSync() = !P3xOpt.on("opt_no_crossfade") && !P3xOpt.on("opt_blur_off")
+
+    private fun setDark(d: Float) {
+        val v = views ?: return
+        var dd = dimDrawable
+        if (dd == null) {
+            if (d <= 0f) return
+            dd = android.graphics.drawable.ColorDrawable(0xA6000000.toInt())
+            dimDrawable = dd
+            v.dim.background = dd
+        }
+        val a = (0xA6 + (0xFF - 0xA6) * d.coerceIn(0f, 1f) + 0.5f).toInt()
+        val c = a shl 24
+        if (dd.color != c) dd.color = c
+    }
+
+    /** Swaps in the new song's blur while the screen is fully black. */
+    private fun applyPendingBg() {
+        val d = pendingBg ?: return
+        pendingBg = null
+        val v = views ?: return
+        v.bg.p3xCancel()
+        v.bg.alpha = 1f
+        v.bg.setImageDrawable(d)
+    }
+
     private val hapticListener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) Haptics.tick(sheet.context)
@@ -430,6 +461,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         if (uri == lastArt && v.bg.drawable != null) return
         lastArt = uri
         disposable?.dispose()
+        pendingBg = null
         if (uri == null) {
             v.bg.setImageDrawable(null)
             return
@@ -439,6 +471,12 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
 
     private fun show(d: Drawable?) {
         val v = views ?: return
+        if (d != null && committing && bgSync() && curP < 0.48f) {
+            // a swipe is carrying the song change: wait for the black halfway point
+            pendingBg = d
+            return
+        }
+        pendingBg = null
         if (d == null) {
             v.bg.setImageDrawable(null)
             return
@@ -707,6 +745,11 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         val showNext = c < 0f && nextItem != null
         // outgoing fades out while the incoming fades in (only when there is an incoming page)
         val pa = if (showPrev || showNext) p else 0f
+        // background: dark follows the page, 0 at rest, 1 halfway, 0 again when settled
+        val bp = if (committing) p else pa
+        curP = bp
+        setDark(if (bgSync() && bp > 0f) Math.sin(Math.PI * bp).toFloat() else 0f)
+        if (pendingBg != null && bp >= 0.48f) applyPendingBg()
         val ov = 3f * (1f - p) // tiny overlap so no seam/bar shows between the two covers
         // covers dip through black: outgoing dies fast, incoming rises slowly, black underlay shows
         val outA = Math.pow((1f - pa).toDouble(), 1.7).toFloat()
@@ -880,6 +923,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         commitTarget = null
         commitOld = null
         commitOldDrawable = null
+        applyPendingBg()
         translate(0f)
         setLayers(false)
         refreshGhosts()
@@ -903,6 +947,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         commitTarget = null
         commitOld = null
         commitOldDrawable = null
+        pendingBg?.let { pendingBg = null; show(it) }
         // the song we just left becomes the neighbour on the opposite side
         val oldGhost = if (dir > 0) v.gNext else v.gPrev
         if (old != null) {
