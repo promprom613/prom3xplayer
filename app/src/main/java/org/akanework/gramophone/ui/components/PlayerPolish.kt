@@ -240,15 +240,14 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
     private var commitOldDrawable: Drawable? = null
     private var syncWait: String? = null
 
-    // background that follows the swipe: black at the halfway point, 100% blur once settled
-    private var pendingBg: Drawable? = null
+    // song change on the background: dip to black, then up into the next blur (400 ms total)
     private var dimDrawable: android.graphics.drawable.ColorDrawable? = null
-    private var curP = 0f
-
-    private fun bgSync() = !P3xOpt.on("opt_no_crossfade") && !P3xOpt.on("opt_blur_off")
+    private var bgAnim: ValueAnimator? = null
+    private var bgDark = 0f
 
     private fun setDark(d: Float) {
         val v = views ?: return
+        bgDark = d
         var dd = dimDrawable
         if (dd == null) {
             if (d <= 0f) return
@@ -259,16 +258,6 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         val a = (0xA6 + (0xFF - 0xA6) * d.coerceIn(0f, 1f) + 0.5f).toInt()
         val c = a shl 24
         if (dd.color != c) dd.color = c
-    }
-
-    /** Swaps in the new song's blur while the screen is fully black. */
-    private fun applyPendingBg() {
-        val d = pendingBg ?: return
-        pendingBg = null
-        val v = views ?: return
-        v.bg.p3xCancel()
-        v.bg.alpha = 1f
-        v.bg.setImageDrawable(d)
     }
 
     private val hapticListener = object : Player.Listener {
@@ -461,7 +450,6 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         if (uri == lastArt && v.bg.drawable != null) return
         lastArt = uri
         disposable?.dispose()
-        pendingBg = null
         if (uri == null) {
             v.bg.setImageDrawable(null)
             return
@@ -471,35 +459,55 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
 
     private fun show(d: Drawable?) {
         val v = views ?: return
-        if (d != null && committing && bgSync() && curP < 0.48f) {
-            // a swipe is carrying the song change: wait for the black halfway point
-            pendingBg = d
-            return
-        }
-        pendingBg = null
+        P3xAnim.cancel(bgAnim)
+        bgAnim = null
+        v.bg.p3xCancel()
+        v.bg.alpha = 1f
+        val midway = bgDark
         if (d == null) {
             v.bg.setImageDrawable(null)
+            setDark(0f)
             return
         }
-        val old = v.bg.drawable
-        v.bg.p3xCancel()
-        if (P3xOpt.on("opt_no_crossfade")) {
-            v.bg.alpha = 1f
+        if (P3xOpt.on("opt_no_crossfade") || !P3xAnim.animatorsOn()) {
             v.bg.setImageDrawable(d)
+            setDark(0f)
             return
         }
-        if (old == null) {
+        val first = v.bg.drawable == null
+        if (first) {
             v.bg.setImageDrawable(d)
-            v.bg.alpha = 0f
-            v.bg.p3xAnimate().alpha(1f).setDuration(250).start()
-            return
+            setDark(1f)
         }
-        val from = if (old is TransitionDrawable) old.getDrawable(1) else old
-        val td = TransitionDrawable(arrayOf(from, d))
-        td.isCrossFadeEnabled = true
-        v.bg.alpha = 1f
-        v.bg.setImageDrawable(td)
-        td.startTransition(P3xAnim.real(320).toInt())
+        // a change that interrupts a running one continues from the current darkness
+        val f0 = if (first) 0.5f else (midway / 2f).coerceIn(0f, 0.5f)
+        var swapped = first
+        val a = ValueAnimator.ofFloat(f0, 1f)
+        a.duration = P3xAnim.exact((400f * (1f - f0)).toLong())
+        a.addUpdateListener {
+            val f = it.animatedValue as Float
+            if (!swapped && f >= 0.5f) {
+                swapped = true
+                v.bg.setImageDrawable(d)
+            }
+            val t = 1f - abs(2f * f - 1f)
+            setDark(t * t * (3f - 2f * t))
+        }
+        a.addListener(object : AnimatorListenerAdapter() {
+            private var canceled = false
+            override fun onAnimationCancel(animation: Animator) {
+                canceled = true
+            }
+
+            override fun onAnimationEnd(animation: Animator) {
+                if (canceled) return
+                if (!swapped) v.bg.setImageDrawable(d)
+                setDark(0f)
+                if (bgAnim === animation) bgAnim = null
+            }
+        })
+        bgAnim = a
+        a.start()
     }
 
     // ---------------------------------------------------------------- ghosts (neighbour pages)
@@ -745,11 +753,6 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         val showNext = c < 0f && nextItem != null
         // outgoing fades out while the incoming fades in (only when there is an incoming page)
         val pa = if (showPrev || showNext) p else 0f
-        // background: dark follows the page, 0 at rest, 1 halfway, 0 again when settled
-        val bp = if (committing) p else pa
-        curP = bp
-        setDark(if (bgSync() && bp > 0f) Math.sin(Math.PI * bp).toFloat() else 0f)
-        if (pendingBg != null && bp >= 0.48f) applyPendingBg()
         val ov = 3f * (1f - p) // tiny overlap so no seam/bar shows between the two covers
         // covers dip through black: outgoing dies fast, incoming rises slowly, black underlay shows
         val outA = Math.pow((1f - pa).toDouble(), 1.7).toFloat()
@@ -923,7 +926,6 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         commitTarget = null
         commitOld = null
         commitOldDrawable = null
-        applyPendingBg()
         translate(0f)
         setLayers(false)
         refreshGhosts()
@@ -947,7 +949,6 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         commitTarget = null
         commitOld = null
         commitOldDrawable = null
-        pendingBg?.let { pendingBg = null; show(it) }
         // the song we just left becomes the neighbour on the opposite side
         val oldGhost = if (dir > 0) v.gNext else v.gPrev
         if (old != null) {

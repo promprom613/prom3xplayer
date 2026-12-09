@@ -79,6 +79,12 @@ object P3xAnim {
 
     fun ms(baseMs: Int): Long = ms(baseMs.toLong())
 
+    /** Duration to hand to an Animator so that it lasts exactly [realMs] on screen. */
+    fun exact(realMs: Long): Long {
+        val s = sys
+        return if (s > 0.001f) (realMs / s).roundToLong().coerceAtLeast(1L) else realMs
+    }
+
     /** For view Animation objects (R.anim.*): not scaled by Android, so just the speed constant. */
     fun load(context: Context, resId: Int): Animation =
         AnimationUtils.loadAnimation(context, resId).also {
