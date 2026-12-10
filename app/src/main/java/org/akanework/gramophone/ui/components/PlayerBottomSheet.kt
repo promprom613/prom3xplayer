@@ -145,6 +145,16 @@ class PlayerBottomSheet private constructor(
             bottomSheet: View,
             newState: Int,
         ) {
+            // while the sheet moves its three big parts only fade: render each once into a
+            // layer and fade that, instead of re-drawing every child offscreen on every frame
+            val lt = if (newState == BottomSheetBehavior.STATE_DRAGGING ||
+                newState == BottomSheetBehavior.STATE_SETTLING
+            ) View.LAYER_TYPE_HARDWARE else View.LAYER_TYPE_NONE
+            if (previewPlayer.layerType != lt) {
+                previewPlayer.setLayerType(lt, null)
+                fullPlayer.setLayerType(lt, null)
+                lyricsFrame.setLayerType(lt, null)
+            }
             when (newState) {
                 BottomSheetBehavior.STATE_COLLAPSED, BottomSheetBehavior.STATE_HIDDEN ->
                     setSheetBgAlpha(0f)

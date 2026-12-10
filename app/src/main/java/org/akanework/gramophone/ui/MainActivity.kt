@@ -146,16 +146,23 @@ class MainActivity : BaseActivity() {
     private var pendingMarkIsFavoriteRequest: Bundle? = null
 
     fun updateLibrary(smartScanFirst: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R,
+                      deferScan: Boolean = false,
                       then: (() -> Unit)? = null) {
         // If library load takes more than 2s, exit splash to avoid ANR
         if (!ready) handler.postDelayed(reportFullyDrawnRunnable, 2000)
         CoroutineScope(Dispatchers.Default).launch {
-            if (smartScanFirst)
+            if (smartScanFirst && !deferScan)
                 MediaStoreCompat.smartScan(this@MainActivity.gramophoneApplication)
             this@MainActivity.gramophoneApplication.reader.refresh()
             withContext(Dispatchers.Main) {
                 onLibraryLoaded()
                 then?.let { it() }
+            }
+            if (smartScanFirst && deferScan) {
+                // cold start: the scan for brand new files no longer holds the splash screen
+                kotlinx.coroutines.delay(3000)
+                MediaStoreCompat.smartScan(this@MainActivity.gramophoneApplication)
+                this@MainActivity.gramophoneApplication.reader.refresh()
             }
         }
     }
@@ -286,7 +293,7 @@ class MainActivity : BaseActivity() {
         } else {
             // If all permissions are granted, we can update library now.
             if (!this@MainActivity.reader.hadFirstRefresh) {
-                updateLibrary()
+                updateLibrary(deferScan = true)
             } else onLibraryLoaded() // <-- when recreating activity due to rotation
         }
         // ViewPagerFragment will call reportFullyDrawn itself, for every other fragment we'll handle it

@@ -1533,4 +1533,12 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="p3x_tour_f_display_b">The sort button also holds Layout: text only, tiny, compact, list, large, and mini, compact or normal grids. Compact is now really compact.</string>
     <string name="p3x_layout_wide">3wr</string>
     <string name="p3x_reshuffle">Reshuffle</string>
+    <string name="p3x_hi_refresh_t">High refresh rate</string>
+    <string name="p3x_hi_refresh_s">Asks the screen for its highest refresh rate (90 Hz) while the app is open. Costs a little battery. Applies when you come back to the app.</string>
+    <string name="opt_lite_ticks_t">Half-rate animations</string>
+    <string name="opt_lite_ticks_s">The seek bar and the equalizer bars update about every second frame. Lighter on slow phones.</string>
+    <string name="opt_no_shadow_t">No text shadows</string>
+    <string name="opt_no_shadow_s">Song titles and artists are drawn without the soft shadow, which is costly to scroll. Applies to lists opened after restarting the app.</string>
+    <string name="opt_no_item_anim_t">No list animations</string>
+    <string name="opt_no_item_anim_s">Rows appear, move and disappear without the slide and fade. Applies after restarting the app.</string>
 </resources>

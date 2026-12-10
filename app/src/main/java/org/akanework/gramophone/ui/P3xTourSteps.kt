@@ -112,7 +112,8 @@ internal object P3xTourSteps {
             open = OptimizationSettingsActivity::class.java,
             keys = listOf("optimization", "opt_master", "opt_blur_light", "opt_blur_off", "opt_no_palette", "opt_snap_colors",
                 "opt_fast_anim", "opt_no_bars", "opt_no_crossfade", "opt_wallpaper_light", "opt_preload", "opt_slow_progress",
-                "opt_no_live_bg", "opt_still_seek", "opt_no_wave", "opt_no_lyric_popup"))
+                "opt_no_live_bg", "opt_still_seek", "opt_no_wave", "opt_no_lyric_popup",
+                "p3x_hi_refresh", "opt_lite_ticks", "opt_no_shadow", "opt_no_item_anim"))
     )
     // STEPS-END
 }

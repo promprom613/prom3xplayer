@@ -281,7 +281,7 @@ abstract class BaseAdapter<T : Any>(
         if (mayBlock) {
             runBlocking {
                 try {
-                    withTimeoutOrNull(2000) {
+                    withTimeoutOrNull(250) {
                         deferred!!.await()
                     }
                 } finally {
@@ -312,6 +312,14 @@ abstract class BaseAdapter<T : Any>(
         val playButton: MaterialButton? = view.findViewById(R.id.p3x_play)
         val defaultTitleColors: android.content.res.ColorStateList = title.textColors
         var titleColored = false
+
+        init {
+            if (org.akanework.gramophone.logic.P3xOpt.on("opt_no_shadow")) {
+                title.setShadowLayer(0f, 0f, 0f, 0)
+                subTitle.setShadowLayer(0f, 0f, 0f, 0)
+                trackCount?.setShadowLayer(0f, 0f, 0f, 0)
+            }
+        }
     }
 
     fun p3xLoaded() = list != null

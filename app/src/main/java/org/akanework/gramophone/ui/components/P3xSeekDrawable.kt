@@ -110,24 +110,46 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
     private fun needsTick() = animatedNow() || abs(press - pressTarget) > 0.01f ||
         abs(alive - aliveTarget) > 0.005f || abs(waveMix - waveTarget) > 0.005f
 
+    private var lastTick = 0L
+
+    /** per-frame easing factor [f] (tuned for 33 ms) made frame-rate independent */
+    private fun rate(f: Float, k: Float): Float =
+        1f - Math.pow((1f - f).toDouble(), k.toDouble()).toFloat()
+
     private val tick = Runnable {
         running = false
         val v = callback as? View
         if (v != null && v.isShown) {
-            press += (pressTarget - press) * 0.3f
-            alive += (aliveTarget - alive) * 0.14f
+            val t = SystemClock.uptimeMillis()
+            val k = (t - lastTick).coerceIn(4L, 100L).toFloat() / 33f
+            lastTick = t
+            press += (pressTarget - press) * rate(0.3f, k)
+            alive += (aliveTarget - alive) * rate(0.14f, k)
             if (abs(alive - aliveTarget) <= 0.005f) alive = aliveTarget
-            waveMix += (waveTarget - waveMix) * 0.12f
+            waveMix += (waveTarget - waveMix) * rate(0.12f, k)
             if (abs(waveMix - waveTarget) <= 0.005f) waveMix = waveTarget
             invalidateSelf()
-            kick()
+            if (needsTick()) {
+                running = true
+                schedule()
+            }
         }
+    }
+
+    private val frameCb = android.view.Choreographer.FrameCallback { tick.run() }
+
+    /** every screen frame (90 Hz stays 90 Hz); the lite option halves it */
+    private fun schedule() {
+        val c = android.view.Choreographer.getInstance()
+        if (P3xOpt.on("opt_lite_ticks")) c.postFrameCallbackDelayed(frameCb, 20L)
+        else c.postFrameCallback(frameCb)
     }
 
     private fun kick() {
         if (running || !needsTick()) return
         running = true
-        scheduleSelf(tick, SystemClock.uptimeMillis() + 33)
+        lastTick = SystemClock.uptimeMillis() - 16L
+        schedule()
     }
 
     private fun faint(a: Int = 70) = ColorUtils.setAlphaComponent(accent, a)

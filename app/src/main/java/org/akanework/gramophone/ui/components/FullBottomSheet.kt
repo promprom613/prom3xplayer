@@ -1374,16 +1374,13 @@ class FullBottomSheet
                     )
                     bottomSheetFullSubtitle.setTextColor(subColor)
                     polish?.recolorGhostArtists(subColor)
-                    bottomSheetFullSlider.thumbTintList =
-                        ColorStateList.valueOf(p3xBoost(progressColor))
-                    bottomSheetFullSlider.trackActiveTintList =
-                        ColorStateList.valueOf(p3xBoost(progressColor))
-                    bottomSheetFullSeekBar.progressTintList =
-                        ColorStateList.valueOf(p3xBoost(progressColor))
-                    bottomSheetFullSeekBar.thumbTintList =
-                        ColorStateList.valueOf(p3xBoost(progressColor))
-                    p3xAdd?.imageTintList = ColorStateList.valueOf(p3xBoost(progressColor))
-                    p3xMore?.imageTintList = ColorStateList.valueOf(p3xBoost(progressColor))
+                    val boosted = ColorStateList.valueOf(p3xBoost(progressColor))
+                    bottomSheetFullSlider.thumbTintList = boosted
+                    bottomSheetFullSlider.trackActiveTintList = boosted
+                    bottomSheetFullSeekBar.progressTintList = boosted
+                    bottomSheetFullSeekBar.thumbTintList = boosted
+                    p3xAdd?.imageTintList = boosted
+                    p3xMore?.imageTintList = boosted
                 }
                 duration = BACKGROUND_COLOR_TRANSITION_SEC
             }
@@ -1401,7 +1398,15 @@ class FullBottomSheet
                 addUpdateListener { animation ->
                     val progressColor = animation.animatedValue as Int
                     p3xAccent = p3xBoost(progressColor)
-                    bottomSheetFullControllerButton.iconTint = ColorStateList.valueOf(p3xAccent)
+                    val accList = ColorStateList.valueOf(p3xAccent)
+                    bottomSheetFullControllerButton.iconTint = accList
+                    bottomSheetTimerButton.iconTint = accList
+                    bottomSheetPlaybackSpeedButton.iconTint = accList
+                    bottomSheetPlaylistButton.iconTint = accList
+                    bottomSheetLyricButton.iconTint = accList
+                    bottomSheetFullNextButton.iconTint = accList
+                    bottomSheetFullPreviousButton.iconTint = accList
+                    bottomSheetFullSlideUpButton.iconTint = accList
                     bottomSheetLoopButton.iconTint = ColorStateList(
                         arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
                         intArrayOf(p3xAccent, androidx.core.graphics.ColorUtils.setAlphaComponent(p3xAccent, 110))
@@ -1426,20 +1431,8 @@ class FullBottomSheet
             colorOnSurfaceTransition.apply {
                 addUpdateListener { animation ->
                     val progressColor = animation.animatedValue as Int
-                    bottomSheetTimerButton.iconTint =
-                        ColorStateList.valueOf(p3xAccent)
-                    bottomSheetPlaybackSpeedButton.iconTint =
-                        ColorStateList.valueOf(p3xAccent)
-                    bottomSheetPlaylistButton.iconTint =
-                        ColorStateList.valueOf(p3xAccent)
-                    bottomSheetLyricButton.iconTint =
-                        ColorStateList.valueOf(p3xAccent)
-                    bottomSheetFullNextButton.iconTint =
-                        ColorStateList.valueOf(p3xAccent)
-                    bottomSheetFullPreviousButton.iconTint =
-                        ColorStateList.valueOf(p3xAccent)
-                    bottomSheetFullSlideUpButton.iconTint =
-                        ColorStateList.valueOf(p3xAccent)
+                    // those buttons now follow the accent animator above (same frame, same
+                    // color, one tint list instead of seven per frame)
                 }
                 duration = BACKGROUND_COLOR_TRANSITION_SEC
             }

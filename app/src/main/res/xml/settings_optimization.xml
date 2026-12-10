@@ -126,5 +126,37 @@
             android:title="@string/p3x_opt_no_lyric_popup_t"
             app:iconSpaceReserved="false" />
 
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="p3x_hi_refresh"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/p3x_hi_refresh_s"
+            android:title="@string/p3x_hi_refresh_t"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="opt_lite_ticks"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/opt_lite_ticks_s"
+            android:title="@string/opt_lite_ticks_t"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="opt_no_shadow"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/opt_no_shadow_s"
+            android:title="@string/opt_no_shadow_t"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="opt_no_item_anim"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/opt_no_item_anim_s"
+            android:title="@string/opt_no_item_anim_t"
+            app:iconSpaceReserved="false" />
+
     </PreferenceCategory>
 </PreferenceScreen>

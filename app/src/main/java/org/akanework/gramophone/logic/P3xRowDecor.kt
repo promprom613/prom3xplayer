@@ -68,13 +68,23 @@ class P3xRowDecor(private val density: Float) : Drawable(), Animatable {
     private var spd = FloatArray(0)
     private var lastCount = 0
     private val rnd = kotlin.random.Random(System.nanoTime())
-    private val tick = object : Runnable {
-        override fun run() {
+    private var lastT = 0L
+    private val frameCb = object : android.view.Choreographer.FrameCallback {
+        override fun doFrame(frameTimeNanos: Long) {
             if (!running) return
-            stepBars()
+            val t = frameTimeNanos / 1_000_000L
+            val dt = if (lastT == 0L) 16L else (t - lastT).coerceIn(4L, 100L)
+            lastT = t
+            stepBars(dt / 45f)
             invalidateSelf()
-            handler.postDelayed(this, 45)
+            postFrame()
         }
+    }
+
+    private fun postFrame() {
+        val c = android.view.Choreographer.getInstance()
+        if (P3xOpt.on("opt_lite_ticks")) c.postFrameCallbackDelayed(frameCb, 20L)
+        else c.postFrameCallback(frameCb)
     }
 
     init {
@@ -96,10 +106,12 @@ class P3xRowDecor(private val density: Float) : Drawable(), Animatable {
     }
 
     /** every bar chases its own random target at its own speed, with the odd spike */
-    private fun stepBars() {
+    private fun stepBars(k: Float) {
+        val pr = 1f - Math.pow(0.94, k.toDouble()).toFloat()
         for (i in cur.indices) {
-            cur[i] += (tgt[i] - cur[i]) * spd[i]
-            if (Math.abs(tgt[i] - cur[i]) < 0.05f || rnd.nextFloat() < 0.06f) {
+            cur[i] += (tgt[i] - cur[i]) *
+                (1f - Math.pow((1f - spd[i]).toDouble(), k.toDouble()).toFloat())
+            if (Math.abs(tgt[i] - cur[i]) < 0.05f || rnd.nextFloat() < pr) {
                 tgt[i] = if (rnd.nextFloat() < 0.15f) 0.85f + rnd.nextFloat() * 0.15f
                 else rnd.nextFloat() * 0.8f
                 spd[i] = 0.12f + rnd.nextFloat() * 0.38f
@@ -141,12 +153,14 @@ class P3xRowDecor(private val density: Float) : Drawable(), Animatable {
     override fun start() {
         if (running || !playing) return
         running = true
-        handler.post(tick)
+        lastT = 0L
+        postFrame()
     }
 
     override fun stop() {
         running = false
-        handler.removeCallbacks(tick)
+        lastT = 0L
+        android.view.Choreographer.getInstance().removeFrameCallback(frameCb)
     }
 
     override fun isRunning() = running
