@@ -1,6 +1,9 @@
 package org.akanework.gramophone.ui.components
 
 import org.akanework.gramophone.logic.P3xAnim
+import org.akanework.gramophone.logic.P3xBgBus
+import org.akanework.gramophone.logic.P3xMixDrawable
+import org.akanework.gramophone.logic.P3xSync
 import org.akanework.gramophone.logic.P3xOpt
 import org.akanework.gramophone.logic.p3xStart
 import org.akanework.gramophone.logic.p3xCancel
@@ -246,40 +249,6 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
     // song change on the background: direct 600 ms crossfade from the old blur into the next one
     private var bgAnim: ValueAnimator? = null
 
-    private class MixDrawable(val from: Drawable?, val to: Drawable) : Drawable() {
-        var mix = 0f
-            set(v) {
-                field = v
-                invalidateSelf()
-            }
-
-        override fun getIntrinsicWidth() = to.intrinsicWidth
-        override fun getIntrinsicHeight() = to.intrinsicHeight
-
-        override fun draw(canvas: android.graphics.Canvas) {
-            val b = bounds
-            if (b.isEmpty) return
-            from?.let {
-                it.setBounds(b)
-                it.draw(canvas)
-            }
-            val a = (mix.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
-            if (a <= 0) return
-            val sc = if (a < 255) canvas.saveLayerAlpha(
-                b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat(), a
-            ) else canvas.save()
-            to.setBounds(b)
-            to.draw(canvas)
-            canvas.restoreToCount(sc)
-        }
-
-        override fun setAlpha(alpha: Int) {}
-        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
-
-        @Suppress("OVERRIDE_DEPRECATION")
-        override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
-    }
-
     private val hapticListener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) Haptics.tick(sheet.context)
@@ -471,30 +440,62 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         lastArt = uri
         disposable?.dispose()
         if (uri == null) {
+            P3xSync.bgKey = ""
             v.bg.setImageDrawable(null)
+            P3xBgBus.kick()
             return
         }
-        disposable = ArtBlur.load(sheet.context, uri) { d -> show(d) }
+        val key = uri.toString()
+        disposable = ArtBlur.load(sheet.context, uri) { d -> show(d, key) }
     }
 
-    private fun show(d: Drawable?) {
+    private var bgWait: Runnable? = null
+
+    private fun show(d: Drawable?, key: String) {
         val v = views ?: return
+        bgWait?.let { v.bg.removeCallbacks(it) }
+        bgWait = null
         val cur = v.bg.drawable
         P3xAnim.cancel(bgAnim)
         bgAnim = null
         v.bg.p3xCancel()
         v.bg.alpha = 1f
         if (d == null) {
+            P3xSync.bgKey = key
             v.bg.setImageDrawable(null)
+            P3xBgBus.kick()
             return
         }
         if (P3xOpt.on("opt_no_crossfade") || !P3xAnim.animatorsOn()) {
+            P3xSync.bgKey = key
             v.bg.setImageDrawable(d)
+            P3xBgBus.kick()
             return
         }
+        // the accent colors of this song start on the very same frame: wait for them (max 450 ms)
+        val t0 = android.os.SystemClock.uptimeMillis()
+        val go = object : Runnable {
+            override fun run() {
+                if (P3xSync.colKey != key &&
+                    android.os.SystemClock.uptimeMillis() - t0 < P3xSync.MAX_WAIT
+                ) {
+                    v.bg.postDelayed(this, 16L)
+                    return
+                }
+                bgWait = null
+                startFade(v, cur, d, key)
+            }
+        }
+        bgWait = go
+        go.run()
+    }
+
+    private fun startFade(v: Views, cur: Drawable?, d: Drawable, key: String) {
         // an interrupted fade continues from whatever mix is on screen right now
-        val m = MixDrawable(cur, d)
+        val from = v.bg.drawable ?: cur
+        val m = P3xMixDrawable(from, d)
         v.bg.setImageDrawable(m)
+        P3xSync.bgKey = key
         val a = ValueAnimator.ofFloat(0f, 1f)
         a.duration = P3xAnim.exact(600L)
         a.interpolator = android.view.animation.AccelerateDecelerateInterpolator()
@@ -509,9 +510,11 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
                 if (canceled) return
                 v.bg.setImageDrawable(d)
                 if (bgAnim === animation) bgAnim = null
+                P3xBgBus.kick()
             }
         })
         bgAnim = a
+        P3xBgBus.kick()
         a.start()
     }
 

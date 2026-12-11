@@ -247,72 +247,22 @@ class P3xCropDrawable(private val src: Drawable) : Drawable() {
 }
 
 /**
- * Queue sheet background: always shows the player's CURRENT blurred cover. When the song
- * changes it fades out to black and back in with the new cover.
+ * Queue sheet background: a live mirror of the player's blurred cover. It draws exactly what the
+ * player draws (same crossfade, same duration, same dim), so it can never transition on its own.
  */
 class P3xLiveBackground(private val source: () -> Drawable?) : Drawable() {
-    private var shown: Drawable? = null
-    private var shownKey: Any? = null
-    private var pending: Drawable? = null
-    private var pendingKey: Any? = null
-    private var phase = 0 // 0 idle, 1 fading to black, 2 fading back in
-    private var fade = 0f
-    private var last = 0L
     private val paint = Paint()
 
-    private fun keyOf(d: Drawable?): Any? {
-        if (d == null) return null
-        if (d is android.graphics.drawable.BitmapDrawable) return d.bitmap
-        if (d is android.graphics.drawable.TransitionDrawable && d.numberOfLayers > 0) {
-            val l = d.getDrawable(d.numberOfLayers - 1)
-            if (l is android.graphics.drawable.BitmapDrawable) return l.bitmap
-            return l
-        }
-        return d
+    init {
+        P3xBgBus.register(this)
     }
 
     override fun draw(canvas: Canvas) {
         val b = bounds
         if (b.isEmpty) return
-        val now = android.os.SystemClock.uptimeMillis()
-        val cur = source()
-        val ck = keyOf(cur)
-        if (shown == null) {
-            shown = cur
-            shownKey = ck
-        } else if (ck != shownKey && cur != null) {
-            if (phase == 0) last = now - 16L // the idle poll gap is not part of the fade
-            if (phase == 0 || phase == 2) {
-                phase = 1
-            }
-            pending = cur
-            pendingKey = ck
-        }
-        val dt = if (last == 0L) 16L else (now - last).coerceIn(0L, 50L)
-        last = now
-        // 150 ms to black + 150 ms back = 300 ms in total
-        when (phase) {
-            1 -> {
-                fade += dt / (if (P3xOpt.on("opt_no_live_bg")) 1f else 150f)
-                if (fade >= 1f) {
-                    fade = 1f
-                    shown = pending
-                    shownKey = pendingKey
-                    phase = 2
-                }
-            }
-
-            2 -> {
-                fade -= dt / (if (P3xOpt.on("opt_no_live_bg")) 1f else 150f)
-                if (fade <= 0f) {
-                    fade = 0f
-                    phase = 0
-                }
-            }
-        }
         paint.color = 0xFF000000.toInt()
         canvas.drawRect(b, paint)
-        val d = shown
+        val d = source()
         if (d != null) {
             val sw = d.intrinsicWidth
             val sh = d.intrinsicHeight
@@ -329,19 +279,13 @@ class P3xLiveBackground(private val source: () -> Drawable?) : Drawable() {
                 d.draw(canvas)
                 canvas.restore()
             }
-            paint.color = 0x99000000.toInt()
+            // same dim as the player's bg_dim (#A6000000)
+            paint.color = 0xA6000000.toInt()
             canvas.drawRect(b, paint)
         }
-        if (fade > 0f) {
-            paint.color = ((fade * fade * (3f - 2f * fade) * 255).toInt().coerceIn(0, 255) shl 24)
-            canvas.drawRect(b, paint)
-        }
-        // animate while fading; otherwise just check now and then for a song change
-        if (phase != 0) invalidateSelf()
-        else scheduleSelf(poll, android.os.SystemClock.uptimeMillis() + 300)
+        // keep following the player's fade frame by frame while it runs
+        if ((source() as? P3xMixDrawable)?.let { it.mix < 1f } == true) invalidateSelf()
     }
-
-    private val poll = Runnable { invalidateSelf() }
 
     override fun setAlpha(alpha: Int) {}
     override fun setColorFilter(colorFilter: ColorFilter?) {}

@@ -41,27 +41,20 @@
         android:contentDescription="@string/list"
         android:scrollbars="none"
         app:layout_constrainedHeight="true"
-        app:layout_constraintBottom_toTopOf="@id/queue_bar"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/divider" />
 
-    <!-- grab bar under the list: drag it down to hide the queue (the sheet follows the finger) -->
-    <FrameLayout
-        android:id="@+id/queue_bar"
-        android:layout_width="0dp"
-        android:layout_height="30dp"
-        android:background="#000000"
+    <!-- floating accent ring: drag it down to hide the queue (the sheet follows the finger) -->
+    <ImageView
+        android:id="@+id/queue_ring"
+        android:layout_width="64dp"
+        android:layout_height="64dp"
+        android:layout_marginBottom="20dp"
+        android:contentDescription="@string/p3x_queue_hide"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
-
-        <View
-            android:layout_width="44dp"
-            android:layout_height="4dp"
-            android:layout_gravity="top|center_horizontal"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/p3x_queue_grab" />
-    </FrameLayout>
+        app:layout_constraintStart_toStartOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

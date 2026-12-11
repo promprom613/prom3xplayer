@@ -18,6 +18,7 @@
 package org.akanework.gramophone.ui.components
 
 import org.akanework.gramophone.logic.P3xAnim
+import org.akanework.gramophone.logic.P3xSync
 import org.akanework.gramophone.logic.P3xOpt
 import org.akanework.gramophone.logic.P3xWaveform
 import org.akanework.gramophone.logic.p3xBlendTint
@@ -1029,14 +1030,14 @@ class FullBottomSheet
             .toWindowInsets()!!
     }
 
-    private fun removeColorScheme() {
+    private fun removeColorScheme(key: String = "") {
         currentJob?.cancel()
         currentDisposable?.dispose()
         currentDisposable = null
         wrappedContext = null
         currentJob = CoroutineScope(Dispatchers.Default)
         currentJob!!.launch {
-            applyColorScheme()
+            applyColorScheme(true, key)
         }
     }
 
@@ -1047,6 +1048,7 @@ class FullBottomSheet
         val job = CoroutineScope(Dispatchers.Default)
         currentJob = job
         val mediaItem = forItem ?: instance?.currentMediaItem
+        val p3xCoverKey = mediaItem?.mediaMetadata?.artworkUri?.toString() ?: ""
         val colorCacheKey = mediaItem?.mediaMetadata?.artworkUri?.let {
             "$it|" + prefs.getBoolean("color_accuracy", false)
         }
@@ -1054,7 +1056,7 @@ class FullBottomSheet
             if (viewModel.lastBitmapUri?.equals(mediaItem?.mediaMetadata?.artworkUri) == true) {
                 wrappedContext = makeWrappedContext(context,
                     viewModel.lastDynamicColorsOptions!!)
-                applyColorScheme(false)
+                applyColorScheme(false, p3xCoverKey)
                 return@launch
             }
             val cachedOptions = colorCacheKey?.let { P3xColorCache.map.get(it) }
@@ -1063,7 +1065,7 @@ class FullBottomSheet
                 viewModel.lastBitmapUri = mediaItem?.mediaMetadata?.artworkUri
                 viewModel.lastDynamicColorsOptions = cachedOptions
                 wrappedContext = makeWrappedContext(context, cachedOptions)
-                applyColorScheme()
+                applyColorScheme(true, p3xCoverKey)
                 return@launch
             }
             currentDisposable = context.imageLoader.enqueue(
@@ -1081,7 +1083,7 @@ class FullBottomSheet
                         val drawable = it.asDrawable(context.resources)
                         job.launch {
                             val bitmap = if (drawable is BitmapDrawable) drawable.bitmap else {
-                                removeColorScheme()
+                                removeColorScheme(p3xCoverKey)
                                 return@launch
                             }
                             val options = DynamicColorsOptions.Builder()
@@ -1092,10 +1094,10 @@ class FullBottomSheet
                             colorCacheKey?.let { P3xColorCache.map.put(it, options) }
 
                             wrappedContext = makeWrappedContext(context, options)
-                            applyColorScheme()
+                            applyColorScheme(true, p3xCoverKey)
                         }
                     }, onError = {
-                        removeColorScheme()
+                        removeColorScheme(p3xCoverKey)
                     })
                     error(R.drawable.ic_default_cover)
                     allowHardware(false)
@@ -1202,10 +1204,20 @@ class FullBottomSheet
         }
     }
 
-    private suspend fun applyColorScheme(animate: Boolean = true) {
+    private suspend fun applyColorScheme(animate: Boolean = true, key: String = "") {
         withContext(Dispatchers.Main) {
             p3xColorAnims.forEach { P3xAnim.cancel(it) }
             p3xColorAnims.clear()
+        }
+        // announce: colors for this cover are ready; then start together with the background fade
+        P3xSync.colKey = key
+        if (animate && !P3xOpt.on("opt_snap_colors") && P3xAnim.animatorsOn() &&
+            P3xSync.bgKey != key
+        ) {
+            val t0 = android.os.SystemClock.uptimeMillis()
+            while (P3xSync.bgKey != key &&
+                android.os.SystemClock.uptimeMillis() - t0 < P3xSync.MAX_WAIT
+            ) kotlinx.coroutines.delay(8L)
         }
         val ctx = wrappedContext ?: context
 
@@ -1658,6 +1670,11 @@ class FullBottomSheet
             ) {
                 addColorScheme()
             }
+            if (P3xOpt.on("opt_no_palette") || !(DynamicColors.isDynamicColorAvailable() &&
+                    prefs.getBooleanStrict("content_based_color", true))
+            ) {
+                P3xSync.colKey = mediaItem?.mediaMetadata?.artworkUri?.toString() ?: ""
+            }
             bottomSheetFullTitle.setTextAnimation(
                 mediaItem?.mediaMetadata?.title ?: "",
                 skipAnimation = firstTime
@@ -1679,7 +1696,7 @@ class FullBottomSheet
         P3xWaveform.cancel()
         if (item == null || p3xSeekStyle() != 4 || P3xOpt.on("opt_no_wave")) return
         val uri = item.requestMetadata.mediaUri ?: item.localConfiguration?.uri ?: return
-        P3xWaveform.request(context.applicationContext, item.mediaId + "|" + uri, uri, 3000L) { w ->
+        P3xWaveform.request(context.applicationContext, item.mediaId + "|" + uri, uri, 3000L, { isShown }) { w ->
             p3xSeek?.setWave(w)
         }
     }
@@ -1945,8 +1962,54 @@ class FullBottomSheet
     /** A fresh queue sheet for the swipe-up gesture (null when it cannot open right now). */
     fun p3xNewQueueSheet(): PlaylistQueueSheet? {
         if (instance == null) return null
-        if (pqs?.isShowing == true) return null
-        return PlaylistQueueSheet(wrappedContext ?: context, activity).also { pqs = it }
+        val cur = pqs
+        if (cur != null && cur.isShowing) {
+            // a warm sheet is reused when the queue did not change since it was prepared
+            if (cur.p3xWarm && !cur.p3xOpened && cur.p3xSignature == cur.p3xComputeSignature()) return cur
+            if (cur.p3xOpened) return null
+            p3xDropWarm()
+        }
+        return p3xMakeQueueSheet()
+    }
+
+    private var p3xExpanded = false
+    private val p3xWarmRunnable = Runnable { p3xWarmNow() }
+
+    private fun p3xMakeQueueSheet(): PlaylistQueueSheet =
+        PlaylistQueueSheet(wrappedContext ?: context, activity).also { q ->
+            pqs = q
+            q.setOnDismissListener {
+                if (pqs === q) pqs = null
+                if (p3xExpanded) {
+                    removeCallbacks(p3xWarmRunnable)
+                    postDelayed(p3xWarmRunnable, 600L)
+                }
+            }
+        }
+
+    private fun p3xDropWarm() {
+        val q = pqs ?: return
+        if (q.p3xOpened) return
+        pqs = null
+        q.setOnDismissListener(null)
+        try {
+            q.dismiss()
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun p3xWarmNow() {
+        if (!p3xExpanded || instance == null || pqs != null) return
+        if (instance?.mediaItemCount == 0) return
+        p3xMakeQueueSheet().p3xWarmUp()
+    }
+
+    /** Called by the main sheet: the queue is prepared (invisible) only while the player is open. */
+    fun p3xSetExpanded(e: Boolean) {
+        if (p3xExpanded == e) return
+        p3xExpanded = e
+        removeCallbacks(p3xWarmRunnable)
+        if (e) postDelayed(p3xWarmRunnable, 700L) else p3xDropWarm()
     }
 
     fun p3xLyricsOpen(): Boolean = bottomSheetLyricButton.isChecked

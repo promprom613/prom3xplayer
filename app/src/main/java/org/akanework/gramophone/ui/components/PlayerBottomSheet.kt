@@ -156,6 +156,11 @@ class PlayerBottomSheet private constructor(
                 lyricsFrame.setLayerType(lt, null)
             }
             when (newState) {
+                BottomSheetBehavior.STATE_EXPANDED -> fullPlayer.p3xSetExpanded(true)
+                BottomSheetBehavior.STATE_COLLAPSED, BottomSheetBehavior.STATE_HIDDEN ->
+                    fullPlayer.p3xSetExpanded(false)
+            }
+            when (newState) {
                 BottomSheetBehavior.STATE_COLLAPSED, BottomSheetBehavior.STATE_HIDDEN ->
                     setSheetBgAlpha(0f)
                 BottomSheetBehavior.STATE_EXPANDED -> setSheetBgAlpha(1f)

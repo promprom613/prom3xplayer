@@ -74,6 +74,20 @@ class PlaylistQueueSheet(
     private var mqState: MqState? = null
     private var lockEdit = MutableStateFlow(false)
 
+    private var p3xSheet: View? = null
+    private var p3xSettle: android.animation.ValueAnimator? = null
+    private var p3xHidden = 0f
+    private var p3xGesture = false
+
+    /** warm = already showing, hidden below the screen and untouchable, waiting for the finger */
+    var p3xWarm = false
+        private set
+    var p3xOpened = false
+        private set
+    var p3xSignature = 0L
+        private set
+
+
     init {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
         mqEnabled = Flags.MQ_PREVIEW && prefs.getBooleanStrict("mq_preview", false)
@@ -99,12 +113,16 @@ class PlaylistQueueSheet(
                         or WindowInsetsCompat.Type.navigationBars()
                         or WindowInsetsCompat.Type.displayCutout()
             )
-            v.setPadding(i.left, 0, i.right, 0)
-            findViewById<View>(R.id.queue_bar)?.let { bar ->
-                val lp = bar.layoutParams
-                lp.height = 30.dpToPx(context) + i.bottom
-                bar.layoutParams = lp
-                bar.setPadding(0, 0, 0, i.bottom)
+            v.setPadding(i.left, 0, i.right, i.bottom)
+            findViewById<View>(R.id.queue_ring)?.let { ring ->
+                val lp = ring.layoutParams as? android.view.ViewGroup.MarginLayoutParams
+                if (lp != null) {
+                    val m = i.bottom + 20.dpToPx(context)
+                    if (lp.bottomMargin != m) {
+                        lp.bottomMargin = m
+                        ring.layoutParams = lp
+                    }
+                }
             }
             return@setOnApplyWindowInsetsListener WindowInsetsCompat.Builder(ic)
                 .setInsets(
@@ -131,6 +149,9 @@ class PlaylistQueueSheet(
         durationView.isCountDown = true
 
         queueHead = findViewById(R.id.queue_head)!!
+        p3xSheet = findViewById(com.google.android.material.R.id.design_bottom_sheet)
+        window?.setWindowAnimations(0)
+        p3xSetupRing()
         queueHead.apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
@@ -194,51 +215,92 @@ class PlaylistQueueSheet(
         }
     }
 
-    // ---------------------------------------------------------------- swipe-up gesture driver
-    private var p3xSheet: View? = null
-    private var p3xSettle: android.animation.ValueAnimator? = null
-    private var p3xHidden = 0f
-    private var p3xGesture = false
+    // ---------------------------------------------------------------- swipe gesture driver
+    private val notTouch = android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+        android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
 
-    /** Opens the dialog hidden below the screen so the finger can pull it up. */
+    fun p3xComputeSignature(): Long {
+        val c = instance ?: return -1L
+        var h = c.mediaItemCount.toLong()
+        for (i in 0 until c.mediaItemCount) h = h * 31L + c.getMediaItemAt(i).mediaId.hashCode()
+        return h
+    }
+
+    private fun p3xHiddenPx(): Float {
+        val v = p3xSheet
+        val parentH = ((v?.parent as? View)?.height ?: 0).toFloat()
+        val top = (v?.top ?: 0).toFloat()
+        return if (parentH > 0f && v != null && v.height > 0) (parentH - top).coerceAtLeast(1f)
+        else context.resources.displayMetrics.heightPixels.toFloat()
+    }
+
+    /** Shows the sheet ahead of time, invisible and untouchable, so the swipe has no startup lag. */
+    fun p3xWarmUp() {
+        if (isShowing) return
+        p3xSignature = p3xComputeSignature()
+        window?.apply {
+            setWindowAnimations(0)
+            setFlags(notTouch, notTouch)
+            addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setDimAmount(0f)
+        }
+        p3xSheet?.translationY = context.resources.displayMetrics.heightPixels.toFloat()
+        p3xWarm = true
+        show()
+    }
+
+    /** Starts a finger-driven open. Cold (not warmed) sheets open hidden below the screen. */
     fun p3xBeginDrag() {
         p3xGesture = true
+        if (p3xWarm) return
         window?.setWindowAnimations(0)
         window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        val v = findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-        p3xSheet = v
-        p3xHidden = context.resources.displayMetrics.heightPixels.toFloat()
-        v?.translationY = p3xHidden
+        p3xSheet?.translationY = context.resources.displayMetrics.heightPixels.toFloat()
         window?.setDimAmount(0f)
         show()
+    }
+
+    private fun p3xApply(ty: Float, hidden: Float) {
+        p3xSheet?.translationY = ty
+        window?.setDimAmount(0.5f * (1f - (ty / hidden).coerceIn(0f, 1f)))
     }
 
     /** rawY = finger position on screen: the top edge of the queue follows it 1:1. */
     fun p3xDragTo(rawY: Float) {
         val v = p3xSheet ?: return
         if (v.height <= 0) return
-        val openTop = v.top.toFloat()
-        val parentH = ((v.parent as? View)?.height ?: 0).toFloat()
-        p3xHidden = (if (parentH > 0f) parentH else p3xHidden) - openTop
-        val ty = (rawY - openTop).coerceIn(0f, p3xHidden.coerceAtLeast(1f))
-        v.translationY = ty
-        window?.setDimAmount(0.5f * (1f - ty / p3xHidden.coerceAtLeast(1f)))
+        val hidden = p3xHiddenPx()
+        p3xHidden = hidden
+        p3xApply((rawY - v.top).coerceIn(0f, hidden), hidden)
     }
 
-    /** Lets go: settles open or closed, from where the finger left it, with the finger's speed. */
-    fun p3xRelease(vyPxPerS: Float, canceled: Boolean) {
+    /** Hide drag: the sheet follows the finger downwards by [dy] pixels. */
+    fun p3xDragBy(dy: Float) {
+        val v = p3xSheet ?: return
+        if (v.height <= 0) return
+        val hidden = p3xHiddenPx()
+        p3xHidden = hidden
+        p3xApply(dy.coerceIn(0f, hidden), hidden)
+    }
+
+    /**
+     * Lets go: settles open or closed from where the finger left it, with the finger's speed.
+     * Opens when it is above [openBelow] of the way down (or flung up), closes otherwise.
+     */
+    fun p3xRelease(vyPxPerS: Float, canceled: Boolean, openBelow: Float = 0.62f) {
         val v = p3xSheet
         if (v == null || v.height <= 0) {
             p3xGesture = false
-            dismiss()
+            if (p3xOpened || !p3xWarm) dismiss()
             return
         }
-        val hidden = p3xHidden.coerceAtLeast(1f)
+        val hidden = p3xHiddenPx()
+        p3xHidden = hidden
         val from = v.translationY
         val open = when {
             vyPxPerS < -900f -> true
             vyPxPerS > 900f -> false
-            else -> from < hidden * 0.62f
+            else -> from < hidden * openBelow
         }
         val to = if (open) 0f else hidden
         p3xSettle?.cancel()
@@ -248,11 +310,7 @@ class PlaylistQueueSheet(
             (180f + 220f * (dist / hidden)).toLong()
         )
         a.interpolator = android.view.animation.DecelerateInterpolator(1.8f)
-        a.addUpdateListener {
-            val t = it.animatedValue as Float
-            v.translationY = t
-            window?.setDimAmount(0.5f * (1f - t / hidden))
-        }
+        a.addUpdateListener { p3xApply(it.animatedValue as Float, hidden) }
         a.addListener(object : android.animation.AnimatorListenerAdapter() {
             private var canceledAnim = false
             override fun onAnimationCancel(animation: android.animation.Animator) {
@@ -262,13 +320,17 @@ class PlaylistQueueSheet(
             override fun onAnimationEnd(animation: android.animation.Animator) {
                 if (p3xSettle === animation) p3xSettle = null
                 if (canceledAnim) return
+                p3xGesture = false
                 if (open) {
-                    v.translationY = 0f
+                    p3xApply(0f, hidden)
                     window?.setDimAmount(0.5f)
-                    p3xGesture = false
-                } else {
-                    p3xGesture = false
+                    p3xOpened = true
+                    // from now on it is a normal, touchable, focusable queue sheet
+                    window?.clearFlags(notTouch)
+                } else if (p3xOpened || !p3xWarm) {
                     dismiss()
+                } else {
+                    p3xApply(hidden, hidden) // stays warm, hidden, for the next swipe
                 }
             }
         })
@@ -281,15 +343,60 @@ class PlaylistQueueSheet(
         if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
             val a = p3xSettle
             val v = p3xSheet
-            if (a != null && v != null && v.translationY < p3xHidden * 0.5f) {
+            if (a != null && v != null && p3xOpened.not() && v.translationY < p3xHidden * 0.5f) {
                 a.cancel()
                 p3xSettle = null
-                v.translationY = 0f
+                p3xApply(0f, p3xHidden.coerceAtLeast(1f))
                 window?.setDimAmount(0.5f)
+                p3xOpened = true
                 p3xGesture = false
             }
         }
         return super.dispatchTouchEvent(ev)
+    }
+
+    private fun p3xSetupRing() {
+        val ring = findViewById<android.widget.ImageView>(R.id.queue_ring) ?: return
+        ring.setImageDrawable(
+            org.akanework.gramophone.logic.P3xRingDrawable(context.resources.displayMetrics.density)
+        )
+        val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop
+        var downY = 0f
+        var drag = false
+        var vt: android.view.VelocityTracker? = null
+        ring.setOnTouchListener { v, ev ->
+            when (ev.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    p3xSettle?.cancel()
+                    p3xSettle = null
+                    downY = ev.rawY
+                    drag = false
+                    vt?.recycle()
+                    vt = android.view.VelocityTracker.obtain().also { it.addMovement(ev) }
+                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                }
+
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    vt?.addMovement(ev)
+                    val dy = ev.rawY - downY
+                    if (!drag && dy > slop) drag = true
+                    if (drag) p3xDragBy(dy)
+                }
+
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    val canceled = ev.actionMasked == android.view.MotionEvent.ACTION_CANCEL
+                    vt?.addMovement(ev)
+                    vt?.computeCurrentVelocity(1000)
+                    val vy = vt?.yVelocity ?: 0f
+                    vt?.recycle()
+                    vt = null
+                    if (drag) p3xRelease(vy, canceled, 0.75f)
+                    else if (!canceled) p3xRelease(2000f, false) // a tap closes it too
+                    drag = false
+                }
+            }
+            true
+        }
     }
 
     override fun show() {

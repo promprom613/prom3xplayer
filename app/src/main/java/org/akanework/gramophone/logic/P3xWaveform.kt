@@ -38,13 +38,26 @@ object P3xWaveform {
         live++
     }
 
-    fun request(context: Context, key: String, uri: Uri, delayMs: Long, cb: (FloatArray?) -> Unit) {
+    /**
+     * Nothing (not even the cache read) happens before [delayMs]; and when the player is not on
+     * screen at that moment ([ready] false) the wait simply continues one second at a time.
+     */
+    fun request(
+        context: Context, key: String, uri: Uri, delayMs: Long,
+        ready: () -> Boolean = { true }, cb: (FloatArray?) -> Unit
+    ) {
         cancel()
         val ticket = live
         val app = context.applicationContext
-        val r = Runnable {
+        val r = object : Runnable {
+          override fun run() {
             pending = null
-            if (ticket != live) return@Runnable
+            if (ticket != live) return
+            if (!ready()) {
+                pending = this
+                main.postDelayed(this, 1000L)
+                return
+            }
             val t = Thread({
                 val w = readCache(app, key) ?: decode(app, uri, ticket)?.also {
                     if (ticket == live) writeCache(app, key, it)
@@ -56,6 +69,7 @@ object P3xWaveform {
             t.priority = Thread.MIN_PRIORITY
             t.isDaemon = true
             t.start()
+          }
         }
         pending = r
         main.postDelayed(r, delayMs)
