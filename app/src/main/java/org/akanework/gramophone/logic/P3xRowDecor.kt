@@ -290,10 +290,10 @@ class P3xLiveBackground(private val source: () -> Drawable?) : Drawable() {
         }
         val dt = if (last == 0L) 16L else (now - last).coerceIn(0L, 50L)
         last = now
-        // 250 ms to black + 250 ms back = 500 ms in total
+        // 150 ms to black + 150 ms back = 300 ms in total
         when (phase) {
             1 -> {
-                fade += dt / (if (P3xOpt.on("opt_no_live_bg")) 1f else 250f)
+                fade += dt / (if (P3xOpt.on("opt_no_live_bg")) 1f else 150f)
                 if (fade >= 1f) {
                     fade = 1f
                     shown = pending
@@ -303,7 +303,7 @@ class P3xLiveBackground(private val source: () -> Drawable?) : Drawable() {
             }
 
             2 -> {
-                fade -= dt / (if (P3xOpt.on("opt_no_live_bg")) 1f else 250f)
+                fade -= dt / (if (P3xOpt.on("opt_no_live_bg")) 1f else 150f)
                 if (fade <= 0f) {
                     fade = 0f
                     phase = 0

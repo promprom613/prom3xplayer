@@ -1447,7 +1447,7 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="p3x_tour_f_plus_t">Heart and plus</string>
     <string name="p3x_tour_f_plus_b">In the full player the plus on the left adds the song to a playlist you choose, and the heart on the right likes it with a little pop.</string>
     <string name="p3x_tour_f_queue_t">The queue sheet</string>
-    <string name="p3x_tour_f_queue_b">The list button in the player opens the queue on the current song\'s background. Tap a row to jump to it. The playing row is highlighted.</string>
+    <string name="p3x_tour_f_queue_b">Swipe up on the lower part of the player (under the cover, not on the seek bar) to pull the queue up with your finger. Tap a row to jump to it. Drag the bar under the list down to hide it.</string>
     <string name="p3x_tour_f_mini_t">The mini player</string>
     <string name="p3x_tour_f_mini_b">A floating rounded card above the gesture strip. Tap anywhere on it to open the full player, swipe it for next or previous, long-press play to stop and clear the queue.</string>
     <string name="p3x_tour_f_cover_swipe_t">Swipe the cover</string>

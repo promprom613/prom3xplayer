@@ -99,7 +99,13 @@ class PlaylistQueueSheet(
                         or WindowInsetsCompat.Type.navigationBars()
                         or WindowInsetsCompat.Type.displayCutout()
             )
-            v.setPadding(i.left, 0, i.right, i.bottom)
+            v.setPadding(i.left, 0, i.right, 0)
+            findViewById<View>(R.id.queue_bar)?.let { bar ->
+                val lp = bar.layoutParams
+                lp.height = 30.dpToPx(context) + i.bottom
+                bar.layoutParams = lp
+                bar.setPadding(0, 0, 0, i.bottom)
+            }
             return@setOnApplyWindowInsetsListener WindowInsetsCompat.Builder(ic)
                 .setInsets(
                     WindowInsetsCompat.Type.systemBars()
@@ -186,6 +192,104 @@ class PlaylistQueueSheet(
             )
             onIsPlayingChanged(instance?.isPlaying ?: false)
         }
+    }
+
+    // ---------------------------------------------------------------- swipe-up gesture driver
+    private var p3xSheet: View? = null
+    private var p3xSettle: android.animation.ValueAnimator? = null
+    private var p3xHidden = 0f
+    private var p3xGesture = false
+
+    /** Opens the dialog hidden below the screen so the finger can pull it up. */
+    fun p3xBeginDrag() {
+        p3xGesture = true
+        window?.setWindowAnimations(0)
+        window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        val v = findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+        p3xSheet = v
+        p3xHidden = context.resources.displayMetrics.heightPixels.toFloat()
+        v?.translationY = p3xHidden
+        window?.setDimAmount(0f)
+        show()
+    }
+
+    /** rawY = finger position on screen: the top edge of the queue follows it 1:1. */
+    fun p3xDragTo(rawY: Float) {
+        val v = p3xSheet ?: return
+        if (v.height <= 0) return
+        val openTop = v.top.toFloat()
+        val parentH = ((v.parent as? View)?.height ?: 0).toFloat()
+        p3xHidden = (if (parentH > 0f) parentH else p3xHidden) - openTop
+        val ty = (rawY - openTop).coerceIn(0f, p3xHidden.coerceAtLeast(1f))
+        v.translationY = ty
+        window?.setDimAmount(0.5f * (1f - ty / p3xHidden.coerceAtLeast(1f)))
+    }
+
+    /** Lets go: settles open or closed, from where the finger left it, with the finger's speed. */
+    fun p3xRelease(vyPxPerS: Float, canceled: Boolean) {
+        val v = p3xSheet
+        if (v == null || v.height <= 0) {
+            p3xGesture = false
+            dismiss()
+            return
+        }
+        val hidden = p3xHidden.coerceAtLeast(1f)
+        val from = v.translationY
+        val open = when {
+            vyPxPerS < -900f -> true
+            vyPxPerS > 900f -> false
+            else -> from < hidden * 0.62f
+        }
+        val to = if (open) 0f else hidden
+        p3xSettle?.cancel()
+        val dist = kotlin.math.abs(to - from)
+        val a = android.animation.ValueAnimator.ofFloat(from, to)
+        a.duration = org.akanework.gramophone.logic.P3xAnim.exact(
+            (180f + 220f * (dist / hidden)).toLong()
+        )
+        a.interpolator = android.view.animation.DecelerateInterpolator(1.8f)
+        a.addUpdateListener {
+            val t = it.animatedValue as Float
+            v.translationY = t
+            window?.setDimAmount(0.5f * (1f - t / hidden))
+        }
+        a.addListener(object : android.animation.AnimatorListenerAdapter() {
+            private var canceledAnim = false
+            override fun onAnimationCancel(animation: android.animation.Animator) {
+                canceledAnim = true
+            }
+
+            override fun onAnimationEnd(animation: android.animation.Animator) {
+                if (p3xSettle === animation) p3xSettle = null
+                if (canceledAnim) return
+                if (open) {
+                    v.translationY = 0f
+                    window?.setDimAmount(0.5f)
+                    p3xGesture = false
+                } else {
+                    p3xGesture = false
+                    dismiss()
+                }
+            }
+        })
+        p3xSettle = a
+        a.start()
+    }
+
+    /** A finger on the opening queue catches it where it is instead of fighting the glide. */
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+            val a = p3xSettle
+            val v = p3xSheet
+            if (a != null && v != null && v.translationY < p3xHidden * 0.5f) {
+                a.cancel()
+                p3xSettle = null
+                v.translationY = 0f
+                window?.setDimAmount(0.5f)
+                p3xGesture = false
+            }
+        }
+        return super.dispatchTouchEvent(ev)
     }
 
     override fun show() {

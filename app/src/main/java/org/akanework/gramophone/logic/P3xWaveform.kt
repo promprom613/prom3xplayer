@@ -14,6 +14,7 @@ import java.io.File
 import java.nio.ByteOrder
 import java.security.MessageDigest
 import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.math.sqrt
 
 /**
@@ -63,7 +64,7 @@ object P3xWaveform {
     private fun cacheFile(ctx: Context, key: String): File {
         val md = MessageDigest.getInstance("MD5").digest(key.toByteArray())
         val name = md.joinToString("") { "%02x".format(it) }
-        return File(File(ctx.cacheDir, "p3x_wave"), name)
+        return File(File(ctx.cacheDir, "p3x_wave2"), name)
     }
 
     private fun readCache(ctx: Context, key: String): FloatArray? = try {
@@ -109,7 +110,8 @@ object P3xWaveform {
             codec = MediaCodec.createDecoderByType(mime)
             codec.configure(fmt, null, null, 0)
             codec.start()
-            val peaks = FloatArray(BUCKETS)
+            val sumSq = FloatArray(BUCKETS)
+            val cnt = IntArray(BUCKETS)
             val info = MediaCodec.BufferInfo()
             val t0 = SystemClock.uptimeMillis()
             var inDone = false
@@ -141,25 +143,29 @@ object P3xWaveform {
                             ob.order(ByteOrder.nativeOrder())
                             val b = ((info.presentationTimeUs * BUCKETS) / durUs).toInt()
                                 .coerceIn(0, BUCKETS - 1)
-                            var m = peaks[b]
+                            var s = 0f
+                            var c = 0
                             if (isFloat) {
                                 val fb = ob.asFloatBuffer()
                                 var k = 0
                                 while (k < fb.limit()) {
-                                    val v = abs(fb.get(k))
-                                    if (v > m) m = v
+                                    val v = fb.get(k)
+                                    s += v * v
+                                    c++
                                     k += STEP
                                 }
                             } else {
                                 val sb = ob.asShortBuffer()
                                 var k = 0
                                 while (k < sb.limit()) {
-                                    val v = abs(sb.get(k).toInt()) / 32768f
-                                    if (v > m) m = v
+                                    val v = sb.get(k).toInt() / 32768f
+                                    s += v * v
+                                    c++
                                     k += STEP
                                 }
                             }
-                            peaks[b] = m
+                            sumSq[b] += s
+                            cnt[b] += c
                         }
                     }
                     codec.releaseOutputBuffer(o, false)
@@ -171,16 +177,27 @@ object P3xWaveform {
                         of.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
                 }
             }
-            var max = 0f
-            for (v in peaks) if (v > max) max = v
-            if (max <= 0f) return null
-            // fill empty buckets from the left neighbour, then soften with a 3 tap blend
+            // loudness (RMS) per bucket: peaks of a loud master are all ~1.0 and look flat
+            val peaks = FloatArray(BUCKETS) { if (cnt[it] > 0) sqrt(sumSq[it] / cnt[it]) else 0f }
+            var any = false
+            for (v in peaks) if (v > 0f) any = true
+            if (!any) return null
+            // fill empty buckets from the left neighbour (and the first ones from the right)
             for (i in 1 until BUCKETS) if (peaks[i] <= 0f) peaks[i] = peaks[i - 1]
-            val out = FloatArray(BUCKETS)
+            for (i in BUCKETS - 2 downTo 0) if (peaks[i] <= 0f) peaks[i] = peaks[i + 1]
+            val soft = FloatArray(BUCKETS)
             for (i in 0 until BUCKETS) {
                 val a = peaks[(i - 1).coerceAtLeast(0)]
                 val c = peaks[(i + 1).coerceAtMost(BUCKETS - 1)]
-                out[i] = sqrt(((a + 2f * peaks[i] + c) / 4f / max).coerceIn(0f, 1f))
+                soft[i] = (a + 2f * peaks[i] + c) / 4f
+            }
+            // normalise by percentiles so every song uses the full range, then add contrast
+            val sorted = soft.sortedArray()
+            val hi = sorted[(BUCKETS * 0.95f).toInt().coerceIn(0, BUCKETS - 1)]
+            val lo = sorted[(BUCKETS * 0.08f).toInt().coerceIn(0, BUCKETS - 1)] * 0.7f
+            if (hi <= lo + 1e-6f) return FloatArray(BUCKETS) { 0.5f }
+            val out = FloatArray(BUCKETS) {
+                ((soft[it] - lo) / (hi - lo)).coerceIn(0f, 1f).pow(1.3f)
             }
             return out
         } catch (_: Throwable) {

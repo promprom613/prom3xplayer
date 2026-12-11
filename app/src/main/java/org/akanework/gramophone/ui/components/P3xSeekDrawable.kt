@@ -288,7 +288,7 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
             var h = fakeH
             val wv = wave
             if (wv != null && waveMix > 0f) {
-                val real = maxH * (0.14f + 0.46f * wv[(i * wv.size / n).coerceIn(0, wv.size - 1)])
+                val real = maxH * (0.10f + 0.56f * wv[(i * wv.size / n).coerceIn(0, wv.size - 1)])
                 h = fakeH + (real - fakeH) * waveMix
             }
             val flat = dp(3f)

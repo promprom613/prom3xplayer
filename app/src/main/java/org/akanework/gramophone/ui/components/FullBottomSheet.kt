@@ -176,6 +176,7 @@ class FullBottomSheet
     private val viewModel by activity.viewModels<MyViewModel>()
     private var wrappedContext: Context? = null
     private var currentJob: CoroutineScope? = null
+    private val p3xColorAnims = ArrayList<ValueAnimator>()
     private var currentDisposable: Disposable? = null
     private var isUserTracking = false
     private var runnableRunning = false
@@ -188,7 +189,10 @@ class FullBottomSheet
 
     companion object {
         const val SLIDER_UPDATE_INTERVAL: Long = 100
-        val BACKGROUND_COLOR_TRANSITION_SEC: Long get() = P3xAnim.ms(300)
+        val BACKGROUND_COLOR_TRANSITION_SEC: Long get() = P3xAnim.exact(600L)
+
+        /** base ms so that the manual (system scale 0) driver also lasts exactly 600 ms */
+        val P3X_COLOR_BASE: Long get() = (600_000L / P3xAnim.real(1000L)).coerceAtLeast(1L)
         const val FOREGROUND_COLOR_TRANSITION_SEC: Long = 150
         const val LYRIC_FADE_TRANSITION_SEC: Long = 125
         private const val TAG = "FullBottomSheet"
@@ -410,14 +414,7 @@ class FullBottomSheet
         }
         p3xTitleBase = bottomSheetFullTitle.textColors.defaultColor
         p3xHeart?.setOnClickListener { p3xToggleLike() }
-        p3xMore = findViewById(R.id.p3x_more_btn)
-        p3xMore?.imageTintList = ColorStateList.valueOf(p3xTitleBase)
-        findViewById<View>(R.id.p3x_more_btn)?.setOnClickListener { v ->
-            val item = instance?.currentMediaItem ?: return@setOnClickListener
-            val pm = androidx.appcompat.widget.PopupMenu(context, v)
-            org.akanework.gramophone.ui.adapters.p3xSongMenu(activity, item, pm)
-            pm.show()
-        }
+        p3xMore = null // the "..." button now lives in the bottom row (playlist slot)
         p3xAdd = findViewById(R.id.p3x_add)
         p3xAdd?.imageTintList = ColorStateList.valueOf(p3xTitleBase)
         p3xAdd?.setOnClickListener {
@@ -639,10 +636,13 @@ class FullBottomSheet
 
         bottomSheetFavoriteButton.addOnCheckedChangeListener(this)
 
-        bottomSheetPlaylistButton.setOnClickListener {
-            ViewCompat.performHapticFeedback(it, HapticFeedbackConstantsCompat.CONTEXT_CLICK)
-            if (instance != null)
-                pqs = PlaylistQueueSheet(wrappedContext ?: context, activity).also { it.show() }
+        // the "..." button took the old queue button's slot; the queue opens by swiping up
+        bottomSheetPlaylistButton.setOnClickListener { v ->
+            ViewCompat.performHapticFeedback(v, HapticFeedbackConstantsCompat.CONTEXT_CLICK)
+            val item = instance?.currentMediaItem ?: return@setOnClickListener
+            val pm = androidx.appcompat.widget.PopupMenu(context, v)
+            org.akanework.gramophone.ui.adapters.p3xSongMenu(activity, item, pm)
+            pm.show()
         }
         bottomSheetFullControllerButton.setOnClickListener {
             ViewCompat.performHapticFeedback(it, HapticFeedbackConstantsCompat.CONTEXT_CLICK)
@@ -1203,6 +1203,10 @@ class FullBottomSheet
     }
 
     private suspend fun applyColorScheme(animate: Boolean = true) {
+        withContext(Dispatchers.Main) {
+            p3xColorAnims.forEach { P3xAnim.cancel(it) }
+            p3xColorAnims.clear()
+        }
         val ctx = wrappedContext ?: context
 
         val colorSurface = MaterialColors.getColor(
@@ -1297,6 +1301,9 @@ class FullBottomSheet
                 colorPrimary
             )
             val p3xFromSub = bottomSheetFullSubtitle.currentTextColor
+            val p3xFromTitle = bottomSheetFullTitle.currentTextColor
+            val p3xFromInfo = bottomSheetFullQualityDetails.currentTextColor
+            val p3xFromPos = bottomSheetFullPosition.currentTextColor
 
             val secondaryContainerTransition = ValueAnimator.ofArgb(
                 bottomSheetFullControllerButton.backgroundTintList!!.defaultColor,
@@ -1374,6 +1381,23 @@ class FullBottomSheet
                     )
                     bottomSheetFullSubtitle.setTextColor(subColor)
                     polish?.recolorGhostArtists(subColor)
+                    val fr = animation.animatedFraction
+                    if (!p3xLiked && p3xAnim?.isRunning != true)
+                        bottomSheetFullTitle.setTextColor(
+                            androidx.core.graphics.ColorUtils.blendARGB(p3xFromTitle, colorPrimary, fr)
+                        )
+                    val infoC = androidx.core.graphics.ColorUtils.blendARGB(
+                        p3xFromInfo, colorOnSurfaceVariant, fr
+                    )
+                    bottomSheetFullQualityDetails.setTextColor(infoC)
+                    TextViewCompat.setCompoundDrawableTintList(
+                        bottomSheetFullQualityDetails, ColorStateList.valueOf(infoC)
+                    )
+                    val posC = androidx.core.graphics.ColorUtils.blendARGB(
+                        p3xFromPos, colorOnSurfaceVariant, fr
+                    )
+                    bottomSheetFullPosition.setTextColor(posC)
+                    bottomSheetFullDuration.setTextColor(posC)
                     val boosted = ColorStateList.valueOf(p3xBoost(progressColor))
                     bottomSheetFullSlider.thumbTintList = boosted
                     bottomSheetFullSlider.trackActiveTintList = boosted
@@ -1400,13 +1424,7 @@ class FullBottomSheet
                     p3xAccent = p3xBoost(progressColor)
                     val accList = ColorStateList.valueOf(p3xAccent)
                     bottomSheetFullControllerButton.iconTint = accList
-                    bottomSheetTimerButton.iconTint = accList
-                    bottomSheetPlaybackSpeedButton.iconTint = accList
                     bottomSheetPlaylistButton.iconTint = accList
-                    bottomSheetLyricButton.iconTint = accList
-                    bottomSheetFullNextButton.iconTint = accList
-                    bottomSheetFullPreviousButton.iconTint = accList
-                    bottomSheetFullSlideUpButton.iconTint = accList
                     bottomSheetLoopButton.iconTint = ColorStateList(
                         arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
                         intArrayOf(p3xAccent, androidx.core.graphics.ColorUtils.setAlphaComponent(p3xAccent, 110))
@@ -1430,9 +1448,13 @@ class FullBottomSheet
 
             colorOnSurfaceTransition.apply {
                 addUpdateListener { animation ->
-                    val progressColor = animation.animatedValue as Int
-                    // those buttons now follow the accent animator above (same frame, same
-                    // color, one tint list instead of seven per frame)
+                    val c = ColorStateList.valueOf(animation.animatedValue as Int)
+                    bottomSheetTimerButton.iconTint = c
+                    bottomSheetPlaybackSpeedButton.iconTint = c
+                    bottomSheetLyricButton.iconTint = c
+                    bottomSheetFullNextButton.iconTint = c
+                    bottomSheetFullPreviousButton.iconTint = c
+                    bottomSheetFullSlideUpButton.iconTint = c
                 }
                 duration = BACKGROUND_COLOR_TRANSITION_SEC
             }
@@ -1440,7 +1462,7 @@ class FullBottomSheet
             lyricTextColorTransition.apply {
                 addUpdateListener { animation ->
                     val progressColor = animation.animatedValue as Int
-                    bottomSheetFullLyricView.updateTextColor(progressColor)
+                    // lyrics are always white: nothing to fade
                 }
                 duration = BACKGROUND_COLOR_TRANSITION_SEC
             }
@@ -1448,7 +1470,7 @@ class FullBottomSheet
             lyricHighlightTlColorTransition.apply {
                 addUpdateListener { animation ->
                     val progressColor = animation.animatedValue as Int
-                    bottomSheetFullLyricView.updateHighlightTlColor(progressColor)
+                    // lyrics are always white: nothing to fade
                 }
                 duration = BACKGROUND_COLOR_TRANSITION_SEC
             }
@@ -1456,11 +1478,7 @@ class FullBottomSheet
             loopTransition.apply {
                 addUpdateListener { animation ->
                     val progressColor = animation.animatedValue as Int
-                    val acc = p3xBoost(progressColor)
-                    bottomSheetLoopButton.iconTint = ColorStateList(
-                        arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                        intArrayOf(acc, androidx.core.graphics.ColorUtils.setAlphaComponent(acc, 110))
-                    )
+                    // the repeat tint follows the accent animator above
                 }
                 duration = BACKGROUND_COLOR_TRANSITION_SEC
             }
@@ -1468,7 +1486,7 @@ class FullBottomSheet
             shuffleTransition.apply {
                 addUpdateListener { animation ->
                     val progressColor = animation.animatedValue as Int
-                    bottomSheetShuffleButton.iconTint = ColorStateList.valueOf(p3xBoost(progressColor))
+                    bottomSheetShuffleButton.iconTint = ColorStateList.valueOf(progressColor)
                 }
                 duration = BACKGROUND_COLOR_TRANSITION_SEC
             }
@@ -1476,23 +1494,30 @@ class FullBottomSheet
             favoriteTransition.apply {
                 addUpdateListener { animation ->
                     val progressColor = animation.animatedValue as Int
-                    bottomSheetFavoriteButton.iconTint = ColorStateList.valueOf(p3xBoost(progressColor))
+                    bottomSheetFavoriteButton.iconTint = ColorStateList.valueOf(progressColor)
                 }
                 duration = BACKGROUND_COLOR_TRANSITION_SEC
             }
 
             withContext(Dispatchers.Main) {
-                surfaceTransition.p3xStart(300)
-                primaryTransition.p3xStart(300)
-                secondaryContainerTransition.p3xStart(300)
-                onSecondaryContainerTransition.p3xStart(300)
-                colorContrastFaintedTransition.p3xStart(300)
-                colorOnSurfaceTransition.p3xStart(300)
-                lyricTextColorTransition.p3xStart(300)
-                lyricHighlightTlColorTransition.p3xStart(300)
-                loopTransition.p3xStart(300)
-                shuffleTransition.p3xStart(300)
-                favoriteTransition.p3xStart(300)
+                p3xColorAnims.addAll(listOf(
+                    surfaceTransition, primaryTransition, secondaryContainerTransition,
+                    onSecondaryContainerTransition, colorContrastFaintedTransition,
+                    colorOnSurfaceTransition, lyricTextColorTransition,
+                    lyricHighlightTlColorTransition, loopTransition, shuffleTransition,
+                    favoriteTransition
+                ))
+                surfaceTransition.p3xStart(P3X_COLOR_BASE)
+                primaryTransition.p3xStart(P3X_COLOR_BASE)
+                secondaryContainerTransition.p3xStart(P3X_COLOR_BASE)
+                onSecondaryContainerTransition.p3xStart(P3X_COLOR_BASE)
+                colorContrastFaintedTransition.p3xStart(P3X_COLOR_BASE)
+                colorOnSurfaceTransition.p3xStart(P3X_COLOR_BASE)
+                lyricTextColorTransition.p3xStart(P3X_COLOR_BASE)
+                lyricHighlightTlColorTransition.p3xStart(P3X_COLOR_BASE)
+                loopTransition.p3xStart(P3X_COLOR_BASE)
+                shuffleTransition.p3xStart(P3X_COLOR_BASE)
+                favoriteTransition.p3xStart(P3X_COLOR_BASE)
 
                 // Note: Animator.addListener isn't thread-safe on all Android versions, ensure we
                 // stay on the main thread to avoid crashes.
@@ -1526,7 +1551,7 @@ class FullBottomSheet
             )
             polish?.recolorGhostArtists(colorSecondary)
             bottomSheetFullControllerButton.backgroundTintList =
-                ColorStateList.valueOf(colorSecondaryContainer)
+                ColorStateList.valueOf(p3xBoost(colorSecondaryContainer))
             bottomSheetFullControllerButton.iconTint =
                 ColorStateList.valueOf(p3xBoost(colorPrimary))
 
@@ -1539,7 +1564,7 @@ class FullBottomSheet
             bottomSheetFullSeekBar.thumbTintList =
                 ColorStateList.valueOf(p3xBoost(colorPrimary))
             bottomSheetFullSlider.trackInactiveTintList =
-                ColorStateList.valueOf(colorContrastFainted)
+                ColorStateList.valueOf(p3xBoost(colorContrastFainted))
             TextViewCompat.setCompoundDrawableTintList(
                 bottomSheetFullQualityDetails,
                 ColorStateList.valueOf(colorOnSurfaceVariant)
@@ -1916,6 +1941,15 @@ class FullBottomSheet
             else -> super.onKeyUp(keyCode, event)
         }
     }
+
+    /** A fresh queue sheet for the swipe-up gesture (null when it cannot open right now). */
+    fun p3xNewQueueSheet(): PlaylistQueueSheet? {
+        if (instance == null) return null
+        if (pqs?.isShowing == true) return null
+        return PlaylistQueueSheet(wrappedContext ?: context, activity).also { pqs = it }
+    }
+
+    fun p3xLyricsOpen(): Boolean = bottomSheetLyricButton.isChecked
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         if (polish?.handleTouch(ev) == true) return true

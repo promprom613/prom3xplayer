@@ -222,6 +222,9 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
     private var dragBase = 0f
     private var startX = 0f
     private var startY = 0f
+    private var upZone = false
+    private var upActive = false
+    private var upSheet: PlaylistQueueSheet? = null
     private var velocity: VelocityTracker? = null
     private var settle: ValueAnimator? = null
     private var currentC = 0f
@@ -240,24 +243,41 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
     private var commitOldDrawable: Drawable? = null
     private var syncWait: String? = null
 
-    // song change on the background: dip to black, then up into the next blur (400 ms total)
-    private var dimDrawable: android.graphics.drawable.ColorDrawable? = null
+    // song change on the background: direct 600 ms crossfade from the old blur into the next one
     private var bgAnim: ValueAnimator? = null
-    private var bgDark = 0f
 
-    private fun setDark(d: Float) {
-        val v = views ?: return
-        bgDark = d
-        var dd = dimDrawable
-        if (dd == null) {
-            if (d <= 0f) return
-            dd = android.graphics.drawable.ColorDrawable(0xA6000000.toInt())
-            dimDrawable = dd
-            v.dim.background = dd
+    private class MixDrawable(val from: Drawable?, val to: Drawable) : Drawable() {
+        var mix = 0f
+            set(v) {
+                field = v
+                invalidateSelf()
+            }
+
+        override fun getIntrinsicWidth() = to.intrinsicWidth
+        override fun getIntrinsicHeight() = to.intrinsicHeight
+
+        override fun draw(canvas: android.graphics.Canvas) {
+            val b = bounds
+            if (b.isEmpty) return
+            from?.let {
+                it.setBounds(b)
+                it.draw(canvas)
+            }
+            val a = (mix.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
+            if (a <= 0) return
+            val sc = if (a < 255) canvas.saveLayerAlpha(
+                b.left.toFloat(), b.top.toFloat(), b.right.toFloat(), b.bottom.toFloat(), a
+            ) else canvas.save()
+            to.setBounds(b)
+            to.draw(canvas)
+            canvas.restoreToCount(sc)
         }
-        val a = (0xA6 + (0xFF - 0xA6) * d.coerceIn(0f, 1f) + 0.5f).toInt()
-        val c = a shl 24
-        if (dd.color != c) dd.color = c
+
+        override fun setAlpha(alpha: Int) {}
+        override fun setColorFilter(colorFilter: android.graphics.ColorFilter?) {}
+
+        @Suppress("OVERRIDE_DEPRECATION")
+        override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
     }
 
     private val hapticListener = object : Player.Listener {
@@ -459,40 +479,26 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
 
     private fun show(d: Drawable?) {
         val v = views ?: return
+        val cur = v.bg.drawable
         P3xAnim.cancel(bgAnim)
         bgAnim = null
         v.bg.p3xCancel()
         v.bg.alpha = 1f
-        val midway = bgDark
         if (d == null) {
             v.bg.setImageDrawable(null)
-            setDark(0f)
             return
         }
         if (P3xOpt.on("opt_no_crossfade") || !P3xAnim.animatorsOn()) {
             v.bg.setImageDrawable(d)
-            setDark(0f)
             return
         }
-        val first = v.bg.drawable == null
-        if (first) {
-            v.bg.setImageDrawable(d)
-            setDark(1f)
-        }
-        // a change that interrupts a running one continues from the current darkness
-        val f0 = if (first) 0.5f else (midway / 2f).coerceIn(0f, 0.5f)
-        var swapped = first
-        val a = ValueAnimator.ofFloat(f0, 1f)
-        a.duration = P3xAnim.exact((400f * (1f - f0)).toLong())
-        a.addUpdateListener {
-            val f = it.animatedValue as Float
-            if (!swapped && f >= 0.5f) {
-                swapped = true
-                v.bg.setImageDrawable(d)
-            }
-            val t = 1f - abs(2f * f - 1f)
-            setDark(t * t * (3f - 2f * t))
-        }
+        // an interrupted fade continues from whatever mix is on screen right now
+        val m = MixDrawable(cur, d)
+        v.bg.setImageDrawable(m)
+        val a = ValueAnimator.ofFloat(0f, 1f)
+        a.duration = P3xAnim.exact(600L)
+        a.interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+        a.addUpdateListener { m.mix = it.animatedValue as Float }
         a.addListener(object : AnimatorListenerAdapter() {
             private var canceled = false
             override fun onAnimationCancel(animation: Animator) {
@@ -501,8 +507,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
 
             override fun onAnimationEnd(animation: Animator) {
                 if (canceled) return
-                if (!swapped) v.bg.setImageDrawable(d)
-                setDark(0f)
+                v.bg.setImageDrawable(d)
                 if (bgAnim === animation) bgAnim = null
             }
         })
@@ -660,6 +665,41 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         return true
     }
 
+    /**
+     * Safe zone of the swipe-up queue gesture: under the cover, everything except the seek bar
+     * band (title, lyric line, time labels, buttons). With the lyrics open only below the seek
+     * bar, so lyric scrolling never turns into a queue pull.
+     */
+    private fun inQueueZone(x: Float, y: Float): Boolean {
+        val v = views ?: return false
+        val cr = Rect(0, 0, v.coverFrame.width, v.coverFrame.height)
+        sheet.offsetDescendantRectToMyCoords(v.coverFrame, cr)
+        val lyrics = sheet.p3xLyricsOpen()
+        if (y <= cr.bottom && !lyrics) return false
+        v.slider?.let { s ->
+            if (s.width > 0 && s.visibility == View.VISIBLE) {
+                val sr = Rect(0, 0, s.width, s.height)
+                sheet.offsetDescendantRectToMyCoords(s, sr)
+                val pad = (8 * density).toInt()
+                if (y >= sr.top - pad && y <= sr.bottom + pad) return false
+                if (lyrics && y < sr.top) return false
+            }
+        }
+        return true
+    }
+
+    private fun startUp() {
+        val q = sheet.p3xNewQueueSheet()
+        if (q == null) {
+            isTracking = false
+            return
+        }
+        upSheet = q
+        upActive = true
+        sheet.parent?.requestDisallowInterceptTouchEvent(true)
+        q.p3xBeginDrag()
+    }
+
     /** Returns true when the swipe gesture owns this touch stream. */
     fun handleTouch(ev: MotionEvent): Boolean {
         if (views == null) return false
@@ -677,6 +717,9 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
                 isTracking = activity.getPlayer() != null && inRegion(ev.x, ev.y)
                 startX = ev.x
                 startY = ev.y
+                upActive = false
+                upSheet = null
+                upZone = isTracking && inQueueZone(ev.x, ev.y)
                 if (isTracking) {
                     // never locked: catch the page right where it is, even mid-animation
                     if (committing) {
@@ -699,21 +742,45 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
                 velocity?.addMovement(ev)
                 val dx = ev.x - startX
                 val dy = ev.y - startY
+                if (upActive) {
+                    upSheet?.p3xDragTo(ev.rawY)
+                    return true
+                }
                 if (!dragging) {
                     if (abs(dx) > slop && abs(dx) > abs(dy) * 1.2f) {
                         refreshGhosts()
                         setLayers(true)
                         dragging = true
                         sheet.parent?.requestDisallowInterceptTouchEvent(true)
+                    } else if (upZone && dy < -slop && -dy > abs(dx) * 1.2f && !committing && !grabbed) {
+                        startUp()
                     } else if (abs(dy) > slop) {
                         isTracking = false
                     }
+                }
+                if (upActive) {
+                    upSheet?.p3xDragTo(ev.rawY)
+                    return true
                 }
                 if (dragging) applyDrag(dragBase + dx)
                 return dragging
             }
 
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (upActive) {
+                    val canceled = ev.actionMasked == MotionEvent.ACTION_CANCEL
+                    velocity?.addMovement(ev)
+                    velocity?.computeCurrentVelocity(1000)
+                    val vy = velocity?.yVelocity ?: 0f
+                    if (!canceled) upSheet?.p3xDragTo(ev.rawY)
+                    upSheet?.p3xRelease(vy, canceled)
+                    upActive = false
+                    upSheet = null
+                    isTracking = false
+                    velocity?.recycle()
+                    velocity = null
+                    return true
+                }
                 val was = dragging
                 val wasGrabbed = grabbed
                 val canceled = ev.actionMasked == MotionEvent.ACTION_CANCEL
