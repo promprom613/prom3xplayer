@@ -117,7 +117,7 @@ class PlaylistQueueSheet(
             findViewById<View>(R.id.queue_ring)?.let { ring ->
                 val lp = ring.layoutParams as? android.view.ViewGroup.MarginLayoutParams
                 if (lp != null) {
-                    val m = i.bottom + 20.dpToPx(context)
+                    val m = (context.resources.displayMetrics.heightPixels * 0.27f).toInt()
                     if (lp.bottomMargin != m) {
                         lp.bottomMargin = m
                         ring.layoutParams = lp

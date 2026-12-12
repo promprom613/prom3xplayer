@@ -25,7 +25,7 @@ import kotlin.math.sqrt
 object P3xWaveform {
     const val BUCKETS = 160
     private const val STEP = 12
-    private const val ABORT_MS = 30_000L
+    private const val ABORT_MS = 60_000L
     private val main = Handler(Looper.getMainLooper())
     private var pending: Runnable? = null
 
@@ -59,6 +59,11 @@ object P3xWaveform {
                 return
             }
             val t = Thread({
+                try {
+                    // quick, but never the UI or audio threads
+                    android.os.Process.setThreadPriority(5)
+                } catch (_: Throwable) {
+                }
                 val w = readCache(app, key) ?: decode(app, uri, ticket)?.also {
                     if (ticket == live) writeCache(app, key, it)
                 }
@@ -66,13 +71,32 @@ object P3xWaveform {
                     main.post { if (ticket == live) cb(w) }
                 }
             }, "p3x-wave")
-            t.priority = Thread.MIN_PRIORITY
             t.isDaemon = true
             t.start()
           }
         }
         pending = r
         main.postDelayed(r, delayMs)
+    }
+
+    /** Decodes a song ahead of time (the next one) just to fill the cache. */
+    fun prefetch(context: Context, key: String, uri: Uri, delayMs: Long) {
+        val ticket = live
+        val app = context.applicationContext
+        main.postDelayed({
+            if (ticket != live) return@postDelayed
+            val t = Thread({
+                try {
+                    android.os.Process.setThreadPriority(10)
+                } catch (_: Throwable) {
+                }
+                if (readCache(app, key) == null) {
+                    decode(app, uri, ticket)?.let { if (ticket == live) writeCache(app, key, it) }
+                }
+            }, "p3x-wave-next")
+            t.isDaemon = true
+            t.start()
+        }, delayMs)
     }
 
     private fun cacheFile(ctx: Context, key: String): File {
@@ -133,21 +157,22 @@ object P3xWaveform {
             var isFloat = false
             while (!outDone) {
                 if (ticket != live || SystemClock.uptimeMillis() - t0 > ABORT_MS) return null
-                if (!inDone) {
-                    val i = codec.dequeueInputBuffer(5000)
-                    if (i >= 0) {
-                        val buf = codec.getInputBuffer(i)
-                        val n = if (buf != null) ex.readSampleData(buf, 0) else -1
-                        if (n < 0) {
-                            codec.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                            inDone = true
-                        } else {
-                            codec.queueInputBuffer(i, 0, n, ex.sampleTime, 0)
-                            ex.advance()
-                        }
+                var fed = 0
+                while (!inDone && fed < 8) {
+                    val i = codec.dequeueInputBuffer(if (fed == 0) 2000L else 0L)
+                    if (i < 0) break
+                    val buf = codec.getInputBuffer(i)
+                    val n = if (buf != null) ex.readSampleData(buf, 0) else -1
+                    if (n < 0) {
+                        codec.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                        inDone = true
+                    } else {
+                        codec.queueInputBuffer(i, 0, n, ex.sampleTime, 0)
+                        ex.advance()
                     }
+                    fed++
                 }
-                val o = codec.dequeueOutputBuffer(info, 5000)
+                val o = codec.dequeueOutputBuffer(info, if (inDone) 5000L else 1000L)
                 if (o >= 0) {
                     if (info.size > 0) {
                         val ob = codec.getOutputBuffer(o)

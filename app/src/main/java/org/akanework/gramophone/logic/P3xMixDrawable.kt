@@ -65,7 +65,7 @@ object P3xBgBus {
  * Each side announces itself with the cover key and waits (at most [MAX_WAIT] ms) for the other.
  */
 object P3xSync {
-    const val MAX_WAIT = 450L
+    const val MAX_WAIT = 250L
 
     @Volatile
     var colKey: String? = null // colors for this cover are ready to animate

@@ -755,7 +755,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
                         setLayers(true)
                         dragging = true
                         sheet.parent?.requestDisallowInterceptTouchEvent(true)
-                    } else if (upZone && dy < -slop && -dy > abs(dx) * 1.2f && !committing && !grabbed) {
+                    } else if (upZone && dy < -slop * 0.6f && -dy > abs(dx) && !committing && !grabbed) {
                         startUp()
                     } else if (abs(dy) > slop) {
                         isTracking = false

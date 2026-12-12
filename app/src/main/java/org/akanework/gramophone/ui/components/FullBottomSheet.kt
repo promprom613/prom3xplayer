@@ -1696,8 +1696,24 @@ class FullBottomSheet
         P3xWaveform.cancel()
         if (item == null || p3xSeekStyle() != 4 || P3xOpt.on("opt_no_wave")) return
         val uri = item.requestMetadata.mediaUri ?: item.localConfiguration?.uri ?: return
-        P3xWaveform.request(context.applicationContext, item.mediaId + "|" + uri, uri, 3000L, { isShown }) { w ->
-            p3xSeek?.setWave(w)
+        val id = item.mediaId
+        // decoding starts right away (small delay for the song change animation); the real
+        // waveform appears 5 s into the song, or as soon as it is ready if that is later
+        P3xWaveform.request(context.applicationContext, id + "|" + uri, uri, 250L) { w ->
+            val show = Runnable {
+                if (instance?.currentMediaItem?.mediaId == id) p3xSeek?.setWave(w)
+            }
+            val pos = instance?.currentPosition ?: 0L
+            if (pos >= 5000L) show.run() else postDelayed(show, 5000L - pos)
+            // fill the cache for the next song so its waveform is ready before it starts
+            val c = instance
+            if (c != null && c.hasNextMediaItem()) {
+                val n = c.getMediaItemAt(c.nextMediaItemIndex)
+                val nu = n.requestMetadata.mediaUri ?: n.localConfiguration?.uri
+                if (nu != null) P3xWaveform.prefetch(
+                    context.applicationContext, n.mediaId + "|" + nu, nu, 1500L
+                )
+            }
         }
     }
 
@@ -2009,7 +2025,7 @@ class FullBottomSheet
         if (p3xExpanded == e) return
         p3xExpanded = e
         removeCallbacks(p3xWarmRunnable)
-        if (e) postDelayed(p3xWarmRunnable, 700L) else p3xDropWarm()
+        if (e) postDelayed(p3xWarmRunnable, 120L) else p3xDropWarm()
     }
 
     fun p3xLyricsOpen(): Boolean = bottomSheetLyricButton.isChecked
