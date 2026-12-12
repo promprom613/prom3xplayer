@@ -75,6 +75,7 @@ class PlaylistQueueSheet(
     private var lockEdit = MutableStateFlow(false)
 
     private var p3xSheet: View? = null
+    private var p3xScrim: View? = null
     private var p3xSettle: android.animation.ValueAnimator? = null
     private var p3xHidden = 0f
     private var p3xGesture = false
@@ -117,7 +118,7 @@ class PlaylistQueueSheet(
             findViewById<View>(R.id.queue_ring)?.let { ring ->
                 val lp = ring.layoutParams as? android.view.ViewGroup.MarginLayoutParams
                 if (lp != null) {
-                    val m = (context.resources.displayMetrics.heightPixels * 0.24f).toInt()
+                    val m = (context.resources.displayMetrics.heightPixels * 0.22f).toInt()
                     if (lp.bottomMargin != m) {
                         lp.bottomMargin = m
                         ring.layoutParams = lp
@@ -150,7 +151,12 @@ class PlaylistQueueSheet(
 
         queueHead = findViewById(R.id.queue_head)!!
         p3xSheet = findViewById(com.google.android.material.R.id.design_bottom_sheet)
+        p3xScrim = findViewById<View>(com.google.android.material.R.id.touch_outside)?.also {
+            it.setBackgroundColor(android.graphics.Color.BLACK)
+            it.alpha = 0f
+        }
         window?.setWindowAnimations(0)
+        window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         p3xSetupRing()
         queueHead.apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -241,8 +247,6 @@ class PlaylistQueueSheet(
         window?.apply {
             setWindowAnimations(0)
             setFlags(notTouch, notTouch)
-            addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            setDimAmount(0f)
         }
         p3xSheet?.translationY = context.resources.displayMetrics.heightPixels.toFloat()
         p3xWarm = true
@@ -269,7 +273,9 @@ class PlaylistQueueSheet(
     fun p3xSilentDismiss() {
         p3xPrerender = false
         p3xSheet?.visibility = View.INVISIBLE
-        window?.setDimAmount(0f)
+        p3xScrim?.visibility = View.INVISIBLE
+        window?.setWindowAnimations(0)
+        window?.decorView?.visibility = View.INVISIBLE
         dismiss()
     }
 
@@ -280,15 +286,19 @@ class PlaylistQueueSheet(
         p3xSheet?.alpha = 1f
         if (p3xWarm) return
         window?.setWindowAnimations(0)
-        window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         p3xSheet?.translationY = context.resources.displayMetrics.heightPixels.toFloat()
-        window?.setDimAmount(0f)
+        p3xDim(0f)
         show()
     }
 
     private fun p3xApply(ty: Float, hidden: Float) {
         p3xSheet?.translationY = ty
-        window?.setDimAmount(0.5f * (1f - (ty / hidden).coerceIn(0f, 1f)))
+        p3xDim(0.5f * (1f - (ty / hidden).coerceIn(0f, 1f)))
+    }
+
+    /** Dim = alpha of a black view inside the sheet window: no window relayout per frame. */
+    private fun p3xDim(a: Float) {
+        p3xScrim?.alpha = a
     }
 
     /** rawY = finger position on screen: the top edge of the queue follows it 1:1. */
@@ -349,8 +359,9 @@ class PlaylistQueueSheet(
                 p3xGesture = false
                 if (open) {
                     p3xApply(0f, hidden)
-                    window?.setDimAmount(0.5f)
+                    p3xDim(0.5f)
                     p3xOpened = true
+                    window?.navigationBarColor = android.graphics.Color.BLACK
                     // from now on it is a normal, touchable, focusable queue sheet
                     window?.clearFlags(notTouch)
                 } else if (p3xOpened || !p3xWarm) {
@@ -373,7 +384,7 @@ class PlaylistQueueSheet(
                 a.cancel()
                 p3xSettle = null
                 p3xApply(0f, p3xHidden.coerceAtLeast(1f))
-                window?.setDimAmount(0.5f)
+                p3xDim(0.5f)
                 p3xOpened = true
                 p3xGesture = false
             }
@@ -406,7 +417,7 @@ class PlaylistQueueSheet(
                     vt?.addMovement(ev)
                     val dy = ev.rawY - downY
                     if (!drag && dy > slop) drag = true
-                    if (drag) p3xDragBy(dy)
+                    if (drag) p3xDragBy(dy * 2.2f)
                 }
 
                 android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
@@ -416,7 +427,7 @@ class PlaylistQueueSheet(
                     val vy = vt?.yVelocity ?: 0f
                     vt?.recycle()
                     vt = null
-                    if (drag) p3xRelease(vy, canceled, 0.25f)
+                    if (drag) p3xRelease(vy * 2.2f, canceled, 0.25f)
                     else if (!canceled) p3xRelease(2000f, false) // a tap closes it too
                     drag = false
                 }
@@ -430,7 +441,7 @@ class PlaylistQueueSheet(
         val view = findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
         // queue sheet is always AMOLED black, like the player
         view!!.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.BLACK)
-        window?.navigationBarColor = android.graphics.Color.BLACK
+        if (!p3xWarm) window?.navigationBarColor = android.graphics.Color.BLACK
         view.post {
             BottomSheetBehavior.from(view).apply {
                 skipCollapsed = true

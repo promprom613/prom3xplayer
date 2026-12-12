@@ -1990,6 +1990,7 @@ class FullBottomSheet
 
     private var p3xExpanded = false
     private val p3xWarmRunnable = Runnable { p3xWarmNow() }
+    private val p3xDropRunnable = Runnable { if (!p3xExpanded) p3xDropWarm() }
 
     private fun p3xMakeQueueSheet(): PlaylistQueueSheet =
         PlaylistQueueSheet(wrappedContext ?: context, activity).also { q ->
@@ -2025,7 +2026,8 @@ class FullBottomSheet
         if (p3xExpanded == e) return
         p3xExpanded = e
         removeCallbacks(p3xWarmRunnable)
-        if (e) postDelayed(p3xWarmRunnable, 100L) else p3xDropWarm()
+        removeCallbacks(p3xDropRunnable)
+        if (e) postDelayed(p3xWarmRunnable, 100L) else postDelayed(p3xDropRunnable, 1500L)
     }
 
     fun p3xLyricsOpen(): Boolean = bottomSheetLyricButton.isChecked
