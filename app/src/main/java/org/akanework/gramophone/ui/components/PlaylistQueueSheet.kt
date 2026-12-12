@@ -263,12 +263,28 @@ class PlaylistQueueSheet(
                     p3xPrerender = false
                     v.alpha = 1f
                     v.translationY = context.resources.displayMetrics.heightPixels.toFloat()
+                    // asleep: an invisible view is never drawn, so the equalizer bars, the
+                    // mirrored background and the accent fades cost nothing while it waits
+                    v.visibility = View.INVISIBLE
                 }
             }, 450L)
         }
     }
 
     private var p3xPrerender = false
+    private var p3xDirty = false
+
+    private fun p3xAsleep() = p3xWarm && !p3xOpened && !p3xGesture
+
+    /** Player events that arrived while the warm sheet slept are applied right before it shows. */
+    private fun p3xFlush() {
+        p3xDirty = false
+        if (mqState == null || mqState?.isDetached() == true) return
+        val i = instance?.currentMediaItemIndex
+        playlistAdapter.currentMediaItemIndex = i?.let { mqState!!.playlist.first.indexOf(i) }
+        playlistAdapter.currentIsPlaying = instance?.isPlaying ?: false
+        mqState!!.updateTimer()
+    }
 
     /** Removes a warm sheet without anything showing for a frame. */
     fun p3xSilentDismiss() {
@@ -285,6 +301,8 @@ class PlaylistQueueSheet(
         p3xGesture = true
         p3xPrerender = false
         p3xSheet?.alpha = 1f
+        p3xSheet?.visibility = View.VISIBLE
+        if (p3xDirty) p3xFlush()
         if (p3xWarm) return
         window?.setWindowAnimations(0)
         p3xSheet?.translationY = context.resources.displayMetrics.heightPixels.toFloat()
@@ -369,6 +387,7 @@ class PlaylistQueueSheet(
                     dismiss()
                 } else {
                     p3xApply(hidden, hidden) // stays warm, hidden, for the next swipe
+                    p3xSheet?.visibility = View.INVISIBLE
                 }
             }
         })
@@ -551,6 +570,10 @@ class PlaylistQueueSheet(
         mediaItem: MediaItem?,
         reason: @Player.MediaItemTransitionReason Int
     ) {
+        if (p3xAsleep()) {
+            p3xDirty = true
+            return
+        }
         if (mqState == null || mqState?.isDetached() == true) return
         val i = instance?.currentMediaItemIndex
         playlistAdapter.currentMediaItemIndex = i?.let { mqState!!.playlist.first.indexOf(i) }
@@ -561,11 +584,19 @@ class PlaylistQueueSheet(
         newPosition: Player.PositionInfo,
         reason: @Player.DiscontinuityReason Int
     ) {
+        if (p3xAsleep()) {
+            p3xDirty = true
+            return
+        }
         if (mqState == null || mqState?.isDetached() == true) return
         mqState!!.updateTimer()
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
+        if (p3xAsleep()) {
+            p3xDirty = true
+            return
+        }
         playlistAdapter.currentIsPlaying = isPlaying
     }
 
