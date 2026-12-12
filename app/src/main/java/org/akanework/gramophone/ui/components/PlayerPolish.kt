@@ -691,7 +691,10 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         return true
     }
 
-    private fun startUp() {
+    private var upStartRaw = 0f
+
+    private fun startUp(rawY: Float) {
+        upStartRaw = rawY
         val q = sheet.p3xNewQueueSheet()
         if (q == null) {
             isTracking = false
@@ -746,7 +749,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
                 val dx = ev.x - startX
                 val dy = ev.y - startY
                 if (upActive) {
-                    upSheet?.p3xDragTo(ev.rawY)
+                    upSheet?.p3xDragUp(upStartRaw - ev.rawY)
                     return true
                 }
                 // a finger that first went down is closing the player: never a queue pull
@@ -758,13 +761,13 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
                         dragging = true
                         sheet.parent?.requestDisallowInterceptTouchEvent(true)
                     } else if (upZone && dy < -3f * density && -dy > abs(dx) && !committing && !grabbed) {
-                        startUp()
+                        startUp(ev.rawY)
                     } else if (abs(dy) > slop) {
                         isTracking = false
                     }
                 }
                 if (upActive) {
-                    upSheet?.p3xDragTo(ev.rawY)
+                    upSheet?.p3xDragUp(upStartRaw - ev.rawY)
                     return true
                 }
                 if (dragging) applyDrag(dragBase + dx)
@@ -777,7 +780,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
                     velocity?.addMovement(ev)
                     velocity?.computeCurrentVelocity(1000)
                     val vy = velocity?.yVelocity ?: 0f
-                    if (!canceled) upSheet?.p3xDragTo(ev.rawY)
+                    if (!canceled) upSheet?.p3xDragUp(upStartRaw - ev.rawY)
                     upSheet?.p3xRelease(vy, canceled)
                     upActive = false
                     upSheet = null

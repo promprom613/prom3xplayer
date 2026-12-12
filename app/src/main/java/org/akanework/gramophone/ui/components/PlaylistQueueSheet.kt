@@ -96,6 +96,7 @@ class PlaylistQueueSheet(
         setContentView(R.layout.playlist_bottom_sheet)
         behavior.skipCollapsed = true // a short drag snaps back instead of stopping midway
         behavior.isHideable = true
+        behavior.isDraggable = false // the sheet is dragged by p3x code (faster, finger scaled)
         behavior.state = BottomSheetBehavior.STATE_EXPANDED
         if (mqEnabled) {
             behavior.maxWidth = 900.dpToPx(context)
@@ -334,8 +335,8 @@ class PlaylistQueueSheet(
         p3xHidden = hidden
         val from = v.translationY
         val open = when {
-            vyPxPerS < -900f -> true
-            vyPxPerS > 900f -> false
+            vyPxPerS < -600f -> true
+            vyPxPerS > 600f -> false
             else -> from < hidden * openBelow
         }
         val to = if (open) 0f else hidden
@@ -343,7 +344,7 @@ class PlaylistQueueSheet(
         val dist = kotlin.math.abs(to - from)
         val a = android.animation.ValueAnimator.ofFloat(from, to)
         a.duration = org.akanework.gramophone.logic.P3xAnim.exact(
-            (180f + 220f * (dist / hidden)).toLong()
+            (140f + 170f * (dist / hidden)).toLong()
         )
         a.interpolator = android.view.animation.DecelerateInterpolator(1.8f)
         a.addUpdateListener { p3xApply(it.animatedValue as Float, hidden) }
@@ -389,7 +390,94 @@ class PlaylistQueueSheet(
                 p3xGesture = false
             }
         }
+        if (p3xHideTouch(ev)) return true
         return super.dispatchTouchEvent(ev)
+    }
+
+    // ---- hide drag over the header and over the list while it is scrolled to the top
+    private var hDown = false
+    private var hDrag = false
+    private var hZone = 0 // 1 header, 2 list
+    private var hY0 = 0f
+    private var hX0 = 0f
+    private var hBase = 0f
+    private var hVt: android.view.VelocityTracker? = null
+
+    private fun p3xHideTouch(ev: android.view.MotionEvent): Boolean {
+        if (!p3xOpened || p3xGesture && p3xSettle != null) return false
+        when (ev.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                hDown = true
+                hDrag = false
+                hY0 = ev.rawY
+                hX0 = ev.rawX
+                val loc = IntArray(2)
+                queueHead.getLocationOnScreen(loc)
+                val headBottom = loc[1] + queueHead.height
+                recyclerView.getLocationOnScreen(loc)
+                hZone = when {
+                    ev.rawY <= headBottom -> 1
+                    ev.rawY >= loc[1] && ev.rawY <= loc[1] + recyclerView.height -> 2
+                    else -> 0
+                }
+                hVt?.recycle()
+                hVt = android.view.VelocityTracker.obtain().also { it.addMovement(ev) }
+            }
+
+            android.view.MotionEvent.ACTION_MOVE -> {
+                if (!hDown) return false
+                hVt?.addMovement(ev)
+                if (!hDrag) {
+                    val dy = ev.rawY - hY0
+                    val dx = ev.rawX - hX0
+                    val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop * 0.5f
+                    if (hZone != 0 && dy > slop && dy > kotlin.math.abs(dx) &&
+                        (hZone == 1 || !recyclerView.canScrollVertically(-1))
+                    ) {
+                        hDrag = true
+                        hBase = ev.rawY
+                        p3xSettle?.cancel()
+                        p3xSettle = null
+                        // children get a cancel so the list / buttons stop reacting
+                        val c = android.view.MotionEvent.obtain(ev)
+                        c.action = android.view.MotionEvent.ACTION_CANCEL
+                        super.dispatchTouchEvent(c)
+                        c.recycle()
+                    }
+                }
+                if (hDrag) {
+                    p3xDragBy((ev.rawY - hBase) * P3X_HIDE_GAIN)
+                    return true
+                }
+            }
+
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                val was = hDrag
+                hDown = false
+                hDrag = false
+                if (was) {
+                    hVt?.addMovement(ev)
+                    hVt?.computeCurrentVelocity(1000)
+                    val vy = (hVt?.yVelocity ?: 0f) * P3X_HIDE_GAIN
+                    hVt?.recycle()
+                    hVt = null
+                    p3xRelease(vy, ev.actionMasked == android.view.MotionEvent.ACTION_CANCEL, 0.4f)
+                    return true
+                }
+                hVt?.recycle()
+                hVt = null
+            }
+        }
+        return false
+    }
+
+    /** Swipe-up open: the sheet rises faster than the finger. */
+    fun p3xDragUp(travel: Float) {
+        val v = p3xSheet ?: return
+        if (v.height <= 0) return
+        val hidden = p3xHiddenPx()
+        p3xHidden = hidden
+        p3xApply((hidden - travel * P3X_OPEN_GAIN).coerceIn(0f, hidden), hidden)
     }
 
     private fun p3xSetupRing() {
@@ -417,7 +505,7 @@ class PlaylistQueueSheet(
                     vt?.addMovement(ev)
                     val dy = ev.rawY - downY
                     if (!drag && dy > slop) drag = true
-                    if (drag) p3xDragBy(dy * 2.2f)
+                    if (drag) p3xDragBy(dy * P3X_HIDE_GAIN)
                 }
 
                 android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
@@ -427,7 +515,7 @@ class PlaylistQueueSheet(
                     val vy = vt?.yVelocity ?: 0f
                     vt?.recycle()
                     vt = null
-                    if (drag) p3xRelease(vy * 2.2f, canceled, 0.25f)
+                    if (drag) p3xRelease(vy * P3X_HIDE_GAIN, canceled, 0.4f)
                     else if (!canceled) p3xRelease(2000f, false) // a tap closes it too
                     drag = false
                 }
@@ -665,3 +753,6 @@ class PlaylistQueueSheet(
         }
     }
 }
+
+private const val P3X_HIDE_GAIN = 2.5f
+private const val P3X_OPEN_GAIN = 1.8f
