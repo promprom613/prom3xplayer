@@ -62,7 +62,7 @@ import org.akanework.gramophone.ui.fragments.compose.rememberMqState
 //  queue menu flickers when queue sheet isnt full height
 class PlaylistQueueSheet(
     context: Context, private val activity: MainActivity
-) : BottomSheetDialog(context), Player.Listener {
+) : P3xOverlay(context, activity), Player.Listener {
     private val instance: MediaBrowser?
         get() = activity.getPlayer()
     val playlistAdapter: PlaylistCardAdapter
@@ -94,13 +94,6 @@ class PlaylistQueueSheet(
         mqEnabled = Flags.MQ_PREVIEW && prefs.getBooleanStrict("mq_preview", false)
 
         setContentView(R.layout.playlist_bottom_sheet)
-        behavior.skipCollapsed = true // a short drag snaps back instead of stopping midway
-        behavior.isHideable = true
-        behavior.isDraggable = false // the sheet is dragged by p3x code (faster, finger scaled)
-        behavior.state = BottomSheetBehavior.STATE_EXPANDED
-        if (mqEnabled) {
-            behavior.maxWidth = 900.dpToPx(context)
-        }
 
         recyclerView = findViewById<MyRecyclerView>(R.id.recyclerview)!!
 
@@ -151,16 +144,13 @@ class PlaylistQueueSheet(
         durationView.isCountDown = true
 
         queueHead = findViewById(R.id.queue_head)!!
-        p3xSheet = findViewById(com.google.android.material.R.id.design_bottom_sheet)
-        p3xScrim = findViewById<View>(com.google.android.material.R.id.touch_outside)?.also {
-            it.setBackgroundColor(android.graphics.Color.BLACK)
-            it.alpha = 0f
-        }
+        p3xSheet = sheetView
+        p3xScrim = scrimView
         window?.setWindowAnimations(0)
         window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         p3xSetupRing()
         queueHead.apply {
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
             setContent {
                 val coroutineScope = rememberCoroutineScope()
 
@@ -302,6 +292,7 @@ class PlaylistQueueSheet(
         p3xPrerender = false
         p3xSheet?.alpha = 1f
         p3xSheet?.visibility = View.VISIBLE
+        p3xLayer(true)
         if (p3xDirty) p3xFlush()
         if (p3xWarm) return
         window?.setWindowAnimations(0)
@@ -380,12 +371,15 @@ class PlaylistQueueSheet(
                     p3xApply(0f, hidden)
                     p3xDim(0.5f)
                     p3xOpened = true
-                    window?.navigationBarColor = android.graphics.Color.BLACK
+                    p3xLayer(false)
+                    setBackEnabled(true)
                     // from now on it is a normal, touchable, focusable queue sheet
                     window?.clearFlags(notTouch)
                 } else if (p3xOpened || !p3xWarm) {
+                    p3xLayer(false)
                     dismiss()
                 } else {
+                    p3xLayer(false)
                     p3xApply(hidden, hidden) // stays warm, hidden, for the next swipe
                     p3xSheet?.visibility = View.INVISIBLE
                 }
@@ -397,6 +391,7 @@ class PlaylistQueueSheet(
 
     /** A finger on the opening queue catches it where it is instead of fighting the glide. */
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        if (p3xAsleep()) return false
         if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
             val a = p3xSettle
             val v = p3xSheet
@@ -410,7 +405,7 @@ class PlaylistQueueSheet(
             }
         }
         if (p3xHideTouch(ev)) return true
-        return super.dispatchTouchEvent(ev)
+        return super.dispatchTouchEvent(ev) || p3xOpened
     }
 
     // ---- hide drag over the header and over the list while it is scrolled to the top
@@ -454,6 +449,7 @@ class PlaylistQueueSheet(
                         (hZone == 1 || !recyclerView.canScrollVertically(-1))
                     ) {
                         hDrag = true
+                        p3xLayer(true)
                         hBase = ev.rawY
                         p3xSettle?.cancel()
                         p3xSettle = null
@@ -523,7 +519,10 @@ class PlaylistQueueSheet(
                 android.view.MotionEvent.ACTION_MOVE -> {
                     vt?.addMovement(ev)
                     val dy = ev.rawY - downY
-                    if (!drag && dy > slop) drag = true
+                    if (!drag && dy > slop) {
+                        drag = true
+                        p3xLayer(true)
+                    }
                     if (drag) p3xDragBy(dy * P3X_HIDE_GAIN)
                 }
 
@@ -545,17 +544,24 @@ class PlaylistQueueSheet(
 
     override fun show() {
         super.show()
-        val view = findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-        // queue sheet is always AMOLED black, like the player
-        view!!.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.BLACK)
-        if (!p3xWarm) window?.navigationBarColor = android.graphics.Color.BLACK
-        view.post {
-            BottomSheetBehavior.from(view).apply {
-                skipCollapsed = true
-                state = BottomSheetBehavior.STATE_EXPANDED
-            }
-        }
+        val view = sheetView!!
+        // queue sheet is always AMOLED black, like the player; it eats touches so nothing
+        // falls through to the scrim
+        view.setBackgroundColor(android.graphics.Color.BLACK)
+        view.isClickable = true
         p3xApplyBackground()
+    }
+
+    override fun onScrimTap() {
+        if (p3xOpened) p3xRelease(2000f, false)
+    }
+
+    override fun onBackRequested() {
+        if (p3xOpened) p3xRelease(2000f, false)
+    }
+
+    private fun p3xLayer(on: Boolean) {
+        p3xSheet?.setLayerType(if (on) View.LAYER_TYPE_HARDWARE else View.LAYER_TYPE_NONE, null)
     }
 
     /** The list uses the same blurred background as the player; the top bar stays black. */

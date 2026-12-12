@@ -16,9 +16,26 @@ class P3xMixDrawable(val from: Drawable?, val to: Drawable) : Drawable() {
     override fun getIntrinsicWidth() = to.intrinsicWidth
     override fun getIntrinsicHeight() = to.intrinsicHeight
 
+    private val bmpPaint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+
     override fun draw(canvas: Canvas) {
         val b = bounds
         if (b.isEmpty) return
+        // cheap path (two plain bitmaps): no offscreen full-screen layer, just alpha on the paint
+        val tb = (to as? android.graphics.drawable.BitmapDrawable)?.bitmap
+        val fb = (from as? android.graphics.drawable.BitmapDrawable)?.bitmap
+        if (tb != null && (from == null || fb != null)) {
+            if (fb != null) {
+                bmpPaint.alpha = 255
+                canvas.drawBitmap(fb, null, b, bmpPaint)
+            }
+            val a2 = (mix.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
+            if (a2 > 0) {
+                bmpPaint.alpha = a2
+                canvas.drawBitmap(tb, null, b, bmpPaint)
+            }
+            return
+        }
         from?.let {
             it.setBounds(b)
             it.draw(canvas)
