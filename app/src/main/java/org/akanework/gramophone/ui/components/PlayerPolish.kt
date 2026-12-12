@@ -749,13 +749,15 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
                     upSheet?.p3xDragTo(ev.rawY)
                     return true
                 }
+                // a finger that first went down is closing the player: never a queue pull
+                if (dy > 2f * density) upZone = false
                 if (!dragging) {
                     if (abs(dx) > slop && abs(dx) > abs(dy) * 1.2f) {
                         refreshGhosts()
                         setLayers(true)
                         dragging = true
                         sheet.parent?.requestDisallowInterceptTouchEvent(true)
-                    } else if (upZone && dy < -slop * 0.6f && -dy > abs(dx) && !committing && !grabbed) {
+                    } else if (upZone && dy < -3f * density && -dy > abs(dx) && !committing && !grabbed) {
                         startUp()
                     } else if (abs(dy) > slop) {
                         isTracking = false

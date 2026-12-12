@@ -117,7 +117,7 @@ class PlaylistQueueSheet(
             findViewById<View>(R.id.queue_ring)?.let { ring ->
                 val lp = ring.layoutParams as? android.view.ViewGroup.MarginLayoutParams
                 if (lp != null) {
-                    val m = (context.resources.displayMetrics.heightPixels * 0.27f).toInt()
+                    val m = (context.resources.displayMetrics.heightPixels * 0.24f).toInt()
                     if (lp.bottomMargin != m) {
                         lp.bottomMargin = m
                         ring.layoutParams = lp
@@ -247,11 +247,37 @@ class PlaylistQueueSheet(
         p3xSheet?.translationY = context.resources.displayMetrics.heightPixels.toFloat()
         p3xWarm = true
         show()
+        // paint the whole sheet once (2% alpha, offscreen later) so the first swipe has no
+        // first-draw cost; then it waits hidden
+        p3xPrerender = true
+        p3xSheet?.let { v ->
+            v.alpha = 0.02f
+            v.translationY = 0f
+            v.postDelayed({
+                if (p3xPrerender) {
+                    p3xPrerender = false
+                    v.alpha = 1f
+                    v.translationY = context.resources.displayMetrics.heightPixels.toFloat()
+                }
+            }, 450L)
+        }
+    }
+
+    private var p3xPrerender = false
+
+    /** Removes a warm sheet without anything showing for a frame. */
+    fun p3xSilentDismiss() {
+        p3xPrerender = false
+        p3xSheet?.visibility = View.INVISIBLE
+        window?.setDimAmount(0f)
+        dismiss()
     }
 
     /** Starts a finger-driven open. Cold (not warmed) sheets open hidden below the screen. */
     fun p3xBeginDrag() {
         p3xGesture = true
+        p3xPrerender = false
+        p3xSheet?.alpha = 1f
         if (p3xWarm) return
         window?.setWindowAnimations(0)
         window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
@@ -390,7 +416,7 @@ class PlaylistQueueSheet(
                     val vy = vt?.yVelocity ?: 0f
                     vt?.recycle()
                     vt = null
-                    if (drag) p3xRelease(vy, canceled, 0.75f)
+                    if (drag) p3xRelease(vy, canceled, 0.25f)
                     else if (!canceled) p3xRelease(2000f, false) // a tap closes it too
                     drag = false
                 }

@@ -1998,7 +1998,7 @@ class FullBottomSheet
                 if (pqs === q) pqs = null
                 if (p3xExpanded) {
                     removeCallbacks(p3xWarmRunnable)
-                    postDelayed(p3xWarmRunnable, 600L)
+                    postDelayed(p3xWarmRunnable, 400L)
                 }
             }
         }
@@ -2009,7 +2009,7 @@ class FullBottomSheet
         pqs = null
         q.setOnDismissListener(null)
         try {
-            q.dismiss()
+            q.p3xSilentDismiss()
         } catch (_: Throwable) {
         }
     }
@@ -2025,7 +2025,7 @@ class FullBottomSheet
         if (p3xExpanded == e) return
         p3xExpanded = e
         removeCallbacks(p3xWarmRunnable)
-        if (e) postDelayed(p3xWarmRunnable, 120L) else p3xDropWarm()
+        if (e) postDelayed(p3xWarmRunnable, 100L) else p3xDropWarm()
     }
 
     fun p3xLyricsOpen(): Boolean = bottomSheetLyricButton.isChecked

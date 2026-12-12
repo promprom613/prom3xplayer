@@ -182,13 +182,12 @@
             android:layout_width="0dp"
             android:layout_height="44dp"
             android:layout_marginHorizontal="28dp"
-            android:layout_marginTop="-14dp"
             android:layout_marginBottom="62dp"
+            android:translationY="-30dp"
             app:layout_constraintBottom_toTopOf="@id/textLayout"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_constraintVertical_bias="0">
+            app:layout_constraintTop_toTopOf="parent">
 
             <TextView
                 android:id="@+id/p3x_lyric_line"

@@ -155,6 +155,104 @@ object P3xWaveform {
             var inDone = false
             var outDone = false
             var isFloat = false
+            val cd: MediaCodec = codec
+            // fast path: decode only a ~240 ms window at the middle of each of the 160 buckets
+            // (seek + short decode) instead of the whole song; falls back to the full decode
+            fun sparse(): Boolean {
+                val sinfo = MediaCodec.BufferInfo()
+                val windowUs = 240_000L
+                val preUs = 50_000L
+                val t1 = SystemClock.uptimeMillis()
+                for (bk in 0 until BUCKETS) {
+                    if (ticket != live || SystemClock.uptimeMillis() - t1 > 20_000L) return false
+                    val target = ((bk * 2L + 1L) * durUs) / (BUCKETS * 2L) - windowUs / 2L
+                    ex.seekTo(target.coerceAtLeast(0L), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+                    cd.flush()
+                    var sDone = false
+                    var guard = 0
+                    while (guard++ < 300) {
+                        var fed = 0
+                        while (!sDone && fed < 4) {
+                            val i = cd.dequeueInputBuffer(0L)
+                            if (i < 0) break
+                            val st = ex.sampleTime
+                            val buf = cd.getInputBuffer(i)
+                            val n = if (st < 0L || st > target + windowUs || buf == null) -1
+                            else ex.readSampleData(buf, 0)
+                            if (n < 0) {
+                                cd.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                                sDone = true
+                            } else {
+                                cd.queueInputBuffer(i, 0, n, st, 0)
+                                ex.advance()
+                            }
+                            fed++
+                        }
+                        val o = cd.dequeueOutputBuffer(sinfo, 3000L)
+                        if (o >= 0) {
+                            val pts = sinfo.presentationTimeUs
+                            if (sinfo.size > 0 && pts >= target + preUs) {
+                                val ob = cd.getOutputBuffer(o)
+                                if (ob != null) {
+                                    ob.position(sinfo.offset)
+                                    ob.limit(sinfo.offset + sinfo.size)
+                                    ob.order(ByteOrder.nativeOrder())
+                                    val b = ((pts * BUCKETS) / durUs).toInt().coerceIn(0, BUCKETS - 1)
+                                    var s = 0f
+                                    var c = 0
+                                    if (isFloat) {
+                                        val fb = ob.asFloatBuffer()
+                                        var k = 0
+                                        while (k < fb.limit()) {
+                                            val v = fb.get(k)
+                                            s += v * v
+                                            c++
+                                            k += 4
+                                        }
+                                    } else {
+                                        val sb = ob.asShortBuffer()
+                                        var k = 0
+                                        while (k < sb.limit()) {
+                                            val v = sb.get(k).toInt() / 32768f
+                                            s += v * v
+                                            c++
+                                            k += 4
+                                        }
+                                    }
+                                    sumSq[b] += s
+                                    cnt[b] += c
+                                }
+                            }
+                            cd.releaseOutputBuffer(o, false)
+                            if (sinfo.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0 ||
+                                pts >= target + windowUs
+                            ) break
+                        } else if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                            val of = cd.outputFormat
+                            isFloat = Build.VERSION.SDK_INT >= 24 &&
+                                of.containsKey(MediaFormat.KEY_PCM_ENCODING) &&
+                                of.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
+                        }
+                    }
+                }
+                var have = 0
+                for (c in cnt) if (c > 0) have++
+                return have >= BUCKETS * 7 / 10
+            }
+
+            val sparseOk = try {
+                sparse()
+            } catch (_: Throwable) {
+                false
+            }
+            if (!sparseOk) {
+                java.util.Arrays.fill(sumSq, 0f)
+                java.util.Arrays.fill(cnt, 0)
+                try {
+                    ex.seekTo(0L, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+                    cd.flush()
+                } catch (_: Throwable) {
+                }
             while (!outDone) {
                 if (ticket != live || SystemClock.uptimeMillis() - t0 > ABORT_MS) return null
                 var fed = 0
@@ -215,6 +313,7 @@ object P3xWaveform {
                         of.containsKey(MediaFormat.KEY_PCM_ENCODING) &&
                         of.getInteger(MediaFormat.KEY_PCM_ENCODING) == AudioFormat.ENCODING_PCM_FLOAT
                 }
+            }
             }
             // loudness (RMS) per bucket: peaks of a loud master are all ~1.0 and look flat
             val peaks = FloatArray(BUCKETS) { if (cnt[it] > 0) sqrt(sumSq[it] / cnt[it]) else 0f }
