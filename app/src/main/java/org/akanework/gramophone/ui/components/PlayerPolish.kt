@@ -496,6 +496,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         val m = P3xMixDrawable(from, d)
         v.bg.setImageDrawable(m)
         P3xSync.bgKey = key
+        org.akanework.gramophone.logic.P3xPerf.mark("bg_fade_start")
         val a = ValueAnimator.ofFloat(0f, 1f)
         a.duration = P3xAnim.exact(600L)
         a.interpolator = android.view.animation.AccelerateDecelerateInterpolator()
@@ -510,6 +511,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
                 if (canceled) return
                 v.bg.setImageDrawable(d)
                 if (bgAnim === animation) bgAnim = null
+                org.akanework.gramophone.logic.P3xPerf.mark("bg_fade_end")
                 P3xBgBus.kick()
             }
         })
@@ -588,6 +590,8 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
             }
             synced != null && synced.text.isNotEmpty() -> {
                 lyricState = 2
+                lyricHandler.removeCallbacks(wordTick)
+                lyricHandler.postDelayed(wordTick, 200L)
                 updateLyricLine()
             }
             else -> {
@@ -611,6 +615,78 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         v.gNext.artist.setTextColor(color)
     }
 
+    // ---- word by word: sung words turn bold + accent (real word times when the lyrics have
+    // them, otherwise the line time is spread over the words by their length)
+    private class W(val s: Int, val e: Int, val begin: Long)
+
+    private var wordRanges: List<W> = emptyList()
+    private var wordApplied = 0
+    private var lineReadyAt = 0L
+    private val wordTick = object : Runnable {
+        override fun run() {
+            tickWords()
+            lyricHandler.postDelayed(this, 60L)
+        }
+    }
+
+    private fun buildWords(line: SemanticLyrics.LyricLine, shown: String): List<W> {
+        val out = ArrayList<W>()
+        val lead = line.text.length - line.text.trimStart().length
+        val ws = line.words
+        if (!ws.isNullOrEmpty()) {
+            for (x in ws) {
+                val s = (x.charRange.first - lead).coerceIn(0, shown.length)
+                val e = (x.charRange.last + 1 - lead).coerceIn(s, shown.length)
+                if (e > s) out += W(s, e, x.begin.toLong())
+            }
+            if (out.isNotEmpty()) return out
+        }
+        val start = line.start.toLong()
+        var end = line.end.toLong()
+        if (end <= start + 300L) end = start + 3000L
+        val total = shown.count { !it.isWhitespace() }.coerceAtLeast(1)
+        var i = 0
+        var acc = 0
+        while (i < shown.length) {
+            while (i < shown.length && shown[i].isWhitespace()) i++
+            val s = i
+            while (i < shown.length && !shown[i].isWhitespace()) i++
+            if (i > s) {
+                out += W(s, i, start + (end - start) * acc / total)
+                acc += i - s
+            }
+        }
+        return out
+    }
+
+    private fun tickWords() {
+        val tv = lyricView ?: return
+        if (lyricState != 2 || wordRanges.isEmpty()) return
+        if (P3xFx.queueActive) return
+        if (android.os.SystemClock.uptimeMillis() < lineReadyAt) return
+        val pos = activity.getPlayer()?.currentPosition ?: return
+        var lit = 0
+        for (w in wordRanges) if (w.begin <= pos) lit++ else break
+        if (lit == wordApplied) return
+        val text = shownLine
+        if (tv.text?.toString() != text) return // the line is still sliding in or out
+        wordApplied = lit
+        if (lit == 0) {
+            tv.text = text
+            return
+        }
+        val sp = android.text.SpannableString(text)
+        val c = org.akanework.gramophone.logic.P3xAccent.color
+        for (k in 0 until lit) {
+            val w = wordRanges[k]
+            if (w.e > w.s && w.e <= text.length) {
+                sp.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), w.s, w.e, 0)
+                sp.setSpan(android.text.style.ForegroundColorSpan(c), w.s, w.e, 0)
+            }
+        }
+        tv.text = sp
+    }
+
     fun updateLyricLine() {
         if (lyricState != 2) return
         val syn = lyrics as? SemanticLyrics.SyncedLyrics ?: return
@@ -623,7 +699,9 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         }
         if (idx == lyricIdx) return
         lyricIdx = idx
-        showLine(if (idx < 0) "" else syn.text[idx].text.trim().ifEmpty { "\u266A" })
+        val shownText = if (idx < 0) "" else syn.text[idx].text.trim().ifEmpty { "\u266A" }
+        wordRanges = if (idx < 0) emptyList() else buildWords(syn.text[idx], shownText)
+        showLine(shownText)
     }
 
     /** New line slides up and fades in while the old one slides up and fades out. */
@@ -631,6 +709,8 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         val tv = lyricView ?: return
         if (text == shownLine) return
         shownLine = text
+        wordApplied = 0
+        lineReadyAt = android.os.SystemClock.uptimeMillis() + 320L
         org.akanework.gramophone.logic.P3xLyricBus.publish(if (lyricState == 2) text else "")
         tv.setTextColor(0xFFFFFFFF.toInt())
         val dy = 10 * density
@@ -692,6 +772,9 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
     }
 
     private var upStartRaw = 0f
+    private var lastTapT = 0L
+    private var lastTapX = 0f
+    private var lastTapY = 0f
 
     private fun startUp(rawY: Float) {
         upStartRaw = rawY
@@ -723,6 +806,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
                 isTracking = activity.getPlayer() != null && inRegion(ev.x, ev.y)
                 startX = ev.x
                 startY = ev.y
+                sheet.requestUnbufferedDispatch(ev)
                 upActive = false
                 upSheet = null
                 upZone = isTracking && inQueueZone(ev.x, ev.y)
@@ -792,6 +876,28 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
                 val was = dragging
                 val wasGrabbed = grabbed
                 val canceled = ev.actionMasked == MotionEvent.ACTION_CANCEL
+                if (!was && !wasGrabbed && !canceled && abs(ev.x - startX) < slop &&
+                    abs(ev.y - startY) < slop && ev.eventTime - ev.downTime < 260L
+                ) {
+                    val cv = views?.coverFrame
+                    if (cv != null) {
+                        val cr = Rect(0, 0, cv.width, cv.height)
+                        sheet.offsetDescendantRectToMyCoords(cv, cr)
+                        if (startX >= cr.left && startX <= cr.right && startY >= cr.top && startY <= cr.bottom) {
+                            val now = ev.eventTime
+                            if (now - lastTapT < 320L &&
+                                Math.hypot((ev.x - lastTapX).toDouble(), (ev.y - lastTapY).toDouble()) < 90 * density
+                            ) {
+                                lastTapT = 0L
+                                sheet.p3xDoubleTapLike()
+                            } else {
+                                lastTapT = now
+                                lastTapX = ev.x
+                                lastTapY = ev.y
+                            }
+                        }
+                    }
+                }
                 if (was) {
                     velocity?.addMovement(ev)
                     velocity?.computeCurrentVelocity(1000)

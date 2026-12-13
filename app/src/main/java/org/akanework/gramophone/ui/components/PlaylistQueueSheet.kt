@@ -30,6 +30,7 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
+import org.akanework.gramophone.logic.P3xFx
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
@@ -241,7 +242,9 @@ class PlaylistQueueSheet(
         }
         p3xSheet?.translationY = context.resources.displayMetrics.heightPixels.toFloat()
         p3xWarm = true
+        val tw = android.os.SystemClock.uptimeMillis()
         show()
+        org.akanework.gramophone.logic.P3xPerf.mark("queue_warm_ready", "${android.os.SystemClock.uptimeMillis() - tw} ms")
         // paint the whole sheet once (2% alpha, offscreen later) so the first swipe has no
         // first-draw cost; then it waits hidden
         p3xPrerender = true
@@ -268,6 +271,7 @@ class PlaylistQueueSheet(
 
     /** Player events that arrived while the warm sheet slept are applied right before it shows. */
     private fun p3xFlush() {
+        org.akanework.gramophone.logic.P3xPerf.mark("queue_flush")
         p3xDirty = false
         if (mqState == null || mqState?.isDetached() == true) return
         val i = instance?.currentMediaItemIndex
@@ -289,6 +293,10 @@ class PlaylistQueueSheet(
     /** Starts a finger-driven open. Cold (not warmed) sheets open hidden below the screen. */
     fun p3xBeginDrag() {
         p3xGesture = true
+        org.akanework.gramophone.logic.P3xPerf.mark("queue_begin", if (p3xWarm) "warm" else "COLD")
+        org.akanework.gramophone.logic.P3xPerf.phase("queue_gesture")
+        P3xFx.queueActive = true
+        P3xFx.queueDragging = true
         p3xPrerender = false
         p3xSheet?.alpha = 1f
         p3xSheet?.visibility = View.VISIBLE
@@ -367,10 +375,13 @@ class PlaylistQueueSheet(
                 if (p3xSettle === animation) p3xSettle = null
                 if (canceledAnim) return
                 p3xGesture = false
+                P3xFx.queueDragging = false
                 if (open) {
                     p3xApply(0f, hidden)
                     p3xDim(0.5f)
                     p3xOpened = true
+                    org.akanework.gramophone.logic.P3xPerf.mark("queue_opened")
+                    org.akanework.gramophone.logic.P3xPerf.phase("queue_open")
                     p3xLayer(false)
                     setBackEnabled(true)
                     // from now on it is a normal, touchable, focusable queue sheet
@@ -380,6 +391,7 @@ class PlaylistQueueSheet(
                     dismiss()
                 } else {
                     p3xLayer(false)
+                    P3xFx.queueActive = false
                     p3xApply(hidden, hidden) // stays warm, hidden, for the next swipe
                     p3xSheet?.visibility = View.INVISIBLE
                 }
@@ -449,6 +461,7 @@ class PlaylistQueueSheet(
                         (hZone == 1 || !recyclerView.canScrollVertically(-1))
                     ) {
                         hDrag = true
+                        P3xFx.queueDragging = true
                         p3xLayer(true)
                         hBase = ev.rawY
                         p3xSettle?.cancel()
@@ -495,6 +508,13 @@ class PlaylistQueueSheet(
         p3xApply((hidden - travel * P3X_OPEN_GAIN).coerceIn(0f, hidden), hidden)
     }
 
+    private fun addRaw(vt: android.view.VelocityTracker, ev: android.view.MotionEvent) {
+        val c = android.view.MotionEvent.obtain(ev)
+        c.setLocation(ev.rawX, ev.rawY)
+        vt.addMovement(c)
+        c.recycle()
+    }
+
     private fun p3xSetupRing() {
         val ring = findViewById<android.widget.ImageView>(R.id.queue_ring) ?: return
         ring.setImageDrawable(
@@ -512,15 +532,16 @@ class PlaylistQueueSheet(
                     downY = ev.rawY
                     drag = false
                     vt?.recycle()
-                    vt = android.view.VelocityTracker.obtain().also { it.addMovement(ev) }
+                    vt = android.view.VelocityTracker.obtain().also { addRaw(it, ev) }
                     v.parent?.requestDisallowInterceptTouchEvent(true)
                 }
 
                 android.view.MotionEvent.ACTION_MOVE -> {
-                    vt?.addMovement(ev)
+                    vt?.let { addRaw(it, ev) }
                     val dy = ev.rawY - downY
                     if (!drag && dy > slop) {
                         drag = true
+                        P3xFx.queueDragging = true
                         p3xLayer(true)
                     }
                     if (drag) p3xDragBy(dy * P3X_HIDE_GAIN)
@@ -528,12 +549,12 @@ class PlaylistQueueSheet(
 
                 android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
                     val canceled = ev.actionMasked == android.view.MotionEvent.ACTION_CANCEL
-                    vt?.addMovement(ev)
+                    vt?.let { addRaw(it, ev) }
                     vt?.computeCurrentVelocity(1000)
                     val vy = vt?.yVelocity ?: 0f
                     vt?.recycle()
                     vt = null
-                    if (drag) p3xRelease(vy * P3X_HIDE_GAIN, canceled, 0.4f)
+                    if (drag) p3xRelease(vy * P3X_HIDE_GAIN, canceled, 0.3f)
                     else if (!canceled) p3xRelease(2000f, false) // a tap closes it too
                     drag = false
                 }
@@ -550,6 +571,14 @@ class PlaylistQueueSheet(
         view.setBackgroundColor(android.graphics.Color.BLACK)
         view.isClickable = true
         p3xApplyBackground()
+    }
+
+    override fun dismiss() {
+        org.akanework.gramophone.logic.P3xPerf.mark("queue_dismiss")
+        org.akanework.gramophone.logic.P3xPerf.phase("player_open")
+        P3xFx.queueActive = false
+        P3xFx.queueDragging = false
+        super.dismiss()
     }
 
     override fun onScrimTap() {

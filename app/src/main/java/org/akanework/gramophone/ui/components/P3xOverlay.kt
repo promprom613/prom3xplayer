@@ -99,7 +99,7 @@ open class P3xOverlay(val context: Context, private val host: ComponentActivity)
         host.onBackPressedDispatcher.addCallback(this, backCb)
     }
 
-    fun dismiss() {
+    open fun dismiss() {
         if (!isShowing) return
         isShowing = false
         backCb.isEnabled = false
@@ -111,7 +111,10 @@ open class P3xOverlay(val context: Context, private val host: ComponentActivity)
         dismissListener?.invoke()
     }
 
-    open fun dispatchTouchEvent(ev: MotionEvent): Boolean = root.superDispatch(ev)
+    open fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) root.requestUnbufferedDispatch(ev)
+        return root.superDispatch(ev)
+    }
 
     open fun onScrimTap() {}
 

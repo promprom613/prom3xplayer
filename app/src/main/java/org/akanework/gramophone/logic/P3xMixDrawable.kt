@@ -117,3 +117,12 @@ class P3xRingDrawable(private val density: Float) : Drawable() {
     @Suppress("OVERRIDE_DEPRECATION")
     override fun getOpacity() = PixelFormat.TRANSLUCENT
 }
+
+/** Heavy continuous animations pause while the queue overlay is moving or open on top of them. */
+object P3xFx {
+    @Volatile
+    var queueActive = false // queue gesture running or queue open: the player underneath sleeps
+
+    @Volatile
+    var queueDragging = false // the queue is moving right now: its own animations sleep too
+}

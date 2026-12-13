@@ -64,9 +64,15 @@ object P3xWaveform {
                     android.os.Process.setThreadPriority(5)
                 } catch (_: Throwable) {
                 }
-                val w = readCache(app, key) ?: decode(app, uri, ticket)?.also {
+                val tw = android.os.SystemClock.uptimeMillis()
+                val cached = readCache(app, key)
+                val w = cached ?: decode(app, uri, ticket)?.also {
                     if (ticket == live) writeCache(app, key, it)
                 }
+                P3xPerf.mark(
+                    if (cached != null) "wave_cache" else "wave_decoded",
+                    "${android.os.SystemClock.uptimeMillis() - tw} ms ok=${w != null}"
+                )
                 if (w != null && ticket == live) {
                     main.post { if (ticket == live) cb(w) }
                 }

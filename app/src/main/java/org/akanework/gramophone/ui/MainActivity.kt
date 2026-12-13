@@ -175,6 +175,7 @@ class MainActivity : BaseActivity() {
         installSplashScreen().setKeepOnScreenCondition { !ready }
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(controllerViewModel)
+        org.akanework.gramophone.logic.P3xPerf.attach(this)
         enableEdgeToEdgeProperly()
         if (savedInstanceState?.containsKey("AddToPlaylistPendingRequest") == true) {
             pendingPlaylistRequest = savedInstanceState.getBundle("AddToPlaylistPendingRequest")

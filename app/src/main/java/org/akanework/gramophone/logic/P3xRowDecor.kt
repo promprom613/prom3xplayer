@@ -72,6 +72,10 @@ class P3xRowDecor(private val density: Float) : Drawable(), Animatable {
     private val frameCb = object : android.view.Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
             if (!running) return
+            if (P3xFx.queueDragging) {
+                android.view.Choreographer.getInstance().postFrameCallbackDelayed(this, 50L)
+                return
+            }
             val t = frameTimeNanos / 1_000_000L
             val dt = if (lastT == 0L) 16L else (t - lastT).coerceIn(4L, 100L)
             lastT = t
@@ -83,8 +87,7 @@ class P3xRowDecor(private val density: Float) : Drawable(), Animatable {
 
     private fun postFrame() {
         val c = android.view.Choreographer.getInstance()
-        if (P3xOpt.on("opt_lite_ticks")) c.postFrameCallbackDelayed(frameCb, 20L)
-        else c.postFrameCallback(frameCb)
+        c.postFrameCallbackDelayed(frameCb, if (P3xOpt.on("opt_lite_ticks")) 50L else 28L)
     }
 
     init {

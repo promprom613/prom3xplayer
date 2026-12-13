@@ -94,7 +94,7 @@ internal object P3xTourSteps {
             keys = listOf("main_bg_pick", "main_bg_clear"), pickBg = true),
         f("f_look_rest", 7, R.string.p3x_tour_f_look_rest_t, R.string.p3x_tour_f_look_rest_b, icon = R.drawable.ic_info,
             open = AppearanceSettingsActivity::class.java,
-            keys = listOf("pureDark", "tabs", "show_file_names", "album_round_corner", "bold_title", "centered_title",
+            keys = listOf("pureDark", "tabs", "show_file_names", "album_round_corner",
                 "content_based_color", "haptic_tick", "audio_quality_info", "cookie_cover")),
         // Lyrics
         f("f_lyric_settings", 8, R.string.p3x_tour_f_lyric_settings_t, R.string.p3x_tour_f_lyric_settings_b, icon = R.drawable.ic_article,
@@ -113,7 +113,7 @@ internal object P3xTourSteps {
             keys = listOf("optimization", "opt_master", "opt_blur_light", "opt_blur_off", "opt_no_palette", "opt_snap_colors",
                 "opt_fast_anim", "opt_no_bars", "opt_no_crossfade", "opt_wallpaper_light", "opt_preload", "opt_slow_progress",
                 "opt_no_live_bg", "opt_still_seek", "opt_no_wave", "opt_no_lyric_popup",
-                "p3x_hi_refresh", "opt_lite_ticks", "opt_no_shadow", "opt_no_item_anim"))
+                "p3x_hi_refresh", "opt_lite_ticks", "opt_no_shadow", "opt_no_item_anim", "p3x_perf_log"))
     )
     // STEPS-END
 }

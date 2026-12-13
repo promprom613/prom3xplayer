@@ -33,24 +33,6 @@
 
         <SwitchPreferenceCompat
             android:defaultValue="true"
-            android:icon="@drawable/ic_text_fields"
-            android:key="bold_title"
-            android:layout="@layout/preference_switch"
-            android:summary="@string/settings_title_bold_summary"
-            android:title="@string/settings_title_bold"
-            android:widgetLayout="@layout/preference_switch_widget" />
-
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:icon="@drawable/ic_format_align_center"
-            android:key="centered_title"
-            android:layout="@layout/preference_switch"
-            android:summary="@string/settings_title_center_summary"
-            android:title="@string/settings_title_center"
-            android:widgetLayout="@layout/preference_switch_widget" />
-
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
             android:icon="@drawable/ic_colors"
             android:key="content_based_color"
             android:layout="@layout/preference_switch"

@@ -158,5 +158,13 @@
             android:title="@string/opt_no_item_anim_t"
             app:iconSpaceReserved="false" />
 
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="p3x_perf_log"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/p3x_perf_log_s"
+            android:title="@string/p3x_perf_log_t"
+            app:iconSpaceReserved="false" />
+
     </PreferenceCategory>
 </PreferenceScreen>

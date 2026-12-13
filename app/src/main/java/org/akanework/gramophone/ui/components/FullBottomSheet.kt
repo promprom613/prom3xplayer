@@ -833,21 +833,15 @@ class FullBottomSheet
             enableQualityInfo = prefs.getBooleanStrict("audio_quality_info", true)
             updateQualityIndicators(p3xFormatInfo())
         }
-        if (key == null || key == "centered_title") {
-            if (prefs.getBooleanStrict("centered_title", false)) {
-                bottomSheetFullTitle.gravity = Gravity.CENTER
-                bottomSheetFullSubtitle.gravity = Gravity.CENTER
-            } else {
-                bottomSheetFullTitle.gravity = Gravity.CENTER_HORIZONTAL or Gravity.START
-                bottomSheetFullSubtitle.gravity = Gravity.CENTER_HORIZONTAL or Gravity.START
-            }
+        if (key == null) {
+            // the title is always centered and never bold
+            bottomSheetFullTitle.gravity = Gravity.CENTER
+            bottomSheetFullSubtitle.gravity = Gravity.CENTER
+            bottomSheetFullTitle.typeface = TypefaceCompat.create(context, null, 400, false)
         }
-        if (key == null || key == "bold_title") {
-            if (prefs.getBooleanStrict("bold_title", true)) {
-                bottomSheetFullTitle.typeface = TypefaceCompat.create(context, null, 600, false)
-            } else {
-                bottomSheetFullTitle.typeface = TypefaceCompat.create(context, null, 400, false)
-            }
+        if (!prefs.getBoolean("p3x_corner0", false)) {
+            // one time: the album corner default is 0 now
+            prefs.edit().remove("album_round_corner").putBoolean("p3x_corner0", true).apply()
         }
         if (key == null || key == "album_round_corner") {
             bottomSheetFullCoverFrame.radius = prefs.getIntStrict(
@@ -1211,6 +1205,7 @@ class FullBottomSheet
         }
         // announce: colors for this cover are ready; then start together with the background fade
         P3xSync.colKey = key
+        org.akanework.gramophone.logic.P3xPerf.mark("colors_ready", "animate=$animate")
         if (animate && !P3xOpt.on("opt_snap_colors") && P3xAnim.animatorsOn() &&
             P3xSync.bgKey != key
         ) {
@@ -1643,6 +1638,8 @@ class FullBottomSheet
         reason: Int
     ) {
         p3xPendingUntil = 0L
+        org.akanework.gramophone.logic.P3xPerf.mark("song_change", mediaItem?.mediaMetadata?.title?.toString() ?: "")
+        org.akanework.gramophone.logic.P3xPerf.timedPhase("song_change", 1800L)
         p3xSetLiked((mediaItem?.mediaMetadata?.userRating as? HeartRating)?.isHeart == true)
         p3xUpdatePlaylistLabel(mediaItem)
         // liking rewrites the item (same song, playlist changed): do not redo cover, colors and
@@ -2025,12 +2022,20 @@ class FullBottomSheet
     fun p3xSetExpanded(e: Boolean) {
         if (p3xExpanded == e) return
         p3xExpanded = e
+        org.akanework.gramophone.logic.P3xPerf.phase(if (e) "player_open" else "idle")
         removeCallbacks(p3xWarmRunnable)
         removeCallbacks(p3xDropRunnable)
         if (e) postDelayed(p3xWarmRunnable, 100L) else postDelayed(p3xDropRunnable, 1500L)
     }
 
     fun p3xLyricsOpen(): Boolean = bottomSheetLyricButton.isChecked
+
+    /** Double tap on the cover: like (never un-like by accident). */
+    fun p3xDoubleTapLike() {
+        if (instance?.currentMediaItem == null) return
+        ViewCompat.performHapticFeedback(this, HapticFeedbackConstantsCompat.CONTEXT_CLICK)
+        if (!p3xLiked) p3xToggleLike()
+    }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         if (polish?.handleTouch(ev) == true) return true

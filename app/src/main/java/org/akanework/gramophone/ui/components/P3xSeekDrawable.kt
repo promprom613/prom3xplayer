@@ -1,5 +1,7 @@
 package org.akanework.gramophone.ui.components
 
+import org.akanework.gramophone.logic.P3xFx
+
 import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.ColorFilter
@@ -118,6 +120,12 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
 
     private val tick = Runnable {
         running = false
+        if (P3xFx.queueActive) {
+            // covered by the queue: no redraws at all, just check again in a moment
+            running = true
+            android.view.Choreographer.getInstance().postFrameCallbackDelayed(frameCb, 120L)
+            return@Runnable
+        }
         val v = callback as? View
         if (v != null && v.isShown) {
             val t = SystemClock.uptimeMillis()
@@ -142,7 +150,7 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
     private fun schedule() {
         val c = android.view.Choreographer.getInstance()
         if (P3xOpt.on("opt_lite_ticks")) c.postFrameCallbackDelayed(frameCb, 20L)
-        else c.postFrameCallback(frameCb)
+        else c.postFrameCallbackDelayed(frameCb, 11L)
     }
 
     private fun kick() {
