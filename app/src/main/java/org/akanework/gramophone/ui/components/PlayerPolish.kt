@@ -2,6 +2,7 @@ package org.akanework.gramophone.ui.components
 
 import org.akanework.gramophone.logic.P3xAnim
 import org.akanework.gramophone.logic.P3xBgBus
+import org.akanework.gramophone.logic.P3xFx
 import org.akanework.gramophone.logic.P3xMixDrawable
 import org.akanework.gramophone.logic.P3xSync
 import org.akanework.gramophone.logic.P3xOpt
@@ -668,7 +669,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         var lit = 0
         for (w in wordRanges) if (w.begin <= pos) lit++ else break
         if (lit == wordApplied) return
-        val text = shownLine
+        val text = shownLine ?: return
         if (tv.text?.toString() != text) return // the line is still sliding in or out
         wordApplied = lit
         if (lit == 0) {

@@ -118,7 +118,7 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
     private fun rate(f: Float, k: Float): Float =
         1f - Math.pow((1f - f).toDouble(), k.toDouble()).toFloat()
 
-    private val tick = Runnable {
+    private val tick: Runnable = Runnable {
         running = false
         if (P3xFx.queueActive) {
             // covered by the queue: no redraws at all, just check again in a moment
@@ -144,7 +144,8 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
         }
     }
 
-    private val frameCb = android.view.Choreographer.FrameCallback { tick.run() }
+    private val frameCb: android.view.Choreographer.FrameCallback =
+        android.view.Choreographer.FrameCallback { tick.run() }
 
     /** every screen frame (90 Hz stays 90 Hz); the lite option halves it */
     private fun schedule() {
