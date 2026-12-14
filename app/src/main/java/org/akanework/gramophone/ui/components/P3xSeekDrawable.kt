@@ -151,7 +151,7 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
     private fun schedule() {
         val c = android.view.Choreographer.getInstance()
         if (P3xOpt.on("opt_lite_ticks")) c.postFrameCallbackDelayed(frameCb, 20L)
-        else c.postFrameCallbackDelayed(frameCb, 11L)
+        else c.postFrameCallbackDelayed(frameCb, 28L)
     }
 
     private fun kick() {

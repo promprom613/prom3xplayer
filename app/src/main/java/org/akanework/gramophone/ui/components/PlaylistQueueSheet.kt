@@ -278,6 +278,14 @@ class PlaylistQueueSheet(
         playlistAdapter.currentMediaItemIndex = i?.let { mqState!!.playlist.first.indexOf(i) }
         playlistAdapter.currentIsPlaying = instance?.isPlaying ?: false
         mqState!!.updateTimer()
+        if (p3xScrollToPlaying) {
+            p3xScrollToPlaying = false
+            val pos = i?.let { mqState!!.playlist.first.indexOf(it) }
+            if (pos != null && pos >= 0) {
+                (recyclerView.layoutManager as? LinearLayoutManager)
+                    ?.scrollToPositionWithOffset(pos, recyclerView.height / 4)
+            }
+        }
     }
 
     /** Removes a warm sheet without anything showing for a frame. */
@@ -386,19 +394,33 @@ class PlaylistQueueSheet(
                     setBackEnabled(true)
                     // from now on it is a normal, touchable, focusable queue sheet
                     window?.clearFlags(notTouch)
-                } else if (p3xOpened || !p3xWarm) {
+                } else if (!p3xWarm) {
                     p3xLayer(false)
                     dismiss()
                 } else {
-                    p3xLayer(false)
-                    P3xFx.queueActive = false
-                    p3xApply(hidden, hidden) // stays warm, hidden, for the next swipe
-                    p3xSheet?.visibility = View.INVISIBLE
+                    p3xSleepAgain(hidden) // stays prepared, hidden, for the next swipe
                 }
             }
         })
         p3xSettle = a
         a.start()
+    }
+
+    private var p3xScrollToPlaying = false
+
+    private fun p3xSleepAgain(hidden: Float) {
+        p3xLayer(false)
+        P3xFx.queueActive = false
+        P3xFx.queueDragging = false
+        p3xApply(hidden, hidden)
+        p3xSheet?.visibility = View.INVISIBLE
+        p3xOpened = false
+        p3xGesture = false
+        setBackEnabled(false)
+        p3xScrollToPlaying = true
+        p3xDirty = true
+        org.akanework.gramophone.logic.P3xPerf.mark("queue_closed")
+        org.akanework.gramophone.logic.P3xPerf.phase("player_open")
     }
 
     /** A finger on the opening queue catches it where it is instead of fighting the glide. */

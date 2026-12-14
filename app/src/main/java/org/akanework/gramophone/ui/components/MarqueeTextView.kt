@@ -124,7 +124,9 @@ constructor(
         canvas.drawText(t, left - off, base, syncPaint)
         canvas.drawText(t, left - off + cycle, base, syncPaint)
         canvas.restore()
-        postInvalidateOnAnimation()
+        // a scrolling title redraws the whole window each time: ~50 fps is plenty, and nothing
+        // moves while the queue covers the player
+        postInvalidateDelayed(if (org.akanework.gramophone.logic.P3xFx.queueActive) 120L else 18L)
     }
 
     override fun onDraw(canvas: android.graphics.Canvas) {

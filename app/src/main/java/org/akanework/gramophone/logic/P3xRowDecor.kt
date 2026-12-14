@@ -282,9 +282,7 @@ class P3xLiveBackground(private val source: () -> Drawable?) : Drawable() {
                 d.draw(canvas)
                 canvas.restore()
             }
-            // same dim as the player's bg_dim (#A6000000)
-            paint.color = 0xA6000000.toInt()
-            canvas.drawRect(b, paint)
+            // (the dim is already inside the mirrored picture)
         }
         // keep following the player's fade frame by frame while it runs
         if ((source() as? P3xMixDrawable)?.let { it.mix < 1f } == true) invalidateSelf()

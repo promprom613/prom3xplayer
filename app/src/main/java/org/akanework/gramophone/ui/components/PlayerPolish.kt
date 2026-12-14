@@ -452,8 +452,18 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
 
     private var bgWait: Runnable? = null
 
-    private fun show(d: Drawable?, key: String) {
+    /** blurred cover with the player's 65% black dim already painted in */
+    private fun dimmed(d: Drawable?): Drawable? {
+        val b = (d as? BitmapDrawable)?.bitmap ?: return d
+        val out = b.copy(Bitmap.Config.ARGB_8888, true) ?: return d
+        android.graphics.Canvas(out).drawColor(0xA6000000.toInt())
+        return BitmapDrawable(sheet.context.resources, out).also { it.setFilterBitmap(true) }
+    }
+
+    private fun show(d0: Drawable?, key: String) {
         val v = views ?: return
+        val d = dimmed(d0)
+        v.dim.visibility = View.GONE
         bgWait?.let { v.bg.removeCallbacks(it) }
         bgWait = null
         val cur = v.bg.drawable

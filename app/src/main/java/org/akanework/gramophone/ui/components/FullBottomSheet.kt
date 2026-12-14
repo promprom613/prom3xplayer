@@ -376,6 +376,13 @@ class FullBottomSheet
 
     private fun p3xSeekStyle() = prefs.getString("p3x_seek_style", "0")?.toIntOrNull() ?: 0
     private var pqs: PlaylistQueueSheet? = null
+    private var p3xNoCoverUntil = 0L
+    private val p3xCoverAction = Runnable {
+        if (android.os.SystemClock.uptimeMillis() < p3xNoCoverUntil) return@Runnable
+        activity.startFragment(DetailDialogFragment()) {
+            putString("Id", instance?.currentMediaItem?.mediaId)
+        }
+    }
 
     init {
         inflate(context, R.layout.full_player, this)
@@ -495,9 +502,9 @@ class FullBottomSheet
         bottomSheetFullSeekBar.splitTrack = false
 
         bottomSheetFullCover.setOnClickListener {
-            activity.startFragment(DetailDialogFragment()) {
-                putString("Id", instance?.currentMediaItem?.mediaId)
-            }
+            // wait a moment: a second tap means "like", not "open details"
+            removeCallbacks(p3xCoverAction)
+            postDelayed(p3xCoverAction, 330L)
         }
 
         bottomSheetFullTitle.setOnClickListener {
@@ -747,6 +754,8 @@ class FullBottomSheet
     }
 
     override fun onAttachedToWindow() {
+        removeCallbacks(p3xWarmRunnable)
+        postDelayed(p3xWarmRunnable, 4000L)
         super.onAttachedToWindow()
         val colorPrimary =
             MaterialColors.getColor(
@@ -1544,6 +1553,7 @@ class FullBottomSheet
 
         currentJob = null
         postOnAnimation {
+            org.akanework.gramophone.logic.P3xPerf.mark("colors_final_block")
             setBackgroundColor(backgroundProcessedColor)
             
             p3xTitleBase = colorPrimary
@@ -1994,10 +2004,8 @@ class FullBottomSheet
             pqs = q
             q.setOnDismissListener {
                 if (pqs === q) pqs = null
-                if (p3xExpanded) {
-                    removeCallbacks(p3xWarmRunnable)
-                    postDelayed(p3xWarmRunnable, 400L)
-                }
+                removeCallbacks(p3xWarmRunnable)
+                postDelayed(p3xWarmRunnable, 400L)
             }
         }
 
@@ -2012,9 +2020,16 @@ class FullBottomSheet
         }
     }
 
+    private var p3xWarmTries = 0
+
     private fun p3xWarmNow() {
-        if (!p3xExpanded || instance == null || pqs != null) return
-        if (instance?.mediaItemCount == 0) return
+        if (pqs != null) return
+        if (instance == null || instance?.mediaItemCount == 0) {
+            // not ready yet (app just started): look again in a moment, a few times
+            if (p3xWarmTries++ < 8) postDelayed(p3xWarmRunnable, 2500L)
+            return
+        }
+        p3xWarmTries = 0
         p3xMakeQueueSheet().p3xWarmUp()
     }
 
@@ -2025,13 +2040,23 @@ class FullBottomSheet
         org.akanework.gramophone.logic.P3xPerf.phase(if (e) "player_open" else "idle")
         removeCallbacks(p3xWarmRunnable)
         removeCallbacks(p3xDropRunnable)
-        if (e) postDelayed(p3xWarmRunnable, 100L) else postDelayed(p3xDropRunnable, 1500L)
+        if (e) {
+            // the queue sheet now stays prepared (invisible) for the whole session; it is only
+            // rebuilt when the queue changed behind its back
+            val q = pqs
+            if (q != null && q.isShowing && q.p3xWarm && !q.p3xOpened &&
+                q.p3xSignature != q.p3xComputeSignature()
+            ) p3xDropWarm()
+            if (pqs == null) postDelayed(p3xWarmRunnable, 100L)
+        }
     }
 
     fun p3xLyricsOpen(): Boolean = bottomSheetLyricButton.isChecked
 
     /** Double tap on the cover: like (never un-like by accident). */
     fun p3xDoubleTapLike() {
+        removeCallbacks(p3xCoverAction)
+        p3xNoCoverUntil = android.os.SystemClock.uptimeMillis() + 700L
         if (instance?.currentMediaItem == null) return
         ViewCompat.performHapticFeedback(this, HapticFeedbackConstantsCompat.CONTEXT_CLICK)
         if (!p3xLiked) p3xToggleLike()

@@ -89,7 +89,7 @@ object P3xPerf {
     private var msgWhat = ""
 
     // ---- memory / thermal samples
-    private class Sample(val t: Long, val javaMb: Long, val nativeMb: Long, val thermal: Int)
+    private class Sample(val t: Long, val javaMb: Long, val nativeMb: Long, val thermal: Int, val hz: Float)
 
     private val samples = ArrayList<Sample>()
     private val sampler = object : Runnable {
@@ -224,7 +224,12 @@ object P3xPerf {
         if (Build.VERSION.SDK_INT >= 29 && a != null) {
             th = (a.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.currentThermalStatus ?: -1
         }
-        synchronized(samples) { samples += Sample(SystemClock.uptimeMillis() - t0, java, nat, th) }
+        var hz = 0f
+        try {
+            hz = if (Build.VERSION.SDK_INT >= 30) a?.display?.refreshRate ?: 0f else 0f
+        } catch (_: Throwable) {
+        }
+        synchronized(samples) { samples += Sample(SystemClock.uptimeMillis() - t0, java, nat, th, hz) }
     }
 
     private fun grow() {
@@ -259,7 +264,9 @@ object P3xPerf {
         fFirst[i] = fm.getMetric(FrameMetrics.FIRST_DRAW_FRAME) == 1L
         if (Build.VERSION.SDK_INT >= 31) {
             fGpu[i] = t10(fm.getMetric(FrameMetrics.GPU_DURATION))
-            fDeadline[i] = t10(fm.getMetric(FrameMetrics.DEADLINE))
+            // DEADLINE is a timestamp: the real budget of this frame is deadline - intended vsync
+            val dl = fm.getMetric(FrameMetrics.DEADLINE) - fm.getMetric(FrameMetrics.INTENDED_VSYNC_TIMESTAMP)
+            fDeadline[i] = if (dl in 3_000_000L..40_000_000L) t10(dl) else 167
         } else {
             fGpu[i] = 0
             fDeadline[i] = 166
@@ -343,6 +350,12 @@ object P3xPerf {
         return s / 10.0 / len
     }
 
+    /** a frame is dropped when it took longer than its own deadline */
+    private fun jank(i: Int, budget: Double): Boolean {
+        val dl = if (fDeadline[i] in 30..400) fDeadline[i] / 10.0 else budget
+        return fTotal[i] / 10.0 > dl
+    }
+
     private fun f1(d: Double) = String.format(Locale.US, "%.1f", d)
 
     private fun buildReport(a: Activity): String {
@@ -359,10 +372,8 @@ object P3xPerf {
         var janky = 0
         var severe = 0
         for (i in 0 until len) {
-            val ms = fTotal[i] / 10.0
-            val dl = if (fDeadline[i] > 0) fDeadline[i] / 10.0 else budget
-            if (ms > dl.coerceAtLeast(budget * 0.95)) janky++
-            if (ms > 50.0) severe++
+            if (jank(i, budget)) janky++
+            if (fTotal[i] / 10.0 > 50.0) severe++
         }
         sb.append("P3X PERFORMANCE REPORT\n")
         sb.append("======================\n")
@@ -384,6 +395,7 @@ object P3xPerf {
         } else {
             val p50 = pct(fTotal, len, 0.5); val p95 = pct(fTotal, len, 0.95); val p99 = pct(fTotal, len, 0.99)
             sb.append("frames over budget: $janky of $len (${f1(100.0 * janky / len)} %), over 50 ms: $severe\n")
+            sb.append("average frames per second while drawing: ${f1(len * 1000.0 / dur)}\n")
             sb.append("frame time p50 ${f1(p50)} ms, p95 ${f1(p95)} ms, p99 ${f1(p99)} ms\n")
             val gpu95 = pct(fGpu, len, 0.95)
             val swap95 = pct(fSwap, len, 0.95)
@@ -436,7 +448,7 @@ object P3xPerf {
             val tot = IntArray(len); val gp = IntArray(len); val sw = IntArray(len); val dr = IntArray(len)
             for (i in 0 until len) if (fPhase[i] == pi) {
                 tot[c] = fTotal[i]; gp[c] = fGpu[i]; sw[c] = fSwap[i]; dr[c] = fDraw[i]
-                if (fTotal[i] / 10.0 > budget * 0.95) jk++
+                if (jank(i, budget)) jk++
                 c++
             }
             if (c == 0) continue
@@ -453,7 +465,7 @@ object P3xPerf {
         for (i in 0 until len) {
             val s = (fT[i] / 1000).coerceIn(0, secs - 1)
             sc[s]++
-            if (fTotal[i] / 10.0 > budget * 0.95) sj[s]++
+            if (jank(i, budget)) sj[s]++
             if (fTotal[i] > sm[s]) sm[s] = fTotal[i]
             sp[s] = fPhase[i]
         }
@@ -483,7 +495,7 @@ object P3xPerf {
         // ---- memory
         sb.append("MEMORY / THERMAL (every 5 s)\n----------------------------\n")
         val sm2 = synchronized(samples) { ArrayList(samples) }
-        for (s in sm2) sb.append("t=${s.t / 1000}s java=${s.javaMb} MB native=${s.nativeMb} MB thermal=${s.thermal}\n")
+        for (s in sm2) sb.append("t=${s.t / 1000}s java=${s.javaMb} MB native=${s.nativeMb} MB thermal=${s.thermal} display=${f1(s.hz.toDouble())} Hz\n")
         sb.append("(thermal: 0 none, 1 light, 2 moderate, 3 severe, 4 critical)\n\n")
 
         // ---- events
