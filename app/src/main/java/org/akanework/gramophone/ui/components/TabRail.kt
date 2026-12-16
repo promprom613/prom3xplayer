@@ -96,7 +96,7 @@ class TabRail @JvmOverloads constructor(
             setOnClickListener { onPower?.invoke() }
         }
         val history = ImageView(context).apply {
-            setImageResource(android.R.drawable.ic_menu_recent_history)
+            setImageResource(R.drawable.p3x_history)
             setPadding(pad, pad, pad, pad)
             imageTintList = ColorStateList.valueOf(idleTint)
             contentDescription = "History"

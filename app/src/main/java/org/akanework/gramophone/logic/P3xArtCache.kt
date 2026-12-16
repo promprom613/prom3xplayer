@@ -58,6 +58,9 @@ object P3xArtCache {
     @Volatile
     private var poolFiles: List<File> = emptyList()
     @Volatile
+    private var poolDistinct: List<File> = emptyList()
+    private val memo = java.util.concurrent.ConcurrentHashMap<Long, File>()
+    @Volatile
     private var poolStamp = -1L
     @Volatile
     private var poolCheckedAt = 0L
@@ -72,6 +75,7 @@ object P3xArtCache {
                 poolStamp = stamp
                 poolFiles = dir.listFiles { f -> f.name.endsWith(".img") && f.length() > 0 }
                     ?.sortedBy { it.name } ?: emptyList()
+                poolDistinct = distinct(poolFiles)
             }
         }
         return poolFiles
@@ -95,17 +99,22 @@ object P3xArtCache {
             val ctx = context.applicationContext
             if (!androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx)
                     .getBoolean("p3x_random_cover", true)) return null
+            memo[id]?.let { return it }
             val dir = File(ctx.cacheDir, DIR)
             val map = ctx.getSharedPreferences("p3x_random_cover_map", 0)
             val saved = map.getString("d$id", null)?.let { File(dir, it) }
-            if (saved != null && saved.length() > 0) return saved
+            if (saved != null && saved.length() > 0) return saved.also { memo[id] = it }
             val prefix = id.toString() + "_"
-            val all = distinct(pool(dir).filter { !it.name.startsWith(prefix) })
+            pool(dir)
+            val all = poolDistinct.filter { !it.name.startsWith(prefix) }
             if (all.isEmpty()) return null
             var h = id * -7046029254386353131L
             h = h xor (h ushr 32)
             val pick = all[Math.floorMod(h, all.size.toLong()).toInt()]
-            if (all.size >= 8) map.edit().putString("d$id", pick.name).apply()
+            if (all.size >= 8) {
+                map.edit().putString("d$id", pick.name).apply()
+                memo[id] = pick
+            }
             return pick
         } catch (e: Exception) {
             return null

@@ -85,7 +85,7 @@ object P3xProbe {
             var lastCpu = Process.getElapsedCpuTime()
             var lastGc = gc()
             while (running) {
-                SystemClock.sleep(12)
+                SystemClock.sleep(if (busySince == 0L) 24L else 12L)
                 val now = SystemClock.uptimeMillis()
                 val since = busySince
                 if (since != 0L && now - since >= 32) add(stuck, main.stackTrace, now - since)
