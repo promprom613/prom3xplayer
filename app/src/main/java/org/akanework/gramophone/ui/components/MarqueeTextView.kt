@@ -126,7 +126,18 @@ constructor(
         canvas.restore()
         // a scrolling title redraws the whole window each time: ~50 fps is plenty, and nothing
         // moves while the queue covers the player
-        postInvalidateDelayed(if (org.akanework.gramophone.logic.P3xFx.queueActive) 120L else 18L)
+        postInvalidateDelayed(
+            if (org.akanework.gramophone.logic.P3xFx.queueActive || !reallyVisible()) 250L else 18L
+        )
+    }
+
+    /** false when this view or any parent is hidden or fully transparent */
+    private fun reallyVisible(): Boolean {
+        var v: android.view.View = this
+        while (true) {
+            if (v.visibility != android.view.View.VISIBLE || v.alpha < 0.02f) return false
+            v = v.parent as? android.view.View ?: return true
+        }
     }
 
     override fun onDraw(canvas: android.graphics.Canvas) {

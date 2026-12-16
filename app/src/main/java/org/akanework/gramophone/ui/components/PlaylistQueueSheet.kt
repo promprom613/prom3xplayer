@@ -270,6 +270,14 @@ class PlaylistQueueSheet(
     private fun p3xAsleep() = p3xWarm && !p3xOpened && !p3xGesture
 
     /** Player events that arrived while the warm sheet slept are applied right before it shows. */
+    private val p3xFlushRun = Runnable { if (p3xAsleep() && p3xDirty) p3xFlush() }
+
+    private fun p3xScheduleFlush(ms: Long) {
+        val v = sheetView ?: return
+        v.removeCallbacks(p3xFlushRun)
+        v.postDelayed(p3xFlushRun, ms)
+    }
+
     private fun p3xFlush() {
         org.akanework.gramophone.logic.P3xPerf.mark("queue_flush")
         p3xDirty = false
@@ -419,6 +427,7 @@ class PlaylistQueueSheet(
         setBackEnabled(false)
         p3xScrollToPlaying = true
         p3xDirty = true
+        p3xScheduleFlush(600L)
         org.akanework.gramophone.logic.P3xPerf.mark("queue_closed")
         org.akanework.gramophone.logic.P3xPerf.phase("player_open")
     }
@@ -629,6 +638,7 @@ class PlaylistQueueSheet(
     ) {
         if (p3xAsleep()) {
             p3xDirty = true
+            p3xScheduleFlush(1500L)
             return
         }
         if (mqState == null || mqState?.isDetached() == true) return
@@ -643,6 +653,7 @@ class PlaylistQueueSheet(
     ) {
         if (p3xAsleep()) {
             p3xDirty = true
+            p3xScheduleFlush(1500L)
             return
         }
         if (mqState == null || mqState?.isDetached() == true) return
@@ -652,6 +663,7 @@ class PlaylistQueueSheet(
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         if (p3xAsleep()) {
             p3xDirty = true
+            p3xScheduleFlush(1500L)
             return
         }
         playlistAdapter.currentIsPlaying = isPlaying

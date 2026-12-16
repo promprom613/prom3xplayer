@@ -127,14 +127,6 @@
             app:iconSpaceReserved="false" />
 
         <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="p3x_hi_refresh"
-            android:layout="@layout/preference_switch"
-            android:summary="@string/p3x_hi_refresh_s"
-            android:title="@string/p3x_hi_refresh_t"
-            app:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
             android:defaultValue="false"
             android:key="opt_lite_ticks"
             android:layout="@layout/preference_switch"

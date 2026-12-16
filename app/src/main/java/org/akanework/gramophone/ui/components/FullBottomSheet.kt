@@ -377,6 +377,12 @@ class FullBottomSheet
     private fun p3xSeekStyle() = prefs.getString("p3x_seek_style", "0")?.toIntOrNull() ?: 0
     private var pqs: PlaylistQueueSheet? = null
     private var p3xNoCoverUntil = 0L
+    private val p3xPrefetchRun = Runnable {
+        val c = instance ?: return@Runnable
+        if (!c.hasNextMediaItem()) return@Runnable
+        val u = c.getMediaItemAt(c.nextMediaItemIndex).mediaMetadata.artworkUri ?: return@Runnable
+        ArtBlur.load(context, u) { }
+    }
     private val p3xCoverAction = Runnable {
         if (android.os.SystemClock.uptimeMillis() < p3xNoCoverUntil) return@Runnable
         activity.startFragment(DetailDialogFragment()) {
@@ -1650,6 +1656,8 @@ class FullBottomSheet
         p3xPendingUntil = 0L
         org.akanework.gramophone.logic.P3xPerf.mark("song_change", mediaItem?.mediaMetadata?.title?.toString() ?: "")
         org.akanework.gramophone.logic.P3xPerf.timedPhase("song_change", 1800L)
+        removeCallbacks(p3xPrefetchRun)
+        postDelayed(p3xPrefetchRun, 2500L)
         p3xSetLiked((mediaItem?.mediaMetadata?.userRating as? HeartRating)?.isHeart == true)
         p3xUpdatePlaylistLabel(mediaItem)
         // liking rewrites the item (same song, playlist changed): do not redo cover, colors and
@@ -2053,13 +2061,17 @@ class FullBottomSheet
 
     fun p3xLyricsOpen(): Boolean = bottomSheetLyricButton.isChecked
 
-    /** Double tap on the cover: like (never un-like by accident). */
+    /** Double tap on the cover: like / unlike. */
     fun p3xDoubleTapLike() {
         removeCallbacks(p3xCoverAction)
         p3xNoCoverUntil = android.os.SystemClock.uptimeMillis() + 700L
         if (instance?.currentMediaItem == null) return
-        ViewCompat.performHapticFeedback(this, HapticFeedbackConstantsCompat.CONTEXT_CLICK)
-        if (!p3xLiked) p3xToggleLike()
+        // double tap flips it: like when not liked, unlike when liked (different haptics)
+        ViewCompat.performHapticFeedback(
+            this,
+            if (p3xLiked) HapticFeedbackConstantsCompat.LONG_PRESS else HapticFeedbackConstantsCompat.CONTEXT_CLICK
+        )
+        p3xToggleLike()
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
