@@ -66,6 +66,9 @@ object P3xAuto {
     private var lastDownAt = 0L
     private var floor = 0
     private var floorUntil = 0L
+    private var trial = -1.0
+    private var trialWindows = 0
+    private var blocked = false
 
     private val prefListener = SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
         if (key == KEY_ENABLED) {
@@ -82,7 +85,9 @@ object P3xAuto {
         p.unregisterOnSharedPreferenceChangeListener(prefListener)
         p.registerOnSharedPreferenceChangeListener(prefListener)
         // start one step more optimistic than where the last session ended
-        level = (p.getInt(KEY_LEVEL, 0) - 1).coerceIn(0, 3)
+        level = 0
+        trial = -1.0
+        blocked = false
         t0 = SystemClock.uptimeMillis()
         detach()
         attachedTo = java.lang.ref.WeakReference(activity)
@@ -137,6 +142,16 @@ object P3xAuto {
         if (!enabled || now - t0 < 12_000L) return // app start is always heavy: ignore
         if (f < MIN_FRAMES) return // nothing is animating: no information, no change
         val ratio = o.toDouble() / f
+        if (trial >= 0) {
+            if (++trialWindows < 3) return
+            val helped = ratio <= trial * 0.75
+            trial = -1.0
+            if (!helped) {
+                blocked = true
+                setLevel(level - 1, "did not help, undone")
+                return
+            }
+        }
         when {
             ratio >= 0.35 -> {
                 badStreak++
@@ -151,12 +166,14 @@ object P3xAuto {
                 goodStreak = 0
             }
         }
-        if (badStreak >= 2 && level < 3 && now - changedAt >= 8_000L) {
+        if (badStreak >= 2 && level < 2 && !blocked && now - changedAt >= 8_000L) {
             // dropping again soon after giving effects back: keep this level for a while
             if (now - lastDownAt < 90_000L) {
                 floor = level + 1
                 floorUntil = now + 10 * 60_000L
             }
+            trial = ratio
+            trialWindows = 0
             setLevel(level + 1, "frames dropped ${(ratio * 100).toInt()}%")
         } else if (goodStreak >= 4 && level > 0 && now - changedAt >= 20_000L) {
             val minLevel = if (now < floorUntil) floor else 0

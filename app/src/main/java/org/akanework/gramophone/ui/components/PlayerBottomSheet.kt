@@ -112,6 +112,7 @@ class PlayerBottomSheet private constructor(
 
     init {
         inflate(context, R.layout.bottom_sheet, this)
+        visibility = INVISIBLE
         previewPlayer = findViewById(R.id.preview_player)!!
         fullPlayer = findViewById(R.id.full_player)!!
 
@@ -424,6 +425,7 @@ class PlayerBottomSheet private constructor(
         reason: Int,
     ) {
         val shouldBeHidden = (instance?.mediaItemCount ?: 0) <= 0 || !visible
+        visibility = if ((instance?.mediaItemCount ?: 0) > 0) VISIBLE else INVISIBLE
         if ((instance?.mediaItemCount ?: 0) > 0)
             activity.findViewById<View>(R.id.idle_play)?.visibility = GONE
         CoroutineScope(Dispatchers.Main).launch {

@@ -1093,6 +1093,8 @@ class MainActivity : BaseActivity() {
         // on screen, do not flicker between the big button and the mini player
         if (p == null) return
         if (p.mediaItemCount == 0) playerBottomSheet.hideIfEmpty()
+        playerBottomSheet.visibility =
+            if (p.mediaItemCount == 0) android.view.View.INVISIBLE else android.view.View.VISIBLE
         val idle = p.mediaItemCount == 0 && playerBottomSheet.visible
         if (idle) {
             // only show after the state has been stable for a moment
