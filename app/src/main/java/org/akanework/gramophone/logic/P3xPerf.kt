@@ -175,7 +175,9 @@ object P3xPerf {
             if (x.startsWith(">>>>>")) {
                 msgStart = SystemClock.uptimeMillis()
                 msgWhat = x
+                P3xProbe.busySince = msgStart
             } else if (x.startsWith("<<<<<")) {
+                P3xProbe.busySince = 0L
                 val d = SystemClock.uptimeMillis() - msgStart
                 if (d >= 24L) recordSlow(d, msgWhat)
             }
@@ -183,6 +185,7 @@ object P3xPerf {
         sample()
         handler?.postDelayed(sampler, 5000L)
         mark("log_start", "${Build.MODEL} sdk ${Build.VERSION.SDK_INT}")
+        P3xProbe.start(a.applicationContext)
         Toast.makeText(a, "Performance log is recording", Toast.LENGTH_SHORT).show()
     }
 
@@ -291,6 +294,7 @@ object P3xPerf {
         }
         listener = null
         Looper.getMainLooper().setMessageLogging(null)
+        P3xProbe.stop()
         handler?.removeCallbacks(sampler)
         thread?.quitSafely()
         thread = null
@@ -502,6 +506,7 @@ object P3xPerf {
         // ---- events
         sb.append("EVENTS\n------\n")
         for (e in evCopy) sb.append("t=${e.t / 1000.0}s  ${e.name}  ${e.detail}\n")
+        sb.append(P3xProbe.report())
         return sb.toString()
     }
 }
