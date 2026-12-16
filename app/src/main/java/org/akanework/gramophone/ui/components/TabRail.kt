@@ -95,6 +95,17 @@ class TabRail @JvmOverloads constructor(
             setBackgroundResource(R.drawable.bg_flat_ripple)
             setOnClickListener { onPower?.invoke() }
         }
+        val history = ImageView(context).apply {
+            setImageResource(android.R.drawable.ic_menu_recent_history)
+            setPadding(pad, pad, pad, pad)
+            imageTintList = ColorStateList.valueOf(idleTint)
+            contentDescription = "History"
+            TooltipCompat.setTooltipText(this, "History")
+            isClickable = true
+            setBackgroundResource(R.drawable.bg_flat_ripple)
+            setOnClickListener { org.akanework.gramophone.logic.P3xHistory.show(context) }
+        }
+        addView(history, LayoutParams(buttonSize, buttonSize))
         addView(power, LayoutParams(buttonSize, buttonSize))
     }
 

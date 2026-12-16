@@ -1214,6 +1214,7 @@ class FullBottomSheet
     }
 
     private suspend fun applyColorScheme(animate: Boolean = true, key: String = "") {
+        @Suppress("NAME_SHADOWING") val animate = animate && isShown
         withContext(Dispatchers.Main) {
             p3xColorAnims.forEach { P3xAnim.cancel(it) }
             p3xColorAnims.clear()
