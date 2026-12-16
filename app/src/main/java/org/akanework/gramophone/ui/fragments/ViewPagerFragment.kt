@@ -141,32 +141,7 @@ class ViewPagerFragment : BaseFragment(true) {
                 }
 
                 R.id.equalizer -> {
-                    val intent =
-                        Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
-                            // EXTRA_PACKAGE_NAME is probably not needed but might as well add for good measure
-                            putExtra(AudioEffect.EXTRA_PACKAGE_NAME, requireContext().packageName)
-                            putExtra(
-                                AudioEffect.EXTRA_AUDIO_SESSION,
-                                activity.getPlayer()?.audioSessionId
-                            )
-                            putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
-                        }
-                    try {
-                        if (Settings.System.getString(
-                                requireContext().contentResolver,
-                                "firebase.test.lab"
-                            ) != "true"
-                        ) {
-                            activity.startingActivity.launch(intent)
-                        }
-                    } catch (_: ActivityNotFoundException) {
-                        // Let's show a toast here if no system inbuilt EQ was found.
-                        P3xToast.makeText(
-                            requireContext(),
-                            R.string.equalizer_not_found,
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
+                    (requireActivity() as org.akanework.gramophone.ui.MainActivity).let { org.akanework.gramophone.logic.P3xEq.show(it) }
                 }
 
                 R.id.quick_refresh -> {

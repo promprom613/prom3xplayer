@@ -94,16 +94,16 @@ open class P3xOverlay(val context: Context, private val host: ComponentActivity)
         registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
         host.onBackPressedDispatcher.addCallback(this, backCb)
-        host.lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
-            override fun onDestroy(owner: LifecycleOwner) {
-                host.lifecycle.removeObserver(this)
-                dismiss()
-            }
-        })
+        host.lifecycle.addObserver(hostObserver)
+    }
+
+    private val hostObserver = object : androidx.lifecycle.DefaultLifecycleObserver {
+        override fun onDestroy(owner: LifecycleOwner) = dismiss()
     }
 
     open fun dismiss() {
         if (!isShowing) return
+        host.lifecycle.removeObserver(hostObserver)
         isShowing = false
         backCb.isEnabled = false
         backCb.remove()

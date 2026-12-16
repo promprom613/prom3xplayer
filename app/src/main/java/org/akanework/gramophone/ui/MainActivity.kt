@@ -1080,6 +1080,7 @@ class MainActivity : BaseActivity() {
     private val idleShow = Runnable {
         val b = findViewById<android.view.View>(R.id.idle_play) ?: return@Runnable
         val p = getPlayer()
+        playerBottomSheet.hideIfEmpty()
         if (p != null && p.mediaItemCount == 0 && playerBottomSheet.visible)
             b.visibility = android.view.View.VISIBLE
     }

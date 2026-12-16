@@ -999,6 +999,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
     }
 
     override fun onAudioSessionIdChanged(audioSessionId: Int) {
+        P3xEq.attach(applicationContext, audioSessionId)
         if (audioSessionId != lastSessionId) {
             broadcastAudioSessionClose()
             lastSessionId = audioSessionId

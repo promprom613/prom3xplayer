@@ -315,6 +315,7 @@ class PlayerBottomSheet private constructor(
              */
             activity.onBackPressedDispatcher.addCallback(activity, bottomSheetBackCallback!!)
             standardBottomSheetBehavior!!.addBottomSheetCallback(bottomSheetCallback)
+            hideIfEmpty()
             // this is required after onRestoreSavedInstanceState() in BottomSheetBehaviour
             bottomSheetCallback.onStateChanged(this, standardBottomSheetBehavior!!.state)
             lifecycleOwner.lifecycle.addObserver(this)
@@ -423,6 +424,8 @@ class PlayerBottomSheet private constructor(
         reason: Int,
     ) {
         val shouldBeHidden = (instance?.mediaItemCount ?: 0) <= 0 || !visible
+        if ((instance?.mediaItemCount ?: 0) > 0)
+            activity.findViewById<View>(R.id.idle_play)?.visibility = GONE
         CoroutineScope(Dispatchers.Main).launch {
             while (standardBottomSheetBehavior?.state == BottomSheetBehavior.STATE_SETTLING) {
                 delay(100)

@@ -68,6 +68,11 @@ fun p3xSongMenu(mainActivity: MainActivity, item: MediaItem, popupMenu: PopupMen
         popupMenu.menu.findItem(R.id.set_ringtone)?.isVisible = true
         popupMenu.menu.findItem(R.id.set_notification)?.isVisible = true
 
+        popupMenu.menu.add("Equalizer").setOnMenuItemClickListener {
+            org.akanework.gramophone.logic.P3xEq.show(mainActivity)
+            true
+        }
+
         popupMenu.setOnMenuItemClickListener { it1 ->
             when (it1.itemId) {
                 R.id.set_ringtone -> {
