@@ -19,7 +19,7 @@ object P3xOpt {
     fun on(key: String): Boolean {
         val p = prefs ?: return false
         return try {
-            p.getBoolean("opt_master", false) || p.getBoolean(key, false)
+            p.getBoolean("opt_master", false) || p.getBoolean(key, false) || P3xAuto.wants(key)
         } catch (_: Throwable) {
             false
         }

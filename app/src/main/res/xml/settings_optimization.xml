@@ -7,6 +7,14 @@
         android:title="@string/p3x_opt_cat">
 
         <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="p3x_auto_quality"
+            android:layout="@layout/preference_switch"
+            android:summary="@string/p3x_auto_quality_s"
+            android:title="@string/p3x_auto_quality_t"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
             android:defaultValue="false"
             android:key="opt_master"
             android:layout="@layout/preference_switch"

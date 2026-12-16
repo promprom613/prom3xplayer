@@ -40,9 +40,6 @@ open class P3xOverlay(val context: Context, private val host: ComponentActivity)
     var sheetView: View? = null
         private set
 
-    /** no window of its own anymore (kept so old null-safe calls compile and do nothing) */
-    val window: android.view.Window? get() = null
-
     var isShowing = false
         private set
 
@@ -97,6 +94,12 @@ open class P3xOverlay(val context: Context, private val host: ComponentActivity)
         registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
         registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
         host.onBackPressedDispatcher.addCallback(this, backCb)
+        host.lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
+            override fun onDestroy(owner: LifecycleOwner) {
+                host.lifecycle.removeObserver(this)
+                dismiss()
+            }
+        })
     }
 
     open fun dismiss() {

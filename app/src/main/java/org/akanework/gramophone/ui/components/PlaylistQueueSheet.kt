@@ -39,8 +39,6 @@ import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -147,8 +145,6 @@ class PlaylistQueueSheet(
         queueHead = findViewById(R.id.queue_head)!!
         p3xSheet = sheetView
         p3xScrim = scrimView
-        window?.setWindowAnimations(0)
-        window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         p3xSetupRing()
         queueHead.apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
@@ -214,9 +210,6 @@ class PlaylistQueueSheet(
     }
 
     // ---------------------------------------------------------------- swipe gesture driver
-    private val notTouch = android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-        android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-
     fun p3xComputeSignature(): Long {
         val c = instance ?: return -1L
         var h = c.mediaItemCount.toLong()
@@ -236,10 +229,6 @@ class PlaylistQueueSheet(
     fun p3xWarmUp() {
         if (isShowing) return
         p3xSignature = p3xComputeSignature()
-        window?.apply {
-            setWindowAnimations(0)
-            setFlags(notTouch, notTouch)
-        }
         p3xSheet?.translationY = context.resources.displayMetrics.heightPixels.toFloat()
         p3xWarm = true
         val tw = android.os.SystemClock.uptimeMillis()
@@ -301,8 +290,6 @@ class PlaylistQueueSheet(
         p3xPrerender = false
         p3xSheet?.visibility = View.INVISIBLE
         p3xScrim?.visibility = View.INVISIBLE
-        window?.setWindowAnimations(0)
-        window?.decorView?.visibility = View.INVISIBLE
         dismiss()
     }
 
@@ -319,7 +306,6 @@ class PlaylistQueueSheet(
         p3xLayer(true)
         if (p3xDirty) p3xFlush()
         if (p3xWarm) return
-        window?.setWindowAnimations(0)
         p3xSheet?.translationY = context.resources.displayMetrics.heightPixels.toFloat()
         p3xDim(0f)
         show()
@@ -400,8 +386,6 @@ class PlaylistQueueSheet(
                     org.akanework.gramophone.logic.P3xPerf.phase("queue_open")
                     p3xLayer(false)
                     setBackEnabled(true)
-                    // from now on it is a normal, touchable, focusable queue sheet
-                    window?.clearFlags(notTouch)
                 } else if (!p3xWarm) {
                     p3xLayer(false)
                     dismiss()

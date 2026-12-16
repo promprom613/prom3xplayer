@@ -383,6 +383,7 @@ object P3xPerf {
         val mi = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
         sb.append("ram: total ${mi.totalMem shr 20} MB, free ${mi.availMem shr 20} MB, low=${mi.lowMemory}, java heap limit ${am.memoryClass} MB\n")
         sb.append("recording: ${dur / 1000} s, frames ${len}${if (full) " (buffer full, later frames dropped)" else ""}\n")
+        sb.append("automatic quality: level ${P3xAuto.level} (0 full quality, 3 most reduced)\n")
         sb.append("settings: ")
         prefs?.all?.entries?.filter { it.key.startsWith("opt_") || it.key.startsWith("p3x_") }
             ?.sortedBy { it.key }?.forEach { sb.append("${it.key}=${it.value} ") }

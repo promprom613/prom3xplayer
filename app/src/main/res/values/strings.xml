@@ -1515,7 +1515,7 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="p3x_opt_no_live_bg_s">The soft background change when the song changes happens at once.</string>
     <string name="p3x_tour_ch_12">Optimization</string>
     <string name="p3x_tour_f_opt_note_t">If the app feels slow</string>
-    <string name="p3x_tour_f_opt_note_b">Settings has an Optimization screen made for old phones. Performance mode switches everything on at once, or pick single switches: lighter or no blur, no cover colors, instant color changes, faster animations and more. Nothing is lost, switch any of them off again.</string>
+    <string name="p3x_tour_f_opt_note_b">Automatic quality watches the frame rate and only lowers effects when the phone cannot keep up, then gives them back. Settings, Optimization also has Performance mode (everything at once) and single switches: lighter or no blur, no cover colors, instant color changes, faster animations and more.</string>
 
     <!-- Batch 15 -->
     <string name="p3x_seek_style_t">Seek bar style</string>
@@ -1540,6 +1540,8 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="opt_lite_ticks_s">The seek bar and the equalizer bars update about every second frame. Lighter on slow phones.</string>
     <string name="opt_no_shadow_t">No text shadows</string>
     <string name="opt_no_shadow_s">Song titles and artists are drawn without the soft shadow, which is costly to scroll. Applies to lists opened after restarting the app.</string>
+    <string name="p3x_auto_quality_t">Automatic quality</string>
+    <string name="p3x_auto_quality_s">Watches the frame rate. While everything is smooth nothing changes. If frames keep dropping it switches on the cheapest effects below step by step (first almost invisible ones), and gives them back after a long smooth stretch. Your own switches always stay on.</string>
     <string name="p3x_perf_log_t">Performance log</string>
     <string name="p3x_perf_log_s">Records every frame (all stages, GPU time), slow work, memory and player events. Use the app, then switch this off: a report is saved in Downloads. Send it to find what lags.</string>
     <string name="opt_no_item_anim_t">No list animations</string>

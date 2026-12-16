@@ -2005,7 +2005,6 @@ class FullBottomSheet
 
     private var p3xExpanded = false
     private val p3xWarmRunnable = Runnable { p3xWarmNow() }
-    private val p3xDropRunnable = Runnable { if (!p3xExpanded) p3xDropWarm() }
 
     private fun p3xMakeQueueSheet(): PlaylistQueueSheet =
         PlaylistQueueSheet(wrappedContext ?: context, activity).also { q ->
@@ -2047,7 +2046,6 @@ class FullBottomSheet
         p3xExpanded = e
         org.akanework.gramophone.logic.P3xPerf.phase(if (e) "player_open" else "idle")
         removeCallbacks(p3xWarmRunnable)
-        removeCallbacks(p3xDropRunnable)
         if (e) {
             // the queue sheet now stays prepared (invisible) for the whole session; it is only
             // rebuilt when the queue changed behind its back
