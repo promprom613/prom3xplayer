@@ -291,6 +291,8 @@ class FullBottomSheet
     private var p3xLiked = false
     private var p3xPendingUntil = 0L
     private var p3xLastTransitionId: String? = null
+    private var p3xLastChangeAt = 0L
+    private val p3xColorRun = Runnable { addColorScheme() }
     private var p3xFmtKey: String? = null
     private var p3xGoodInfo: AudioFormatInfo? = null
     private var p3xGoodKey: String? = null
@@ -1672,6 +1674,10 @@ class FullBottomSheet
             return
         }
         p3xLastTransitionId = p3xKey
+        val p3xNow = android.os.SystemClock.uptimeMillis()
+        val p3xRapid = p3xNow - p3xLastChangeAt < 700L
+        p3xLastChangeAt = p3xNow
+        removeCallbacks(p3xColorRun)
         if (instance?.mediaItemCount != 0) {
             bottomSheetFullCover.dispose()
             bottomSheetFullCover.loadNoPlaceholder(mediaItem?.mediaMetadata?.artworkUri) {
@@ -1687,7 +1693,8 @@ class FullBottomSheet
             } else if (DynamicColors.isDynamicColorAvailable() &&
                 prefs.getBooleanStrict("content_based_color", true)
             ) {
-                addColorScheme()
+                // skipping fast: only the song you stop on gets its colors analysed
+                if (p3xRapid) postDelayed(p3xColorRun, 160L) else addColorScheme()
             }
             if (P3xOpt.on("opt_no_palette") || !(DynamicColors.isDynamicColorAvailable() &&
                     prefs.getBooleanStrict("content_based_color", true))
@@ -2044,6 +2051,11 @@ class FullBottomSheet
 
     private fun p3xWarmNow() {
         if (pqs != null) return
+        if (android.os.SystemClock.uptimeMillis() - p3xLastChangeAt < 1500L) {
+            // building the queue sheet is heavy: wait until the songs stop changing
+            postDelayed(p3xWarmRunnable, 800L)
+            return
+        }
         if (instance == null || instance?.mediaItemCount == 0) {
             // not ready yet (app just started): look again in a moment, a few times
             if (p3xWarmTries++ < 8) postDelayed(p3xWarmRunnable, 2500L)

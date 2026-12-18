@@ -116,6 +116,7 @@ class GramophoneApplication : Application(), SingletonImageLoader.Factory,
         super.onCreate()
         P3xOpt.init(this)
         P3xAnim.init(this)
+        P3xArtCache.warm(this)
         BlackStatusBar.install(this)
         // disk read and write on first launch, but unavoidable as threads would race setDefaultNightMode
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
@@ -329,6 +330,9 @@ class GramophoneApplication : Application(), SingletonImageLoader.Factory,
     override fun newImageLoader(context: PlatformContext): ImageLoader {
         return ImageLoader.Builder(context)
             .diskCache(null)
+            .memoryCache {
+                coil3.memory.MemoryCache.Builder().maxSizePercent(context, 0.35).build()
+            }
             .components {
                 add(org.akanework.gramophone.logic.utils.P3xCoverInterceptor())
                 add(CoilArtPipeline.ThumbnailKeyer())

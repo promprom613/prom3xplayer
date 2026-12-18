@@ -16,7 +16,7 @@ object P3xArtCache {
 
     fun fileFor(context: Context, id: Long, songFile: File?): File? {
         if (songFile == null) return null
-        return File(File(context.cacheDir, DIR), "${id}_${songFile.lastModified()}.img")
+        return File(dirF ?: File(context.cacheDir, DIR), "${id}_${songFile.lastModified()}.img")
     }
 
     fun put(file: File, bytes: ByteArray) {
@@ -94,30 +94,71 @@ object P3xArtCache {
      * covers with a mixed hash, and is only saved once the pool is big enough, so the first few
      * cached covers do not get handed to every song for good.
      */
-    fun randomFor(context: Context, id: Long): File? {
-        try {
-            val ctx = context.applicationContext
-            if (!androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx)
-                    .getBoolean("p3x_random_cover", true)) return null
-            memo[id]?.let { return it }
-            val dir = File(ctx.cacheDir, DIR)
-            val map = ctx.getSharedPreferences("p3x_random_cover_map", 0)
-            val saved = map.getString("d$id", null)?.let { File(dir, it) }
-            if (saved != null && saved.length() > 0) return saved.also { memo[id] = it }
-            val prefix = id.toString() + "_"
-            pool(dir)
-            val all = poolDistinct.filter { !it.name.startsWith(prefix) }
-            if (all.isEmpty()) return null
-            var h = id * -7046029254386353131L
-            h = h xor (h ushr 32)
-            val pick = all[Math.floorMod(h, all.size.toLong()).toInt()]
-            if (all.size >= 8) {
-                map.edit().putString("d$id", pick.name).apply()
-                memo[id] = pick
+    @Volatile
+    private var ready = false
+    @Volatile
+    private var enabled = true
+    @Volatile
+    private var dirF: File? = null
+    @Volatile
+    private var mapPrefs: android.content.SharedPreferences? = null
+    @Volatile
+    private var poolNames: Set<String> = emptySet()
+    private var prefListener: android.content.SharedPreferences.OnSharedPreferenceChangeListener? = null
+    private val bg = java.util.concurrent.Executors.newSingleThreadExecutor()
+
+    /** Loads everything randomFor needs on a worker thread, so the UI thread never touches disk. */
+    fun warm(context: Context) {
+        val ctx = context.applicationContext
+        bg.execute {
+            try {
+                val dp = androidx.preference.PreferenceManager.getDefaultSharedPreferences(ctx)
+                enabled = dp.getBoolean("p3x_random_cover", true)
+                val l = android.content.SharedPreferences.OnSharedPreferenceChangeListener { p, k ->
+                    if (k == "p3x_random_cover") enabled = p.getBoolean(k, true)
+                }
+                prefListener = l
+                dp.registerOnSharedPreferenceChangeListener(l)
+                dirF = File(ctx.cacheDir, DIR)
+                mapPrefs = ctx.getSharedPreferences("p3x_random_cover_map", 0)
+                refresh()
+                ready = true
+            } catch (e: Exception) {
+                // best effort
             }
-            return pick
-        } catch (e: Exception) {
-            return null
         }
+    }
+
+    private fun refresh() {
+        val d = dirF ?: return
+        poolCheckedAt = 0L
+        pool(d)
+        poolNames = poolFiles.map { it.name }.toHashSet()
+    }
+
+    /** Never blocks: all disk work happens in warm() and refresh() on the worker thread. */
+    fun randomFor(context: Context, id: Long): File? {
+        if (!ready || !enabled) return null
+        memo[id]?.let { return it }
+        val dir = dirF ?: return null
+        val map = mapPrefs ?: return null
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - poolCheckedAt > 5_000L) {
+            poolCheckedAt = now
+            bg.execute { try { refresh() } catch (e: Exception) { } }
+        }
+        val saved = map.getString("d$id", null)
+        if (saved != null && saved in poolNames) return File(dir, saved).also { memo[id] = it }
+        val prefix = id.toString() + "_"
+        val all = poolDistinct.filter { !it.name.startsWith(prefix) }
+        if (all.isEmpty()) return null
+        var h = id * -7046029254386353131L
+        h = h xor (h ushr 32)
+        val pick = all[Math.floorMod(h, all.size.toLong()).toInt()]
+        if (all.size >= 8) {
+            map.edit().putString("d$id", pick.name).apply()
+            memo[id] = pick
+        }
+        return pick
     }
 }
