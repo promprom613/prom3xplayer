@@ -341,7 +341,7 @@ class ViewPagerFragment : BaseFragment(true) {
                     edit.requestFocus()
                     val imm = requireContext().getSystemService(android.view.inputmethod.InputMethodManager::class.java)
                     imm.showSoftInput(edit, 0)
-                }
+                } else closeImpl()
             }
         }
         adapter.onTabsChanged = rebuildRail

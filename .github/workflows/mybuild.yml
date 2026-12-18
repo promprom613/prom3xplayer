@@ -45,7 +45,11 @@ jobs:
         run: |
           set -o pipefail
           chmod +x gradlew
-          ./gradlew :app:assembleRelease --no-daemon --console=plain 2>&1 | tee build.log
+          for i in 1 2 3; do
+            ./gradlew :app:assembleRelease --no-daemon --console=plain 2>&1 | tee build.log && break
+            [ "$i" = 3 ] && exit 1
+            rm -rf "$ANDROID_HOME/ndk" "$ANDROID_SDK_ROOT/ndk"
+          done
       - name: Report
         if: failure()
         run: |

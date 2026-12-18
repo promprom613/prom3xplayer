@@ -4,6 +4,7 @@ import android.app.Dialog
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.ViewGroup
@@ -59,74 +60,111 @@ object P3xHistory {
         fun dp(v: Int) = (v * d).toInt()
         a.lifecycleScope.launch {
             val library = a.reader.songListFlow.first().associateBy { it.mediaId }
-            val plays = load(a).map { it.split('\t') }.filter { it.size >= 4 }
-            val dialog = Dialog(a, android.R.style.Theme_Black_NoTitleBar)
-            val root = FrameLayout(a)
-            root.setBackgroundColor(Color.BLACK)
-            // the Songs page wallpaper, or the current cover when no wallpaper is set
+            val all = load(a).map { it.split('\t') }.filter { it.size >= 4 }
+            val op = a.getSharedPreferences("p3x_history_opts", 0)
+            val dialog = Dialog(a, android.R.style.Theme_Translucent_NoTitleBar)
+            dialog.window?.setDimAmount(0.65f)
+            // rows: at, id, title, artist, count
+            var rows: List<List<String>> = emptyList()
+            fun build() {
+                rows = if (op.getBoolean("top", false))
+                    all.groupBy { it[1] }.values
+                        .map { g -> g[0].take(4) + g.size.toString() }
+                        .sortedByDescending { it[4].toInt() }
+                else all.map { it.take(4) + "1" }
+            }
+            build()
             val wall = a.findViewById<ImageView>(R.id.main_bg_image)
                 ?.takeIf { it.visibility == View.VISIBLE }?.drawable?.constantState?.newDrawable()
             val bg = ImageView(a).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
             if (wall != null) bg.setImageDrawable(wall)
             else a.getPlayer()?.currentMediaItem?.mediaMetadata?.artworkUri?.let { bg.load(it) }
-            bg.setColorFilter(Color.argb(if (wall != null) 90 else 170, 0, 0, 0))
-            root.addView(bg, FrameLayout.LayoutParams(-1, -1))
-
+            bg.setColorFilter(Color.argb(if (wall != null) 110 else 185, 0, 0, 0))
+            val panel = FrameLayout(a).apply {
+                isClickable = true
+                background = GradientDrawable().apply { setColor(Color.BLACK); cornerRadius = dp(24).toFloat() }
+                clipToOutline = true
+                addView(bg, FrameLayout.LayoutParams(-1, -1))
+            }
             fun text(size: Float, color: Int) = TextView(a).apply {
                 textSize = size; setTextColor(color)
                 maxLines = 1; ellipsize = TextUtils.TruncateAt.END
             }
             val column = LinearLayout(a).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(20), dp(40), dp(20), 0)
+                setPadding(dp(18), dp(18), dp(18), 0)
             }
-            column.addView(text(30f, Color.WHITE).apply { this.text = "History" })
-            column.addView(text(14f, if (plays.isEmpty()) Color.LTGRAY else 0xFFFF6B6B.toInt()).apply {
-                this.text = if (plays.isEmpty()) "Nothing yet. Songs show up after 30 seconds."
-                    else "${plays.size} plays  •  Clear history"
-                setPadding(0, dp(8), 0, dp(12))
-                if (plays.isNotEmpty()) setOnClickListener {
-                    prefs(a).edit().clear().apply()
-                    dialog.dismiss()
-                }
-            })
+            column.addView(text(26f, Color.WHITE).apply { this.text = "History" })
             val list = ListView(a).apply { divider = null }
-            list.adapter = object : BaseAdapter() {
-                override fun getCount() = plays.size
-                override fun getItem(i: Int) = plays[i]
+            val adapter = object : BaseAdapter() {
+                override fun getCount() = rows.size
+                override fun getItem(i: Int) = rows[i]
                 override fun getItemId(i: Int) = i.toLong()
                 override fun getView(i: Int, old: View?, parent: ViewGroup): View {
+                    val covers = op.getBoolean("covers", true)
+                    val small = op.getBoolean("compact", false)
                     val row = old as? LinearLayout ?: LinearLayout(a).apply {
                         gravity = Gravity.CENTER_VERTICAL
-                        setPadding(0, dp(8), 0, dp(8))
                         addView(ImageView(a).apply { scaleType = ImageView.ScaleType.CENTER_CROP },
                             LinearLayout.LayoutParams(dp(52), dp(52)))
                         addView(LinearLayout(a).apply {
                             orientation = LinearLayout.VERTICAL
-                            setPadding(dp(14), 0, 0, 0)
                             addView(text(16f, Color.WHITE))
                             addView(text(13f, Color.LTGRAY))
                         })
                     }
-                    val p = plays[i]
+                    val p = rows[i]
                     val cover = row.getChildAt(0) as ImageView
                     val lines = row.getChildAt(1) as LinearLayout
+                    val sz = dp(if (small) 36 else 52)
+                    row.setPadding(0, dp(if (small) 4 else 8), 0, dp(if (small) 4 else 8))
+                    cover.layoutParams = LinearLayout.LayoutParams(sz, sz)
+                    cover.visibility = if (covers) View.VISIBLE else View.GONE
+                    lines.setPadding(dp(if (covers) 14 else 0), 0, 0, 0)
                     val at = p[0].toLong()
                     val time = if (System.currentTimeMillis() - at < 60_000L) "Just now"
                         else DateUtils.getRelativeTimeSpanString(at)
                     (lines.getChildAt(0) as TextView).text = p[2]
-                    (lines.getChildAt(1) as TextView).text = "${p[3]}  •  $time"
-                    val id = p[1].filter { it.isDigit() }.toLongOrNull()
-                    cover.load(library[p[1]]?.mediaMetadata?.artworkUri) {
-                        listener(onError = { _, _ ->
-                            id?.let { P3xArtCache.randomFor(a, it) }?.let { cover.load(it) }
-                        })
+                    (lines.getChildAt(1) as TextView).text =
+                        if (op.getBoolean("top", false)) "${p[3]}  •  ${p[4]} plays" else "${p[3]}  •  $time"
+                    if (covers) {
+                        val id = p[1].filter { it.isDigit() }.toLongOrNull()
+                        cover.load(library[p[1]]?.mediaMetadata?.artworkUri) {
+                            listener(onError = { _, _ ->
+                                id?.let { P3xArtCache.randomFor(a, it) }?.let { cover.load(it) }
+                            })
+                        }
                     }
                     return row
                 }
             }
+            val opts = LinearLayout(a).apply { setPadding(0, dp(10), 0, dp(10)) }
+            fun chip(label: () -> String, flip: () -> Unit) {
+                val t = text(13f, 0xFFFF6B6B.toInt())
+                fun upd() { t.text = label() }
+                upd()
+                t.setPadding(0, 0, dp(18), 0)
+                t.setOnClickListener { flip(); upd(); build(); adapter.notifyDataSetChanged() }
+                opts.addView(t)
+            }
+            chip({ if (op.getBoolean("covers", true)) "Covers: on" else "Covers: off" },
+                { op.edit().putBoolean("covers", !op.getBoolean("covers", true)).apply() })
+            chip({ if (op.getBoolean("compact", false)) "Size: small" else "Size: normal" },
+                { op.edit().putBoolean("compact", !op.getBoolean("compact", false)).apply() })
+            chip({ if (op.getBoolean("top", false)) "Sort: most played" else "Sort: recent" },
+                { op.edit().putBoolean("top", !op.getBoolean("top", false)).apply() })
+            val clear = text(13f, 0xFFFF6B6B.toInt()).apply {
+                text = "Clear"
+                setOnClickListener { prefs(a).edit().clear().apply(); dialog.dismiss() }
+            }
+            opts.addView(clear)
+            column.addView(if (all.isEmpty()) text(14f, Color.LTGRAY).apply {
+                text = "Nothing yet. Songs show up after 30 seconds."
+                setPadding(0, dp(10), 0, dp(10))
+            } else HorizontalScrollView(a).apply { isHorizontalScrollBarEnabled = false; addView(opts) })
+            list.adapter = adapter
             list.setOnItemClickListener { _, _, i, _ ->
-                val item = library[plays[i][1]]
+                val item = library[rows[i][1]]
                 val player = a.getPlayer()
                 if (item != null && player != null) {
                     player.setMediaItem(item)
@@ -136,7 +174,11 @@ object P3xHistory {
                 }
             }
             column.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
-            root.addView(column, FrameLayout.LayoutParams(-1, -1))
+            panel.addView(column, FrameLayout.LayoutParams(-1, -1))
+            val root = FrameLayout(a).apply { setOnClickListener { dialog.dismiss() } }
+            root.addView(panel, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER).apply {
+                setMargins(dp(14), dp(48), dp(14), dp(48))
+            })
             dialog.setContentView(root)
             dialog.show()
         }

@@ -98,7 +98,7 @@ class TabRail @JvmOverloads constructor(
         val history = ImageView(context).apply {
             setImageResource(R.drawable.p3x_history)
             setPadding(pad, pad, pad, pad)
-            imageTintList = ColorStateList.valueOf(idleTint)
+            imageTintList = ColorStateList.valueOf(android.graphics.Color.WHITE)
             contentDescription = "History"
             TooltipCompat.setTooltipText(this, "History")
             isClickable = true

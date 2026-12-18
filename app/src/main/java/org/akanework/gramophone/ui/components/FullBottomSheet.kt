@@ -666,8 +666,10 @@ class FullBottomSheet
         bottomSheetFullControllerButton.setOnLongClickListener {
             ViewCompat.performHapticFeedback(it, HapticFeedbackConstantsCompat.LONG_PRESS)
             instance?.let { c ->
+                runCatching { pqs?.p3xSilentDismiss() }
                 c.stop()
                 c.clearMediaItems()
+                activity.playerBottomSheet.hideIfEmpty()
             }
             true
         }
