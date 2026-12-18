@@ -60,7 +60,7 @@ import kotlin.math.abs
 /** Tiny blurred copy of cover art, shared by the full player and the mini player. */
 object ArtBlur {
     // finished blurred pictures by cover, so skipping back to a song costs nothing
-    private val cache = android.util.LruCache<String, Bitmap>(64)
+    private val cache = android.util.LruCache<String, Bitmap>(400)
 
     private fun drawableOf(ctx: Context, b: Bitmap): Drawable =
         BitmapDrawable(ctx.resources, b).also { it.setFilterBitmap(true) }

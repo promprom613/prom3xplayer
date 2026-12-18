@@ -31,9 +31,21 @@ jobs:
           cache: gradle
       - name: Package type and app id
         run: printf "releaseType=SelfBuilt\nappIdOverride=com.prom3x209.player\n" > package.properties
-      - name: Make a signing key
+      - name: Restore signing key cache
+        id: keycache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/key.jks
+          key: p3x-signing-key-v1
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.P3X_KEYSTORE_B64 }}
         run: |
-          keytool -genkeypair -keystore $HOME/key.jks -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 10000 -alias key -storepass changeit -keypass changeit -dname "CN=prom3x"
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > $HOME/key.jks
+          elif [ ! -s $HOME/key.jks ]; then
+            keytool -genkeypair -keystore $HOME/key.jks -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 10000 -alias key -storepass changeit -keypass changeit -dname "CN=prom3x"
+          fi
           mkdir -p ~/.gradle
           {
             echo "AKANE_RELEASE_STORE_FILE=$HOME/key.jks"
@@ -41,6 +53,12 @@ jobs:
             echo "AKANE_RELEASE_KEY_ALIAS=key"
             echo "AKANE_RELEASE_KEY_PASSWORD=changeit"
           } >> ~/.gradle/gradle.properties
+      - name: Save signing key cache
+        if: steps.keycache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/key.jks
+          key: p3x-signing-key-v1
       - name: Build
         run: |
           set -o pipefail

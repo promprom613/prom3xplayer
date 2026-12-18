@@ -167,4 +167,24 @@
             app:iconSpaceReserved="false" />
 
     </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/preference_category_md"
+        android:title="Backup">
+
+        <Preference
+            android:key="p3x_backup"
+            android:layout="@layout/preference_basic"
+            android:summary="Settings, likes, history and playlists to a zip file"
+            android:title="Back up"
+            app:iconSpaceReserved="false" />
+
+        <Preference
+            android:key="p3x_restore"
+            android:layout="@layout/preference_basic"
+            android:summary="Load a backup zip. The app closes afterwards"
+            android:title="Restore"
+            app:iconSpaceReserved="false" />
+
+    </PreferenceCategory>
 </PreferenceScreen>

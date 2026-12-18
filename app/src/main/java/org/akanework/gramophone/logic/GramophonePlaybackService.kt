@@ -268,7 +268,19 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         }
     }
 
+    private var timerPowerOff = false
     private val timer: Runnable = Runnable {
+        if (timerPowerOff) {
+            timerPowerOff = false
+            setPausedByVolume(false)
+            this.controller?.let {
+                it.shuffleModeEnabled = false
+                it.pause()
+            }
+            timerDuration = null
+            handler.post { pauseAllPlayersAndStopSelf() }
+            return@Runnable
+        }
         if (timerPauseOnEnd) {
             endedWorkaroundPlayer!!.exoPlayer.pauseAtEndOfMediaItems = true
         } else {
@@ -1113,8 +1125,10 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
                     val pauseOnEnd = customCommand.customExtras.getBoolean("pauseOnEnd")
                     if (duration > 0) {
                         timerPauseOnEnd = pauseOnEnd
+                        timerPowerOff = customCommand.customExtras.getBoolean("powerOff")
                         timerDuration = SystemClock.elapsedRealtime() + duration
                     } else {
+                        timerPowerOff = false
                         val currentPauseOnEnd = this.endedWorkaroundPlayer!!.exoPlayer.pauseAtEndOfMediaItems
                         this.endedWorkaroundPlayer!!.exoPlayer.pauseAtEndOfMediaItems = pauseOnEnd
                         if (timerDuration != null) {

@@ -331,7 +331,7 @@ class GramophoneApplication : Application(), SingletonImageLoader.Factory,
         return ImageLoader.Builder(context)
             .diskCache(null)
             .memoryCache {
-                coil3.memory.MemoryCache.Builder().maxSizePercent(context, 0.35).build()
+                coil3.memory.MemoryCache.Builder().maxSizePercent(context, 0.5).build()
             }
             .components {
                 add(org.akanework.gramophone.logic.utils.P3xCoverInterceptor())

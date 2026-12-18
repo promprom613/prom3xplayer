@@ -658,6 +658,11 @@ class FullBottomSheet
             val item = instance?.currentMediaItem ?: return@setOnClickListener
             val pm = androidx.appcompat.widget.PopupMenu(context, v)
             org.akanework.gramophone.ui.adapters.p3xSongMenu(activity, item, pm)
+            pm.menu.findItem(R.id.details)?.isVisible = false
+            pm.menu.add("Sleep timer").setOnMenuItemClickListener {
+                org.akanework.gramophone.logic.P3xSleep.show(activity)
+                true
+            }
             pm.show()
         }
         bottomSheetFullControllerButton.setOnClickListener {
@@ -2141,5 +2146,5 @@ class FullBottomSheet
 
 /** Color schemes already computed from covers, the computation is expensive on old phones. */
 private object P3xColorCache {
-    val map = android.util.LruCache<String, DynamicColorsOptions>(32)
+    val map = android.util.LruCache<String, DynamicColorsOptions>(300)
 }

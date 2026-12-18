@@ -77,7 +77,9 @@ class ViewPagerFragment : BaseFragment(true) {
 
     lateinit var appBarLayout: AppBarLayout
         private set
-    val recycledViewPool = RecyclerView.RecycledViewPool()
+    val recycledViewPool = RecyclerView.RecycledViewPool().also { p ->
+        for (t in 0..5) p.setMaxRecycledViews(t, 30)
+    }
     private var menuHandler: androidx.appcompat.widget.Toolbar.OnMenuItemClickListener? = null
     private var homeToolbar: MaterialToolbar? = null
 
