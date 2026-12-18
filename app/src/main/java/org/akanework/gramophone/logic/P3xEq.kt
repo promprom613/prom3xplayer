@@ -90,7 +90,7 @@ object P3xEq {
         fun text(s: String, size: Float, color: Int = Color.WHITE) = TextView(a).apply {
             text = s; textSize = size; setTextColor(color); gravity = Gravity.CENTER
         }
-        box.addView(text("Basic equalizer. RootlessJamesDSP is better.", 13f, 0xFFFF6B6B.toInt()))
+        box.addView(text("This is a basic equalizer, so the result/difference isn't the best. RootlessJamesDSP is recommended.", 13f, 0xFFFF6B6B.toInt()))
         if (eq == null) {
             box.addView(text("Play a song first.", 15f).apply { setPadding(0, dp(24), 0, dp(24)) })
         } else {

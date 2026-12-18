@@ -666,10 +666,11 @@ class FullBottomSheet
         bottomSheetFullControllerButton.setOnLongClickListener {
             ViewCompat.performHapticFeedback(it, HapticFeedbackConstantsCompat.LONG_PRESS)
             instance?.let { c ->
-                runCatching { pqs?.p3xSilentDismiss() }
+                p3xKillQueue()
                 c.stop()
                 c.clearMediaItems()
                 activity.playerBottomSheet.hideIfEmpty()
+                postDelayed({ p3xKillQueue() }, 350L)
             }
             true
         }
@@ -1995,7 +1996,7 @@ class FullBottomSheet
 
     /** A fresh queue sheet for the swipe-up gesture (null when it cannot open right now). */
     fun p3xNewQueueSheet(): PlaylistQueueSheet? {
-        if (instance == null) return null
+        if (instance == null || (instance?.mediaItemCount ?: 0) == 0) return null
         val cur = pqs
         if (cur != null && cur.isShowing) {
             // a warm sheet is reused when the queue did not change since it was prepared
@@ -2018,6 +2019,15 @@ class FullBottomSheet
                 postDelayed(p3xWarmRunnable, 400L)
             }
         }
+
+    /** Removes the queue sheet for good (used when the queue is emptied). */
+    private fun p3xKillQueue() {
+        val q = pqs ?: return
+        pqs = null
+        q.setOnDismissListener(null)
+        removeCallbacks(p3xWarmRunnable)
+        runCatching { q.p3xSilentDismiss() }
+    }
 
     private fun p3xDropWarm() {
         val q = pqs ?: return
