@@ -74,12 +74,11 @@ object P3xHistory {
                 else all.map { it.take(4) + "1" }
             }
             build()
-            val wall = a.findViewById<ImageView>(R.id.main_bg_image)
-                ?.takeIf { it.visibility == View.VISIBLE }?.drawable?.constantState?.newDrawable()
-            val bg = ImageView(a).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
-            if (wall != null) bg.setImageDrawable(wall)
-            else a.getPlayer()?.currentMediaItem?.mediaMetadata?.artworkUri?.let { bg.load(it) }
-            bg.setColorFilter(Color.argb(if (wall != null) 110 else 185, 0, 0, 0))
+            // the same live background as the queue: the player's mirrored picture, same fade
+            val bg = View(a)
+            bg.background = P3xLiveBackground {
+                a.findViewById<ImageView>(R.id.bg_blur)?.drawable
+            }
             val panel = FrameLayout(a).apply {
                 isClickable = true
                 background = GradientDrawable().apply { setColor(Color.BLACK); cornerRadius = dp(24).toFloat() }

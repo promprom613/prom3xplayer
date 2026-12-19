@@ -170,6 +170,28 @@
 
     <PreferenceCategory
         android:layout="@layout/preference_category_md"
+        android:title="Rendering">
+
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="p3x_hide_behind"
+            android:layout="@layout/preference_switch"
+            android:summary="Stops drawing the song list and wallpaper while the full player is open. Big GPU saving. Turn off only if something looks wrong"
+            android:title="Hide library behind the player"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="p3x_wave_full"
+            android:layout="@layout/preference_switch"
+            android:summary="The wavy progress bar redraws at about 35 fps instead of every frame. Turn on for the full-rate wave (uses more GPU and battery)"
+            android:title="Full-rate progress wave"
+            app:iconSpaceReserved="false" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/preference_category_md"
         android:title="Backup">
 
         <Preference

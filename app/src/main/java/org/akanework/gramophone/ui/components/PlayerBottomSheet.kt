@@ -141,6 +141,29 @@ class PlayerBottomSheet private constructor(
         }
     }
 
+    private val p3xBehind: List<View> by lazy {
+        listOf(R.id.container, R.id.main_bg_image, R.id.main_bg_fade_top, R.id.main_bg_fade_bottom)
+            .mapNotNull { activity.findViewById<View>(it) }
+    }
+    private var p3xBehindSaved: IntArray? = null
+
+    /** The open player covers everything: stop drawing (and compositing) the library under it. */
+    private fun p3xHideBehind(hide: Boolean) {
+        if (hide) {
+            if (p3xBehindSaved != null) return
+            if (!org.akanework.gramophone.logic.P3xOpt.flag("p3x_hide_behind", true)) return
+            val v = p3xBehind
+            p3xBehindSaved = IntArray(v.size) { v[it].visibility }
+            v.forEach { if (it.visibility == VISIBLE) it.visibility = INVISIBLE }
+        } else {
+            val s = p3xBehindSaved ?: return
+            p3xBehindSaved = null
+            p3xBehind.forEachIndexed { i, v ->
+                if (v.visibility == INVISIBLE && s[i] == VISIBLE) v.visibility = VISIBLE
+            }
+        }
+    }
+
     private val bottomSheetCallback = object : BottomSheetCallback() {
         override fun onStateChanged(
             bottomSheet: View,
@@ -188,7 +211,6 @@ class PlayerBottomSheet private constructor(
                 BottomSheetBehavior.STATE_EXPANDED -> {
                     previewPlayer.visibility = GONE
                     fullPlayer.visibilityDueToBottomSheet = VISIBLE
-                    // TODO: uncomment fragmentContainer.visibility = INVISIBLE
                     lyricsFrame.visibility = VISIBLE
                     previewPlayer.alpha = 0f
                     fullPlayer.alpha = 1f
@@ -218,6 +240,7 @@ class PlayerBottomSheet private constructor(
                     bottomSheetBackCallback!!.isEnabled = false
                 }
             }
+            p3xHideBehind(newState == BottomSheetBehavior.STATE_EXPANDED)
             dispatchBottomSheetInsets()
         }
 

@@ -16,6 +16,9 @@ object P3xOpt {
         prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
     }
 
+    fun flag(key: String, def: Boolean): Boolean =
+        try { prefs?.getBoolean(key, def) ?: def } catch (_: Throwable) { def }
+
     fun on(key: String): Boolean {
         val p = prefs ?: return false
         return try {

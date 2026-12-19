@@ -56,6 +56,11 @@ class SquigglyProgress : Drawable() {
     private var heightAnimator: ValueAnimator? = null
     private var phaseOffset = 0f
     private var lastFrameTime = -1L
+    private var p3xTickPending = false
+    private val p3xTick = Runnable {
+        p3xTickPending = false
+        invalidateSelf()
+    }
 
     /* distance over which amplitude drops to zero, measured in wavelengths */
     private val transitionPeriods = 1.5f
@@ -143,7 +148,11 @@ class SquigglyProgress : Drawable() {
 
     override fun draw(canvas: Canvas) {
         if (animate) {
-            invalidateSelf()
+            if (org.akanework.gramophone.logic.P3xOpt.flag("p3x_wave_full", false)) invalidateSelf()
+            else if (!p3xTickPending) {
+                p3xTickPending = true
+                scheduleSelf(p3xTick, SystemClock.uptimeMillis() + 28L)
+            }
             val now = SystemClock.uptimeMillis()
             phaseOffset += (now - lastFrameTime) / 1000f * phaseSpeed
             phaseOffset %= waveLength
