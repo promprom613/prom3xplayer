@@ -116,7 +116,7 @@ object P3xPerf {
         p.registerOnSharedPreferenceChangeListener(prefListener)
         (activity as? LifecycleOwner)?.lifecycle?.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) {
-                if (enabled) dump(false)
+                if (enabled) Thread({ dump(false) }, "p3x-dump").start()
             }
         })
         if (p.getBoolean(KEY, false)) start()
@@ -246,8 +246,14 @@ object P3xPerf {
 
     private fun t10(ns: Long) = (ns / 100_000L).toInt() // nanoseconds -> tenths of ms
 
+    private var p3xLastIv = 0L
+
     private fun onFrame(fm: FrameMetrics) {
         if (!enabled) return
+        // some devices deliver every frame twice: count each vsync once
+        val iv = fm.getMetric(FrameMetrics.INTENDED_VSYNC_TIMESTAMP)
+        if (iv == p3xLastIv) return
+        p3xLastIv = iv
         if (n >= MAX_FRAMES) {
             full = true
             return

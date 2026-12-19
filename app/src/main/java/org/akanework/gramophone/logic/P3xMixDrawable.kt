@@ -89,6 +89,26 @@ object P3xSync {
 
     @Volatile
     var bgKey: String? = null // the background change for this cover has started
+
+    private var burstKey: String? = null
+    private var burstAt = 0L
+    private var burstFlag = false
+
+    /**
+     * True when this song change follows the one before it within 1.5 s (fast swiping): the
+     * background and the accent colors then snap instead of fading. Same answer for the colors
+     * and the background of one song.
+     */
+    @Synchronized
+    fun burstFor(key: String): Boolean {
+        if (key.isEmpty()) return false
+        if (key == burstKey) return burstFlag
+        val now = android.os.SystemClock.uptimeMillis()
+        burstFlag = now - burstAt < 1500L
+        burstAt = now
+        burstKey = key
+        return burstFlag
+    }
 }
 
 /** Floating donut (circle with a hole) in the live accent color. */

@@ -477,7 +477,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
             P3xBgBus.kick()
             return
         }
-        if (P3xOpt.on("opt_no_crossfade") || !P3xAnim.animatorsOn()) {
+        if (P3xOpt.on("opt_no_crossfade") || !P3xAnim.animatorsOn() || P3xSync.burstFor(key)) {
             P3xSync.bgKey = key
             v.bg.setImageDrawable(d)
             P3xBgBus.kick()

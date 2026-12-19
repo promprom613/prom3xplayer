@@ -1224,7 +1224,7 @@ class FullBottomSheet
     }
 
     private suspend fun applyColorScheme(animate: Boolean = true, key: String = "") {
-        @Suppress("NAME_SHADOWING") val animate = animate && isShown
+        @Suppress("NAME_SHADOWING") val animate = animate && isShown && !P3xSync.burstFor(key)
         withContext(Dispatchers.Main) {
             p3xColorAnims.forEach { P3xAnim.cancel(it) }
             p3xColorAnims.clear()
@@ -1730,7 +1730,7 @@ class FullBottomSheet
         val id = item.mediaId
         // decoding starts right away (small delay for the song change animation); the real
         // waveform appears 5 s into the song, or as soon as it is ready if that is later
-        P3xWaveform.request(context.applicationContext, id + "|" + uri, uri, 250L) { w ->
+        P3xWaveform.request(context.applicationContext, id + "|" + uri, uri, 3000L) { w ->
             val show = Runnable {
                 if (instance?.currentMediaItem?.mediaId == id) p3xSeek?.setWave(w)
             }
@@ -1742,7 +1742,7 @@ class FullBottomSheet
                 val n = c.getMediaItemAt(c.nextMediaItemIndex)
                 val nu = n.requestMetadata.mediaUri ?: n.localConfiguration?.uri
                 if (nu != null) P3xWaveform.prefetch(
-                    context.applicationContext, n.mediaId + "|" + nu, nu, 1500L
+                    context.applicationContext, n.mediaId + "|" + nu, nu, 4000L
                 )
             }
         }

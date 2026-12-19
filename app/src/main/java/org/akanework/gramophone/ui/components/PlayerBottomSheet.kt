@@ -164,6 +164,49 @@ class PlayerBottomSheet private constructor(
         }
     }
 
+    private fun p3xLayers(lt: Int) {
+        if (previewPlayer.layerType != lt) {
+            previewPlayer.setLayerType(lt, null)
+            fullPlayer.setLayerType(lt, null)
+            lyricsFrame.setLayerType(lt, null)
+        }
+    }
+
+    private val p3xSettle = Runnable {
+        val b = standardBottomSheetBehavior ?: return@Runnable
+        if (b.state != BottomSheetBehavior.STATE_EXPANDED) return@Runnable
+        p3xHideBehind(true)
+        postOnAnimation {
+            if (standardBottomSheetBehavior?.state == BottomSheetBehavior.STATE_EXPANDED) {
+                p3xLayers(View.LAYER_TYPE_NONE)
+                p3xCoverBgs()
+            }
+        }
+    }
+
+    private fun p3xSettleLater() {
+        removeCallbacks(p3xSettle)
+        postOnAnimation { postOnAnimation(p3xSettle) }
+    }
+
+    /**
+     * The opaque blurred cover fills the screen, so the sheet background and the player's own
+     * solid color under it are two full-screen layers drawn for nothing. They come back as soon
+     * as the player moves again (and whenever the player color is re-applied).
+     */
+    private fun p3xCoverBgs() {
+        if (!org.akanework.gramophone.logic.P3xOpt.flag("p3x_hide_behind", true)) return
+        val pic = fullPlayer.findViewById<android.widget.ImageView>(R.id.bg_blur)?.drawable
+        if (pic is android.graphics.drawable.BitmapDrawable) {
+            fullPlayer.background?.alpha = 0
+            setSheetBgAlpha(0f)
+        }
+    }
+
+    private fun p3xUncoverBgs() {
+        fullPlayer.background?.alpha = 255
+    }
+
     private val bottomSheetCallback = object : BottomSheetCallback() {
         override fun onStateChanged(
             bottomSheet: View,
@@ -174,10 +217,13 @@ class PlayerBottomSheet private constructor(
             val lt = if (newState == BottomSheetBehavior.STATE_DRAGGING ||
                 newState == BottomSheetBehavior.STATE_SETTLING
             ) View.LAYER_TYPE_HARDWARE else View.LAYER_TYPE_NONE
-            if (previewPlayer.layerType != lt) {
-                previewPlayer.setLayerType(lt, null)
-                fullPlayer.setLayerType(lt, null)
-                lyricsFrame.setLayerType(lt, null)
+            if (newState == BottomSheetBehavior.STATE_EXPANDED) {
+                // settle a moment later: library hidden first, layers dropped one frame after
+                p3xSettleLater()
+            } else {
+                removeCallbacks(p3xSettle)
+                p3xLayers(lt)
+                p3xUncoverBgs()
             }
             when (newState) {
                 BottomSheetBehavior.STATE_EXPANDED -> fullPlayer.p3xSetExpanded(true)
@@ -240,7 +286,7 @@ class PlayerBottomSheet private constructor(
                     bottomSheetBackCallback!!.isEnabled = false
                 }
             }
-            p3xHideBehind(newState == BottomSheetBehavior.STATE_EXPANDED)
+            if (newState != BottomSheetBehavior.STATE_EXPANDED) p3xHideBehind(false)
             dispatchBottomSheetInsets()
         }
 
