@@ -141,29 +141,6 @@ class PlayerBottomSheet private constructor(
         }
     }
 
-    private val p3xBehind: List<View> by lazy {
-        listOf(R.id.container, R.id.main_bg_image, R.id.main_bg_fade_top, R.id.main_bg_fade_bottom)
-            .mapNotNull { activity.findViewById<View>(it) }
-    }
-    private var p3xBehindSaved: IntArray? = null
-
-    /** The open player covers everything: stop drawing (and compositing) the library under it. */
-    private fun p3xHideBehind(hide: Boolean) {
-        if (hide) {
-            if (p3xBehindSaved != null) return
-            if (!org.akanework.gramophone.logic.P3xOpt.flag("p3x_hide_behind", true)) return
-            val v = p3xBehind
-            p3xBehindSaved = IntArray(v.size) { v[it].visibility }
-            v.forEach { if (it.visibility == VISIBLE) it.visibility = INVISIBLE }
-        } else {
-            val s = p3xBehindSaved ?: return
-            p3xBehindSaved = null
-            p3xBehind.forEachIndexed { i, v ->
-                if (v.visibility == INVISIBLE && s[i] == VISIBLE) v.visibility = VISIBLE
-            }
-        }
-    }
-
     private fun p3xLayers(lt: Int) {
         if (previewPlayer.layerType != lt) {
             previewPlayer.setLayerType(lt, null)
@@ -175,8 +152,6 @@ class PlayerBottomSheet private constructor(
     private val p3xSettle = Runnable {
         val b = standardBottomSheetBehavior ?: return@Runnable
         if (b.state != BottomSheetBehavior.STATE_EXPANDED) return@Runnable
-        p3xHideBehind(true)
-        org.akanework.gramophone.logic.P3xPerf.mark("hide_behind")
         postOnAnimation {
             if (standardBottomSheetBehavior?.state == BottomSheetBehavior.STATE_EXPANDED) {
                 p3xLayers(View.LAYER_TYPE_NONE)
@@ -197,7 +172,6 @@ class PlayerBottomSheet private constructor(
      * as the player moves again (and whenever the player color is re-applied).
      */
     private fun p3xCoverBgs() {
-        if (!org.akanework.gramophone.logic.P3xOpt.flag("p3x_hide_behind", true)) return
         val pic = fullPlayer.findViewById<android.widget.ImageView>(R.id.bg_blur)?.drawable
         if (pic is android.graphics.drawable.BitmapDrawable) {
             fullPlayer.p3xCovered = true
@@ -293,7 +267,6 @@ class PlayerBottomSheet private constructor(
                     bottomSheetBackCallback!!.isEnabled = false
                 }
             }
-            if (newState != BottomSheetBehavior.STATE_EXPANDED) p3xHideBehind(false)
             dispatchBottomSheetInsets()
         }
 

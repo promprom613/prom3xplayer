@@ -1047,6 +1047,7 @@ class MainActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         p3xMaybeShowTutorial()
+        org.akanework.gramophone.logic.P3xBisect.maybeStart(this)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

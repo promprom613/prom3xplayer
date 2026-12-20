@@ -173,14 +173,6 @@
         android:title="Rendering">
 
         <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="p3x_hide_behind"
-            android:layout="@layout/preference_switch"
-            android:summary="Stops drawing the song list and wallpaper while the full player is open. Big GPU saving. Turn off only if something looks wrong"
-            android:title="Hide library behind the player"
-            app:iconSpaceReserved="false" />
-
-        <SwitchPreferenceCompat
             android:defaultValue="false"
             android:key="p3x_queue_warm"
             android:layout="@layout/preference_switch"
@@ -194,6 +186,19 @@
             android:layout="@layout/preference_switch"
             android:summary="The wavy progress bar redraws at about 35 fps instead of every frame. Turn on for the full-rate wave (uses more GPU and battery)"
             android:title="Full-rate progress wave"
+            app:iconSpaceReserved="false" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:layout="@layout/preference_category_md"
+        android:title="Diagnostics">
+
+        <Preference
+            android:key="p3x_bisect"
+            android:layout="@layout/preference_basic"
+            android:summary="Opens the player, skips songs by itself and hides one part of the player at a time to find what makes switching slow. Takes about a minute, needs a queue of 8 songs or more"
+            android:title="Song switch test"
             app:iconSpaceReserved="false" />
 
     </PreferenceCategory>

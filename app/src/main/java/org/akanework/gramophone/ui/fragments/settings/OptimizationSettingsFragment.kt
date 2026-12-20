@@ -44,6 +44,10 @@ class OptimizationSettingsFragment : BasePreferenceFragment() {
         when (preference.key) {
             "p3x_backup" -> saveLauncher.launch("prom3xplayer-backup.zip")
             "p3x_restore" -> openLauncher.launch(arrayOf("*/*"))
+            "p3x_bisect" -> {
+                org.akanework.gramophone.logic.P3xBisect.pending = true
+                requireActivity().finish()
+            }
         }
         return super.onPreferenceTreeClick(preference)
     }
