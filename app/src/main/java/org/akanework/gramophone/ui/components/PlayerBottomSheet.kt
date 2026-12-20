@@ -221,6 +221,9 @@ class PlayerBottomSheet private constructor(
                 newState == BottomSheetBehavior.STATE_SETTLING
             ) View.LAYER_TYPE_HARDWARE else View.LAYER_TYPE_NONE
             org.akanework.gramophone.logic.P3xPerf.mark("sheet_state", newState.toString())
+            if (newState == BottomSheetBehavior.STATE_DRAGGING ||
+                newState == BottomSheetBehavior.STATE_SETTLING
+            ) org.akanework.gramophone.logic.P3xBoost.poke(context, 1200L)
             if (newState == BottomSheetBehavior.STATE_EXPANDED) {
                 // settle a moment later: library hidden first, layers dropped one frame after
                 p3xSettleLater()

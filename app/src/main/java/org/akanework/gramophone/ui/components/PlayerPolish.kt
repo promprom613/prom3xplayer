@@ -509,7 +509,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         P3xSync.bgKey = key
         org.akanework.gramophone.logic.P3xPerf.mark("bg_fade_start")
         val a = ValueAnimator.ofFloat(0f, 1f)
-        a.duration = P3xAnim.exact(600L)
+        a.duration = P3xAnim.exact(420L)
         a.interpolator = android.view.animation.AccelerateDecelerateInterpolator()
         a.addUpdateListener { m.mix = it.animatedValue as Float }
         a.addListener(object : AnimatorListenerAdapter() {
@@ -815,6 +815,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
                 grabbed = false
                 dragBase = 0f
                 isTracking = activity.getPlayer() != null && inRegion(ev.x, ev.y)
+                if (isTracking) org.akanework.gramophone.logic.P3xBoost.poke(sheet.context, 3000L)
                 startX = ev.x
                 startY = ev.y
                 sheet.requestUnbufferedDispatch(ev)
