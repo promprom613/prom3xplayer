@@ -1325,7 +1325,7 @@ class FullBottomSheet
         if (animate && !P3xOpt.on("opt_snap_colors")) {
 
             val surfaceTransition = ValueAnimator.ofArgb(
-                (background as ColorDrawable).color,
+                (background as ColorDrawable).color or -0x1000000,
                 backgroundProcessedColor
             )
 
@@ -2071,6 +2071,24 @@ class FullBottomSheet
     }
 
     /** Called by the main sheet: the queue is prepared (invisible) only while the player is open. */
+    /** While the blurred cover fills the screen the solid player color under it is not drawn. */
+    var p3xCovered = false
+        set(value) {
+            field = value
+            p3xApplyCover()
+        }
+
+    private fun p3xApplyCover() {
+        val d = background ?: return
+        val pic = findViewById<android.widget.ImageView>(R.id.bg_blur)?.drawable
+        d.alpha = if (p3xCovered && pic != null) 0 else 255
+    }
+
+    override fun setBackgroundColor(color: Int) {
+        super.setBackgroundColor(color)
+        if (p3xCovered) p3xApplyCover()
+    }
+
     fun p3xSetExpanded(e: Boolean) {
         if (p3xExpanded == e) return
         p3xExpanded = e

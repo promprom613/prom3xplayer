@@ -176,9 +176,11 @@ class PlayerBottomSheet private constructor(
         val b = standardBottomSheetBehavior ?: return@Runnable
         if (b.state != BottomSheetBehavior.STATE_EXPANDED) return@Runnable
         p3xHideBehind(true)
+        org.akanework.gramophone.logic.P3xPerf.mark("hide_behind")
         postOnAnimation {
             if (standardBottomSheetBehavior?.state == BottomSheetBehavior.STATE_EXPANDED) {
                 p3xLayers(View.LAYER_TYPE_NONE)
+                org.akanework.gramophone.logic.P3xPerf.mark("layers_off")
                 p3xCoverBgs()
             }
         }
@@ -198,13 +200,14 @@ class PlayerBottomSheet private constructor(
         if (!org.akanework.gramophone.logic.P3xOpt.flag("p3x_hide_behind", true)) return
         val pic = fullPlayer.findViewById<android.widget.ImageView>(R.id.bg_blur)?.drawable
         if (pic is android.graphics.drawable.BitmapDrawable) {
-            fullPlayer.background?.alpha = 0
+            fullPlayer.p3xCovered = true
             setSheetBgAlpha(0f)
+            org.akanework.gramophone.logic.P3xPerf.mark("cover_bgs")
         }
     }
 
     private fun p3xUncoverBgs() {
-        fullPlayer.background?.alpha = 255
+        fullPlayer.p3xCovered = false
     }
 
     private val bottomSheetCallback = object : BottomSheetCallback() {
@@ -217,6 +220,7 @@ class PlayerBottomSheet private constructor(
             val lt = if (newState == BottomSheetBehavior.STATE_DRAGGING ||
                 newState == BottomSheetBehavior.STATE_SETTLING
             ) View.LAYER_TYPE_HARDWARE else View.LAYER_TYPE_NONE
+            org.akanework.gramophone.logic.P3xPerf.mark("sheet_state", newState.toString())
             if (newState == BottomSheetBehavior.STATE_EXPANDED) {
                 // settle a moment later: library hidden first, layers dropped one frame after
                 p3xSettleLater()
