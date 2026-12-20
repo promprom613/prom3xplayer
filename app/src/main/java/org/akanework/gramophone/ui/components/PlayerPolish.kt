@@ -477,7 +477,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
             P3xBgBus.kick()
             return
         }
-        if (P3xOpt.on("opt_no_crossfade") || !P3xAnim.animatorsOn() || P3xSync.burstFor(key)) {
+        if (P3xOpt.on("opt_no_crossfade") || !P3xAnim.animatorsOn() ) {
             P3xSync.bgKey = key
             v.bg.setImageDrawable(d)
             P3xBgBus.kick()
@@ -509,7 +509,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         P3xSync.bgKey = key
         org.akanework.gramophone.logic.P3xPerf.mark("bg_fade_start")
         val a = ValueAnimator.ofFloat(0f, 1f)
-        a.duration = P3xAnim.exact(420L)
+        a.duration = P3xAnim.exact(600L)
         a.interpolator = android.view.animation.AccelerateDecelerateInterpolator()
         a.addUpdateListener { m.mix = it.animatedValue as Float }
         a.addListener(object : AnimatorListenerAdapter() {

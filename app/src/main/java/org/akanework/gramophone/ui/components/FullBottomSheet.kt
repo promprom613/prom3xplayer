@@ -190,10 +190,10 @@ class FullBottomSheet
 
     companion object {
         const val SLIDER_UPDATE_INTERVAL: Long = 100
-        val BACKGROUND_COLOR_TRANSITION_SEC: Long get() = P3xAnim.exact(420L)
+        val BACKGROUND_COLOR_TRANSITION_SEC: Long get() = P3xAnim.exact(600L)
 
         /** base ms so that the manual (system scale 0) driver also lasts exactly 600 ms */
-        val P3X_COLOR_BASE: Long get() = (420_000L / P3xAnim.real(1000L)).coerceAtLeast(1L)
+        val P3X_COLOR_BASE: Long get() = (600_000L / P3xAnim.real(1000L)).coerceAtLeast(1L)
         const val FOREGROUND_COLOR_TRANSITION_SEC: Long = 150
         const val LYRIC_FADE_TRANSITION_SEC: Long = 125
         private const val TAG = "FullBottomSheet"
@@ -1224,11 +1224,10 @@ class FullBottomSheet
     }
 
     private suspend fun applyColorScheme(animate: Boolean = true, key: String = "") {
-        @Suppress("NAME_SHADOWING") val animate = animate && isShown && !P3xSync.burstFor(key)
+        @Suppress("NAME_SHADOWING") val animate = animate && isShown
         withContext(Dispatchers.Main) {
             p3xColorAnims.forEach { P3xAnim.cancel(it) }
             p3xColorAnims.clear()
-            p3xTickAt.clear()
         }
         // announce: colors for this cover are ready; then start together with the background fade
         P3xSync.colKey = key
@@ -1398,7 +1397,6 @@ class FullBottomSheet
 
             surfaceTransition.apply {
                 addUpdateListener { animation ->
-                    if (!p3xColorStep(animation)) return@addUpdateListener
                     setBackgroundColor(
                         animation.animatedValue as Int
                     )
@@ -1409,7 +1407,6 @@ class FullBottomSheet
 
             primaryTransition.apply {
                 addUpdateListener { animation ->
-                    if (!p3xColorStep(animation)) return@addUpdateListener
                     val progressColor = animation.animatedValue as Int
                     polish?.recolorGhostTitles(progressColor)
                     val subColor = androidx.core.graphics.ColorUtils.blendARGB(
@@ -1447,7 +1444,6 @@ class FullBottomSheet
 
             secondaryContainerTransition.apply {
                 addUpdateListener { animation ->
-                    if (!p3xColorStep(animation)) return@addUpdateListener
                     val progressColor = animation.animatedValue as Int
                     bottomSheetFullControllerButton.backgroundTintList =
                         ColorStateList.valueOf(p3xBoost(progressColor))
@@ -1457,7 +1453,6 @@ class FullBottomSheet
 
             onSecondaryContainerTransition.apply {
                 addUpdateListener { animation ->
-                    if (!p3xColorStep(animation)) return@addUpdateListener
                     val progressColor = animation.animatedValue as Int
                     p3xAccent = p3xBoost(progressColor)
                     val accList = ColorStateList.valueOf(p3xAccent)
@@ -1477,7 +1472,6 @@ class FullBottomSheet
 
             colorContrastFaintedTransition.apply {
                 addUpdateListener { animation ->
-                    if (!p3xColorStep(animation)) return@addUpdateListener
                     val progressColor = animation.animatedValue as Int
                     bottomSheetFullSlider.trackInactiveTintList =
                         ColorStateList.valueOf(p3xBoost(progressColor))
@@ -1487,7 +1481,6 @@ class FullBottomSheet
 
             colorOnSurfaceTransition.apply {
                 addUpdateListener { animation ->
-                    if (!p3xColorStep(animation)) return@addUpdateListener
                     val c = ColorStateList.valueOf(animation.animatedValue as Int)
                     bottomSheetTimerButton.iconTint = c
                     bottomSheetPlaybackSpeedButton.iconTint = c
@@ -1501,7 +1494,6 @@ class FullBottomSheet
 
             lyricTextColorTransition.apply {
                 addUpdateListener { animation ->
-                    if (!p3xColorStep(animation)) return@addUpdateListener
                     val progressColor = animation.animatedValue as Int
                     // lyrics are always white: nothing to fade
                 }
@@ -1510,7 +1502,6 @@ class FullBottomSheet
 
             lyricHighlightTlColorTransition.apply {
                 addUpdateListener { animation ->
-                    if (!p3xColorStep(animation)) return@addUpdateListener
                     val progressColor = animation.animatedValue as Int
                     // lyrics are always white: nothing to fade
                 }
@@ -1519,7 +1510,6 @@ class FullBottomSheet
 
             loopTransition.apply {
                 addUpdateListener { animation ->
-                    if (!p3xColorStep(animation)) return@addUpdateListener
                     val progressColor = animation.animatedValue as Int
                     // the repeat tint follows the accent animator above
                 }
@@ -1528,7 +1518,6 @@ class FullBottomSheet
 
             shuffleTransition.apply {
                 addUpdateListener { animation ->
-                    if (!p3xColorStep(animation)) return@addUpdateListener
                     val progressColor = animation.animatedValue as Int
                     bottomSheetShuffleButton.iconTint = ColorStateList.valueOf(progressColor)
                 }
@@ -1537,7 +1526,6 @@ class FullBottomSheet
 
             favoriteTransition.apply {
                 addUpdateListener { animation ->
-                    if (!p3xColorStep(animation)) return@addUpdateListener
                     val progressColor = animation.animatedValue as Int
                     bottomSheetFavoriteButton.iconTint = ColorStateList.valueOf(progressColor)
                 }
@@ -2068,6 +2056,7 @@ class FullBottomSheet
     private var p3xWarmTries = 0
 
     private fun p3xWarmNow() {
+        if (!org.akanework.gramophone.logic.P3xOpt.flag("p3x_queue_warm", false)) return
         if (pqs != null) return
         if (android.os.SystemClock.uptimeMillis() - p3xLastChangeAt < 1500L) {
             // building the queue sheet is heavy: wait until the songs stop changing
@@ -2100,21 +2089,6 @@ class FullBottomSheet
     override fun setBackgroundColor(color: Int) {
         super.setBackgroundColor(color)
         if (p3xCovered) p3xApplyCover()
-    }
-
-    private val p3xTickAt = java.util.IdentityHashMap<ValueAnimator, Long>()
-
-    /** Color fades redraw about 30 times a second, not every frame: same look, half the work. */
-    private fun p3xColorStep(a: ValueAnimator): Boolean {
-        if (a.animatedFraction >= 1f) {
-            p3xTickAt.remove(a)
-            return true
-        }
-        val t = a.currentPlayTime
-        val last = p3xTickAt[a]
-        if (last != null && t - last < 30L) return false
-        p3xTickAt[a] = t
-        return true
     }
 
     fun p3xSetExpanded(e: Boolean) {
