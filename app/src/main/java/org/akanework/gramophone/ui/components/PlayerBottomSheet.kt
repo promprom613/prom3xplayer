@@ -141,6 +141,40 @@ class PlayerBottomSheet private constructor(
         }
     }
 
+    private val p3xBehind: List<View> by lazy {
+        listOf(R.id.container, R.id.main_bg_image, R.id.main_bg_fade_top, R.id.main_bg_fade_bottom)
+            .mapNotNull { activity.findViewById<View>(it) }
+    }
+
+    /**
+     * The open player covers the whole screen, so drawing the library under it is wasted GPU
+     * time (6 ms a frame on the A16). Transparency only: no visibility change, no re-layout.
+     */
+    private fun p3xBehindAlpha(a: Float) {
+        if (Build.VERSION.SDK_INT < 29) return
+        p3xBehind.forEach { if (it.transitionAlpha != a) it.transitionAlpha = a }
+    }
+
+    private val p3xHideRun = Runnable {
+        if (standardBottomSheetBehavior?.state == BottomSheetBehavior.STATE_EXPANDED &&
+            fullPlayer.alpha >= 1f
+        ) {
+            p3xBehindAlpha(0f)
+            org.akanework.gramophone.logic.P3xPerf.mark("hide_behind")
+        }
+    }
+
+    /** Only once the player has been fully open and still for a moment. */
+    private fun p3xHideBehindLater() {
+        removeCallbacks(p3xHideRun)
+        postDelayed(p3xHideRun, 400L)
+    }
+
+    private fun p3xShowBehind() {
+        removeCallbacks(p3xHideRun)
+        p3xBehindAlpha(1f)
+    }
+
     private fun p3xLayers(lt: Int) {
         if (previewPlayer.layerType != lt) {
             previewPlayer.setLayerType(lt, null)
@@ -201,7 +235,9 @@ class PlayerBottomSheet private constructor(
             if (newState == BottomSheetBehavior.STATE_EXPANDED) {
                 // settle a moment later: library hidden first, layers dropped one frame after
                 p3xSettleLater()
+                p3xHideBehindLater()
             } else {
+                p3xShowBehind()
                 removeCallbacks(p3xSettle)
                 p3xLayers(lt)
                 p3xUncoverBgs()
@@ -282,6 +318,7 @@ class PlayerBottomSheet private constructor(
                 lyricsFrame.alpha = 0f
                 return
             }
+            if (slideOffset < 1f) p3xShowBehind()
             previewPlayer.alpha = 1 - (slideOffset)
             fullPlayer.alpha = slideOffset
             lyricsFrame.alpha = slideOffset
@@ -301,6 +338,7 @@ class PlayerBottomSheet private constructor(
                 MaterialBottomContainerBackHelper(fullPlayer.bottomSheetFullLyricView)
             bottomSheetBackCallback = object : OnBackPressedCallback(enabled = false) {
                 override fun handleOnBackStarted(backEvent: BackEventCompat) {
+                    p3xShowBehind()
                     if (fullPlayer.bottomSheetFullLyricView.isVisible) {
                         @SuppressLint("RestrictedApi")
                         lyricsBackHelper!!.startBackProgress(backEvent)
@@ -342,6 +380,7 @@ class PlayerBottomSheet private constructor(
                 }
 
                 override fun handleOnBackCancelled() {
+                    p3xHideBehindLater()
                     if (fullPlayer.bottomSheetFullLyricView.isVisible) {
                         @SuppressLint("RestrictedApi")
                         lyricsBackHelper!!.cancelBackProgress()
