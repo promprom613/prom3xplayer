@@ -128,7 +128,7 @@ object P3xBisect {
                 lastIv = iv
                 stat.total.add(fm.getMetric(FrameMetrics.TOTAL_DURATION) / 1e6f)
                 stat.gpu.add(fm.getMetric(FrameMetrics.GPU_DURATION) / 1e6f)
-                stat.issue.add(fm.getMetric(FrameMetrics.ISSUE_DRAW_COMMANDS_DURATION) / 1e6f)
+                stat.issue.add(fm.getMetric(FrameMetrics.COMMAND_ISSUE_DURATION) / 1e6f)
             }
         }
         var k = 0
