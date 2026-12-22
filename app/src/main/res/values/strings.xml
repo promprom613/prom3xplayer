@@ -182,7 +182,7 @@
     <!-- Used in about screen's dialog -->
     <string name="opensource_info">Open-sourced under GPL-3.0\nCopyright %s</string>
     <!-- The name of the playlist used for showing every song where the heart was clicked -->
-    <string name="playlist_favourite">Favourites</string>
+    <string name="playlist_favourite">Liked</string>
     <!-- Shows a list of contributors' nicknames like "someDeveloperA, someDeveloperB,
     someDeveloperC (click for more!)" and clicking opens credits screen -->
     <string name="settings_contributors_click">%s (click for more!)</string>
@@ -1364,7 +1364,7 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="p3x_tour_f_look_rest_t">More looks</string>
     <string name="p3x_tour_f_look_rest_b">Pure dark, tab order, file names, round corners, bold and centered titles, cover colors, haptic ticks, the audio quality line and cookie covers live in the Appearance and Player screens. Open them to flip any switch.</string>
     <string name="p3x_tour_f_lyric_settings_t">Lyric settings</string>
-    <string name="p3x_tour_f_lyric_settings_b">Bold, centered, size, status bar and notification lyrics, trimming, animation and automatic translation: all in the lyrics screen.</string>
+    <string name="p3x_tour_f_lyric_settings_b">Lyrics in the notification, and trimming of extra spaces.</string>
     <string name="p3x_tour_f_behavior_t">Behavior and loudness</string>
     <string name="p3x_tour_f_behavior_b">Library filter, blacklist, autoplay, previous-button rules, covers and ReplayGain loudness live in Behavior and Audio settings. Open Behavior to change them.</string>
     <string name="p3x_tour_ch_1">Welcome</string>
@@ -1546,4 +1546,9 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="p3x_perf_log_s">Records every frame (all stages, GPU time), slow work, memory and player events. Use the app, then switch this off: a report is saved in Downloads. Send it to find what lags.</string>
     <string name="opt_no_item_anim_t">No list animations</string>
     <string name="opt_no_item_anim_s">Rows appear, move and disappear without the slide and fade. Applies after restarting the app.</string>
+    <string name="p3x_hide">Hide</string>
+    <string name="p3x_unhide">Unhide</string>
+    <string name="p3x_hidden_t">Hidden songs</string>
+    <string name="p3x_hidden_s">Tick songs to unhide them</string>
+    <string name="p3x_hidden_none">Nothing is hidden.</string>
 </resources>

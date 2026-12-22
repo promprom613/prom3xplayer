@@ -452,7 +452,10 @@ class FullBottomSheet
 
                 GramophonePlaybackService.SERVICE_GET_LYRICS -> {
                     val parsedLyrics = instance?.getLyrics()
-                    bottomSheetFullLyricView.updateLyrics(parsedLyrics)
+                    // the full lyrics screen is closed: feeding it only forced a re-layout
+                    if (bottomSheetFullLyricView.visibility == VISIBLE) {
+                        bottomSheetFullLyricView.updateLyrics(parsedLyrics)
+                    }
                     polish?.setLyrics(parsedLyrics)
                 }
 
@@ -723,6 +726,7 @@ class FullBottomSheet
 
         bottomSheetLyricButton.setOnClickListener {
             ViewCompat.performHapticFeedback(it, HapticFeedbackConstantsCompat.CONTEXT_CLICK)
+            bottomSheetFullLyricView.updateLyrics(instance?.getLyrics())
             bottomSheetFullLyricView.fadInAnimation(LYRIC_FADE_TRANSITION_SEC)
         }
 
@@ -1700,7 +1704,12 @@ class FullBottomSheet
                 prefs.getBooleanStrict("content_based_color", true)
             ) {
                 // skipping fast: only the song you stop on gets its colors analysed
-                if (p3xRapid) postDelayed(p3xColorRun, 160L) else addColorScheme()
+                // the swipe release already started this song's colors: no second pass
+                val p3xDone = p3xKey == p3xEarlyKey && p3xNow - p3xEarlyAt < 1500L
+                p3xEarlyKey = null
+                if (!p3xDone) {
+                    if (p3xRapid) postDelayed(p3xColorRun, 160L) else addColorScheme()
+                }
             }
             if (P3xOpt.on("opt_no_palette") || !(DynamicColors.isDynamicColorAvailable() &&
                     prefs.getBooleanStrict("content_based_color", true))
@@ -1790,6 +1799,9 @@ class FullBottomSheet
      * The moment a swipe is released and a song change is committed: the title color and the
      * accent switch to the incoming song at once, without waiting for the player.
      */
+    private var p3xEarlyKey: String? = null
+    private var p3xEarlyAt = 0L
+
     fun p3xEarlyChange(item: MediaItem) {
         try {
             val liked = LikedSongs.isLiked(item.mediaId)
@@ -1799,6 +1811,8 @@ class FullBottomSheet
             if (!P3xOpt.on("opt_no_palette") && DynamicColors.isDynamicColorAvailable() &&
                 prefs.getBooleanStrict("content_based_color", true)
             ) {
+                p3xEarlyKey = item.mediaId + "|" + item.mediaMetadata.artworkUri
+                p3xEarlyAt = android.os.SystemClock.uptimeMillis()
                 addColorScheme(item)
             }
         } catch (_: Throwable) {

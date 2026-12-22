@@ -176,7 +176,8 @@ object P3xSelectionBar {
         m.menu.add(0, 1, 0, R.string.play_next)
         m.menu.add(0, 2, 1, R.string.add_to_queue)
         m.menu.add(0, 3, 2, R.string.add_to_playlist)
-        m.menu.add(0, 4, 3, R.string.delete)
+        m.menu.add(0, 5, 3, R.string.p3x_hide)
+        m.menu.add(0, 4, 4, R.string.delete)
         m.setOnMenuItemClickListener {
             val items = selected()
             when (it.itemId) {
@@ -195,6 +196,12 @@ object P3xSelectionBar {
 
                 3 -> {
                     a.addToPlaylistDialog(items)
+                    P3xSelection.clear()
+                    true
+                }
+
+                5 -> {
+                    P3xHidden.hide(a, items.map { s -> s.mediaId })
                     P3xSelection.clear()
                     true
                 }

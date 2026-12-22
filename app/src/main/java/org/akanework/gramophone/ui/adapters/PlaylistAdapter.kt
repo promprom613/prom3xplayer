@@ -83,7 +83,7 @@ class PlaylistAdapter(
                     playlistsList.filter { p -> p.id != null && p.path != null }
                 }
             else if (fragment != null && isSubFragment == null)
-                it.map { l -> l.filter { p -> p !is RecentlyAdded && p !is Favorite } }
+                it.map { l -> l.filter { p -> p !is RecentlyAdded } } // p3x: Liked is shown
             else it
         },
     sortHelper = StorePlaylistHelper,
@@ -332,6 +332,9 @@ class PlaylistAdapter(
         }
         return PlaylistDecorAdapter(this)
     }
+
+    /** True while there is no playlist of your own (Liked does not count). */
+    fun p3xNoOwn() = list?.first?.all { it is Favorite } == true
 
     fun p3xCreatePlaylist() {
         playlistNameDialog(context, R.string.create_playlist, "",

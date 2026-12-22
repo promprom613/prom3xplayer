@@ -21,6 +21,7 @@
     <SwitchPreferenceCompat
         android:defaultValue="false"
         android:key="lyric_bold"
+        app:isPreferenceVisible="false"
         android:layout="@layout/preference_switch"
         android:summary="@string/settings_lyrics_bold_summary"
         android:title="@string/settings_lyrics_bold"
@@ -30,6 +31,7 @@
     <SwitchPreferenceCompat
         android:defaultValue="false"
         android:key="lyric_center"
+        app:isPreferenceVisible="false"
         android:layout="@layout/preference_switch"
         android:summary="@string/settings_lyrics_center_summary"
         android:title="@string/settings_lyrics_center"
@@ -40,6 +42,7 @@
         android:defaultValue="34"
         android:icon="@drawable/ic_font_size"
         android:key="lyric_text_size"
+        app:isPreferenceVisible="false"
         android:layout="@layout/preference_seekbar"
         app:min="26"
         android:max="40"
@@ -49,6 +52,7 @@
     <SwitchPreferenceCompat
         android:defaultValue="false"
         android:key="status_bar_lyrics"
+        app:isPreferenceVisible="false"
         android:layout="@layout/preference_switch"
         android:summary="@string/settings_status_bar_lyrics_summary"
         android:title="@string/settings_status_bar_lyrics_title"
@@ -76,6 +80,7 @@
     <SwitchPreferenceCompat
         android:defaultValue="false"
         android:key="lyric_no_animation"
+        app:isPreferenceVisible="false"
         android:layout="@layout/preference_switch"
         android:summary="@string/settings_lyrics_no_animation_summary"
         android:title="@string/settings_lyrics_no_animation"
@@ -85,6 +90,7 @@
     <SwitchPreferenceCompat
         android:defaultValue="false"
         android:key="translation_auto_word"
+        app:isPreferenceVisible="false"
         android:layout="@layout/preference_switch"
         android:summary="@string/settings_translation_auto_word_summary"
         android:title="@string/settings_translation_auto_word"

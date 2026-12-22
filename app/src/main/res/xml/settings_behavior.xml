@@ -32,6 +32,13 @@
             app:showSeekBarValue="true" />
 
         <Preference
+            android:key="p3x_hidden"
+            android:layout="@layout/preference_basic"
+            android:summary="@string/p3x_hidden_s"
+            android:title="@string/p3x_hidden_t"
+            app:iconSpaceReserved="false" />
+
+        <Preference
             android:key="blacklist"
             android:layout="@layout/preference_basic"
             android:summary="@string/settings_blacklist_folder_summary"

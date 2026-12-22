@@ -126,6 +126,27 @@ class PreviewBottomSheet(
         }
     }
 
+    private val likeListener: () -> Unit = { paintTitle(instance?.currentMediaItem) }
+
+    private fun paintTitle(item: MediaItem?) {
+        bottomSheetPreviewTitle.setTextColor(
+            if (org.akanework.gramophone.logic.LikedSongs.isLiked(item?.mediaId))
+                org.akanework.gramophone.logic.LikedSongs.PINK
+            else android.graphics.Color.WHITE
+        )
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        org.akanework.gramophone.logic.LikedSongs.addListener(likeListener)
+        paintTitle(instance?.currentMediaItem)
+    }
+
+    override fun onDetachedFromWindow() {
+        org.akanework.gramophone.logic.LikedSongs.removeListener(likeListener)
+        super.onDetachedFromWindow()
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -217,6 +238,7 @@ class PreviewBottomSheet(
     ) {
         if ((instance?.mediaItemCount ?: 0) > 0) {
             bottomSheetPreviewTitle.text = mediaItem?.mediaMetadata?.title
+            paintTitle(mediaItem)
             bottomSheetPreviewSubtitle.text =
                 mediaItem?.mediaMetadata?.artist ?: context.getString(R.string.unknown_artist)
             val uri = mediaItem?.mediaMetadata?.artworkUri

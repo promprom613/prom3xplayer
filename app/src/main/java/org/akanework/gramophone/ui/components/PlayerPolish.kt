@@ -630,6 +630,8 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
     // them, otherwise the line time is spread over the words by their length)
     private class W(val s: Int, val e: Int, val begin: Long)
 
+    // words and lines light up this many ms before their time stamp
+    private val LYRIC_LEAD = 200L
     private var wordRanges: List<W> = emptyList()
     private var wordApplied = 0
     private var lineReadyAt = 0L
@@ -675,7 +677,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         if (lyricState != 2 || wordRanges.isEmpty()) return
         if (P3xFx.queueActive) return
         if (android.os.SystemClock.uptimeMillis() < lineReadyAt) return
-        val pos = activity.getPlayer()?.currentPosition ?: return
+        val pos = (activity.getPlayer()?.currentPosition ?: return) + LYRIC_LEAD
         var lit = 0
         for (w in wordRanges) if (w.begin <= pos) lit++ else break
         if (lit == wordApplied) return
@@ -701,18 +703,43 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
     fun updateLyricLine() {
         if (lyricState != 2) return
         val syn = lyrics as? SemanticLyrics.SyncedLyrics ?: return
-        val pos = (activity.getPlayer()?.currentPosition ?: return).coerceAtLeast(0L).toULong()
+        val pos = ((activity.getPlayer()?.currentPosition ?: return) + LYRIC_LEAD)
+            .coerceAtLeast(0L).toULong()
         var idx = -1
         for (i in syn.text.indices) {
             val ln = syn.text[i]
             if (ln.isTranslated || ln.start > pos) continue
             if (idx < 0 || ln.start >= syn.text[idx].start) idx = i
         }
+        // the line is over (solo, break, outro): clear it instead of leaving it stuck
+        if (idx >= 0 && pos.toLong() > lineGoneAt(syn, idx)) idx = -1
         if (idx == lyricIdx) return
         lyricIdx = idx
-        val shownText = if (idx < 0) "" else syn.text[idx].text.trim().ifEmpty { "\u266A" }
+        val shownText = if (idx < 0) "" else syn.text[idx].text.trim()
         wordRanges = if (idx < 0) emptyList() else buildWords(syn.text[idx], shownText)
         showLine(shownText)
+    }
+
+    /**
+     * When line [i] should disappear. Real end times are used when the file has them; plain
+     * line-synced lyrics only say when the NEXT line starts, so there it is estimated.
+     */
+    private fun lineGoneAt(syn: SemanticLyrics.SyncedLyrics, i: Int): Long {
+        val line = syn.text[i]
+        val start = line.start.toLong()
+        var next = Long.MAX_VALUE
+        for (l in syn.text) {
+            val s = l.start.toLong()
+            if (s > start && s < next) next = s
+        }
+        val last = line.words?.lastOrNull()
+        if (last != null) {
+            val end = last.endInclusive?.toLong()
+            return if (end != null && end < next - 50L) end + 1500L else last.begin.toLong() + 3000L
+        }
+        val end = line.end.toLong()
+        if (!line.endIsImplicit && end > start && end < next - 50L) return end + 800L
+        return start + (2500L + 150L * line.text.trim().length).coerceIn(4000L, 9000L)
     }
 
     /** New line slides up and fades in while the old one slides up and fades out. */
@@ -721,7 +748,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         if (text == shownLine) return
         shownLine = text
         wordApplied = 0
-        lineReadyAt = android.os.SystemClock.uptimeMillis() + 320L
+        lineReadyAt = android.os.SystemClock.uptimeMillis() + 150L
         org.akanework.gramophone.logic.P3xLyricBus.publish(if (lyricState == 2) text else "")
         tv.setTextColor(0xFFFFFFFF.toInt())
         val dy = 10 * density

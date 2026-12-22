@@ -85,7 +85,7 @@ internal object P3xTourSteps {
         f("f_hub", 7, R.string.p3x_tour_f_hub_t, R.string.p3x_tour_f_hub_b, icon = R.drawable.ic_info,
             open = MainSettingsActivity::class.java,
             keys = listOf("appearance", "player", "behavior", "library", "personalization", "audio", "experimental", "about", "p3x_tutorial",
-                "color_accuracy", "lyric_ui_v2", "offload", "mq_preview", "self_log", "crash",
+                "color_accuracy", "offload", "mq_preview", "self_log", "crash",
                 "app_name", "app_version", "package_type", "contributors", "open_source_licenses")),
         f("f_accent", 7, R.string.p3x_tour_f_accent_t, R.string.p3x_tour_f_accent_b, P3xTourMocks.ACCENT),
         s("theme_mode", 7, R.string.p3x_tour_k_theme_mode),
@@ -99,8 +99,7 @@ internal object P3xTourSteps {
         // Lyrics
         f("f_lyric_settings", 8, R.string.p3x_tour_f_lyric_settings_t, R.string.p3x_tour_f_lyric_settings_b, icon = R.drawable.ic_article,
             open = LyricSettingsActivity::class.java,
-            keys = listOf("lyrics", "lyric_bold", "lyric_center", "lyric_text_size", "status_bar_lyrics",
-                "notification_lyrics", "trim_lyrics", "lyric_no_animation", "translation_auto_word")),
+            keys = listOf("lyrics", "notification_lyrics", "trim_lyrics")),
         // Behavior and audio
         f("f_behavior", 9, R.string.p3x_tour_f_behavior_t, R.string.p3x_tour_f_behavior_b, icon = R.drawable.ic_info,
             open = BehaviorSettingsActivity::class.java,
@@ -112,7 +111,7 @@ internal object P3xTourSteps {
             open = OptimizationSettingsActivity::class.java,
             keys = listOf("optimization", "opt_master", "opt_blur_light", "opt_blur_off", "opt_no_palette", "opt_snap_colors",
                 "opt_fast_anim", "opt_no_bars", "opt_no_crossfade", "opt_wallpaper_light", "opt_preload", "opt_slow_progress",
-                "opt_no_live_bg", "opt_still_seek", "opt_no_wave", "opt_no_lyric_popup",
+                "opt_still_seek", "opt_no_wave", "opt_no_lyric_popup",
                 "opt_lite_ticks", "opt_no_shadow", "opt_no_item_anim", "p3x_perf_log", "p3x_auto_quality"))
     )
     // STEPS-END

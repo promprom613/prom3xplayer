@@ -322,7 +322,9 @@ internal object Reader {
                     }
                 }
                 val skip = (duration != null && duration != 0L &&
-                        duration < minSongLengthSeconds * 1000) || fldPath == null || isBlacklisted
+                        duration < minSongLengthSeconds * 1000) || fldPath == null || isBlacklisted ||
+                        org.akanework.gramophone.logic.P3xHidden.isHidden(
+                            context, "MediaStore:${it.getLong(idColumn)}")
                 // We need to add blacklisted songs to idMap as they can be referenced by playlist
                 if (skip && idMap == null && pathMap == null) continue
                 val id = it.getLong(idColumn)

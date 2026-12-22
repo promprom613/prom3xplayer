@@ -179,7 +179,7 @@ class AdapterFragment : BaseFragment(null) {
             )
             val upd = {
                 plus.visibility =
-                    if (pl.p3xLoaded() && pl.itemCountForDecor == 0) View.VISIBLE else View.GONE
+                    if (pl.p3xNoOwn()) View.VISIBLE else View.GONE
             }
             pl.concatAdapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
                 override fun onChanged() = upd()

@@ -80,7 +80,41 @@ class BehaviorSettingsFragment : BasePreferenceFragment() {
         }
     }
 
+    /** Lists the hidden songs; the ticked ones come back. */
+    private fun p3xUnhide() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val ctx = requireContext()
+            val hidden = org.akanework.gramophone.logic.P3xHidden.all(ctx)
+            val songs = ctx.gramophoneApplication.reader.idMapFlow.first().values
+                .filter { it.mediaId in hidden }
+                .sortedBy { it.mediaMetadata.title?.toString()?.lowercase() ?: "" }
+            val dialog = MaterialAlertDialogBuilder(ctx).setTitle(R.string.p3x_hidden_t)
+            if (songs.isEmpty()) {
+                dialog.setMessage(R.string.p3x_hidden_none)
+                    .setPositiveButton(android.R.string.ok, null).show()
+                return@launch
+            }
+            val names = songs.map {
+                val artist = it.mediaMetadata.artist?.toString()
+                (it.mediaMetadata.title?.toString() ?: "?") +
+                        if (artist.isNullOrEmpty()) "" else " - $artist"
+            }.toTypedArray()
+            val ticked = BooleanArray(songs.size)
+            dialog.setMultiChoiceItems(names, ticked) { _, i, on -> ticked[i] = on }
+                .setPositiveButton(R.string.p3x_unhide) { _, _ ->
+                    org.akanework.gramophone.logic.P3xHidden.unhide(
+                        ctx, songs.filterIndexed { i, _ -> ticked[i] }.map { it.mediaId })
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+    }
+
     override fun onPreferenceTreeClick(preference: Preference): Boolean {
+        if (preference.key == "p3x_hidden") {
+            p3xUnhide()
+            return true
+        }
         if (preference.key == "blacklist") {
             startActivity(BlacklistSettingsActivity::class.java)
         }
