@@ -282,12 +282,16 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
         dot(c, x, cy, dp(6f) * g, 0xFFFFFFFF.toInt())
     }
 
+    private var bars = FloatArray(0)
+
     private fun waveform(c: Canvas, l: Float, r: Float, cy: Float, x: Float) {
         val step = dp(5f)
         val n = ((r - l) / step).toInt().coerceAtLeast(1)
         val maxH = dp(34f)
         p.style = Paint.Style.STROKE
         p.strokeWidth = tk * dp(3f)
+        if (bars.size < n * 4) bars = FloatArray(n * 4)
+        var played = 0
         for (i in 0 until n) {
             val bx = l + step * i + step / 2
             val v = Math.sin(i * 12.9898) * 43758.5453
@@ -302,9 +306,16 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
             }
             val flat = dp(3f)
             h = flat + (h - flat) * alive
-            p.color = if (bx <= x) accent else faint(80)
-            c.drawLine(bx, cy - h / 2, bx, cy + h / 2, p)
+            bars[i * 4] = bx
+            bars[i * 4 + 1] = cy - h / 2
+            bars[i * 4 + 2] = bx
+            bars[i * 4 + 3] = cy + h / 2
+            if (bx <= x) played = i + 1
         }
+        p.color = accent
+        c.drawLines(bars, 0, played * 4, p)
+        p.color = faint(80)
+        c.drawLines(bars, played * 4, (n - played) * 4, p)
         p.style = Paint.Style.FILL
         p.color = 0xFFFFFFFF.toInt()
         rect.set(x - dp(1f), cy - dp(18f) * (0.4f + 0.6f * alive), x + dp(1f), cy + dp(18f) * (0.4f + 0.6f * alive))

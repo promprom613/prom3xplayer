@@ -101,7 +101,10 @@ object P3xBisect {
                 }
             }
         }
-        val list = ArrayList(vs.take(13))
+        listOf(R.id.slider_squiggly, R.id.actionBar).forEach { id ->
+            full.findViewById<View>(id)?.let { vs.add(Variant(name(it), listOf(it))) }
+        }
+        val list = ArrayList(vs.take(15))
         list.add(Variant("nothing hidden (again)", emptyList()))
         runVariant(a, list, 0, ArrayList())
     }

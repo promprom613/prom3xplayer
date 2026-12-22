@@ -346,6 +346,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         v.artist.gravity = Gravity.CENTER
         sheet.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             fixMargins()
+            clipBg()
             updateExclusion()
             resetIfIdle()
         }
@@ -372,6 +373,18 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
             translate(0f)
             setLayers(false)
         }
+    }
+
+    /** The square cover hides the blur behind it: skip those pixels (about 45% of the blur). */
+    private fun clipBg() {
+        val v = views ?: return
+        val c = v.coverFrame
+        val cookie = androidx.preference.PreferenceManager
+            .getDefaultSharedPreferences(sheet.context).getBoolean("cookie_cover", false)
+        val top = if (!cookie && c.radius == 0f && c.height > 0 && c.top <= v.bg.top)
+            c.bottom - v.bg.top - 1 else 0
+        val r = if (top > 0) Rect(0, top, v.bg.width, v.bg.height) else null
+        if (v.bg.clipBounds != r) v.bg.clipBounds = r
     }
 
     private fun fixMargins() {
@@ -464,6 +477,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         val v = views ?: return
         val d = dimmed(d0)
         v.dim.visibility = View.GONE
+        clipBg()
         bgWait?.let { v.bg.removeCallbacks(it) }
         bgWait = null
         val cur = v.bg.drawable

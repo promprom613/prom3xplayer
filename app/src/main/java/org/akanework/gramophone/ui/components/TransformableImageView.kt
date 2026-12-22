@@ -47,13 +47,21 @@ class TransformableImageView @JvmOverloads constructor(
 
     fun setClip(state: Boolean) {
         shouldClip = state
+        spin()
         invalidate()
+    }
+
+    /** Frame callbacks only while there is a rotating shape to draw. */
+    private fun spin() {
+        val c = Choreographer.getInstance()
+        c.removeFrameCallback(this)
+        if (isAnimating && shouldClip && isAttachedToWindow) c.postFrameCallback(this)
     }
 
     fun startRotation() {
         if (!isAnimating) {
             isAnimating = true
-            Choreographer.getInstance().postFrameCallback(this)
+            spin()
         }
     }
 
@@ -66,9 +74,7 @@ class TransformableImageView @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        if (isAnimating) {
-            Choreographer.getInstance().postFrameCallback(this)
-        }
+        spin()
     }
 
     override fun onDetachedFromWindow() {
@@ -84,7 +90,7 @@ class TransformableImageView @JvmOverloads constructor(
     private val frameIntervalNanos = 16_666_667L
 
     override fun doFrame(frameTimeNanos: Long) {
-        if (isAnimating) {
+        if (isAnimating && shouldClip) {
             if (lastFrameTimeNanos == 0L) {
                 lastFrameTimeNanos = frameTimeNanos
             }
