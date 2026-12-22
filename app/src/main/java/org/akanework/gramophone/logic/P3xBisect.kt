@@ -33,6 +33,9 @@ object P3xBisect {
         val total = ArrayList<Float>()
         val gpu = ArrayList<Float>()
         val issue = ArrayList<Float>()
+        var late = 0
+        var steps = 0
+        var stepMs = 0f
     }
 
     fun maybeStart(a: MainActivity) {
@@ -128,6 +131,15 @@ object P3xBisect {
         val l = Window.OnFrameMetricsAvailableListener { _, fm, _ ->
             val iv = fm.getMetric(FrameMetrics.INTENDED_VSYNC_TIMESTAMP)
             if (iv != lastIv) {
+                // gap between frames while something animates = the fps really delivered
+                val gap = (iv - lastIv) / 1e6f
+                if (lastIv != 0L && gap < 45f) {
+                    stat.steps++
+                    stat.stepMs += gap
+                }
+                if (fm.getMetric(FrameMetrics.TOTAL_DURATION) >
+                    fm.getMetric(FrameMetrics.DEADLINE)
+                ) stat.late++
                 lastIv = iv
                 stat.total.add(fm.getMetric(FrameMetrics.TOTAL_DURATION) / 1e6f)
                 stat.gpu.add(fm.getMetric(FrameMetrics.GPU_DURATION) / 1e6f)
@@ -173,7 +185,8 @@ object P3xBisect {
         sb.append("4 switches per row, times in ms. less = the hidden part was costing that much\n\n")
         val base = if (out.size >= 2) (avg(out.first().total) + avg(out.last().total)) / 2f else avg(out.firstOrNull()?.total ?: emptyList())
         out.forEachIndexed { i, s ->
-            val over = if (s.total.isEmpty()) 0 else (100 * s.total.count { it > budget } / s.total.size)
+            val late = if (s.total.isEmpty()) 0 else (100 * s.late / s.total.size)
+            val fps = if (s.stepMs > 0f) s.steps * 1000f / s.stepMs else 0f
             val av = avg(s.total)
             val d = av - base
             sb.append(vs[i].label).append('\n')
@@ -183,7 +196,7 @@ object P3xBisect {
                 .append("  p90 ").append(String.format("%.1f", pct(s.total, 0.9f)))
                 .append("  gpu ").append(String.format("%.1f", avg(s.gpu)))
                 .append("  issue ").append(String.format("%.1f", avg(s.issue)))
-                .append("  over ").append(over).append("%\n")
+                .append("  late ").append(late).append("%  FPS ").append(String.format("%.0f", fps)).append('\n')
         }
         val text = sb.toString()
         val tv = TextView(a).apply {
