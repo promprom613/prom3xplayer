@@ -417,6 +417,37 @@ class PlaylistQueueSheet(
     }
 
     /** A finger on the opening queue catches it where it is instead of fighting the glide. */
+    private var qX = 0f
+    private var qY = 0f
+    private var qHead = false
+
+    /** Sideways swipe over the queue header switches to the next saved queue. */
+    private fun p3xSwipeQueues(ev: android.view.MotionEvent): Boolean {
+        if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+            qX = ev.rawX
+            qY = ev.rawY
+            val loc = IntArray(2)
+            queueHead.getLocationOnScreen(loc)
+            qHead = p3xOpened && ev.rawY >= loc[1] && ev.rawY <= loc[1] + queueHead.height
+        } else if (qHead && ev.actionMasked == android.view.MotionEvent.ACTION_UP) {
+            val dx = ev.rawX - qX
+            if (kotlin.math.abs(dx) > 90 * resources.displayMetrics.density &&
+                kotlin.math.abs(dx) > 2 * kotlin.math.abs(ev.rawY - qY) &&
+                org.akanework.gramophone.logic.GramophonePlaybackService
+                    .instanceForWidgetAndLyricsOnly?.p3xStepQueue(dx < 0) == true
+            ) {
+                performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                val c = android.view.MotionEvent.obtain(ev)
+                c.action = android.view.MotionEvent.ACTION_CANCEL
+                p3xHideTouch(c)
+                super.dispatchTouchEvent(c)
+                c.recycle()
+                return true
+            }
+        }
+        return false
+    }
+
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         if (p3xAsleep()) return false
         if (ev.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
@@ -431,6 +462,7 @@ class PlaylistQueueSheet(
                 p3xGesture = false
             }
         }
+        if (p3xSwipeQueues(ev)) return true
         if (p3xHideTouch(ev)) return true
         return super.dispatchTouchEvent(ev) || p3xOpened
     }
@@ -709,6 +741,7 @@ class PlaylistQueueSheet(
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int, payloads: List<Any?>) {
             p3xBind(holder, position, payloads)
+            p3xSelectable(holder, position)
             val playing = currentMediaItemIndex != null && position == currentMediaItemIndex
             val bg = holder.itemView.background
             if (!playing) {
@@ -724,6 +757,31 @@ class PlaylistQueueSheet(
                 dd.playing = true
                 holder.nowPlaying.visibility = View.GONE
                 dd.animate = !mqState!!.isDetached() && currentIsPlaying == true
+            }
+        }
+
+        override val longPressDrag = false
+
+        private val p3xRedraw = object : org.akanework.gramophone.logic.P3xRefreshable {
+            override fun p3xRefresh() = notifyItemRangeChanged(0, itemCount)
+        }
+
+        private fun p3xToggle(position: Int) {
+            org.akanework.gramophone.logic.P3xSelection.register(p3xRedraw)
+            org.akanework.gramophone.logic.P3xSelectionBar.ensure(activity) {
+                mqState?.playlist?.second?.toList() ?: emptyList()
+            }
+            org.akanework.gramophone.logic.P3xSelection.toggle(getItem(position))
+        }
+
+        private fun p3xSelectable(holder: ViewHolder, position: Int) {
+            val selection = org.akanework.gramophone.logic.P3xSelection
+            holder.itemView.foreground = if (selection.has(getItem(position).mediaId))
+                android.graphics.drawable.ColorDrawable(0x50FFFFFF) else null
+            holder.itemView.setOnLongClickListener {
+                val p = holder.bindingAdapterPosition
+                if (p >= 0) p3xToggle(p)
+                true
             }
         }
 
@@ -776,6 +834,10 @@ class PlaylistQueueSheet(
             else mqState!!.playlist.first.size
 
         override fun onClick(pos: Int) {
+            if (org.akanework.gramophone.logic.P3xSelection.items.isNotEmpty()) {
+                p3xToggle(pos)
+                return
+            }
             if (mqState!!.isDetached()) {
                 mqState!!.detachedQueue?.let {
                     mqState!!.loadDetached(mqState!!.playlist.first[pos])

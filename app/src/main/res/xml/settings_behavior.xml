@@ -143,6 +143,31 @@
             android:title="@string/p3x_pref_notification"
             app:iconSpaceReserved="false" />
 
+        <SwitchPreferenceCompat
+            android:defaultValue="true"
+            android:key="p3x_dtap"
+            android:layout="@layout/preference_switch"
+            android:summary="Double tap beside the song title: left -10 s, right +10 s"
+            android:title="Double-tap seeking"
+            android:widgetLayout="@layout/preference_switch_widget"
+            app:iconSpaceReserved="false" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="p3x_xfade"
+            android:layout="@layout/preference_switch"
+            android:summary="Blend the end of a song into the next one"
+            android:title="Crossfade"
+            android:widgetLayout="@layout/preference_switch_widget"
+            app:iconSpaceReserved="false" />
+
+        <Preference
+            android:key="p3x_xfade_length"
+            android:layout="@layout/preference_basic"
+            android:summary="0.5 to 3 seconds"
+            android:title="Crossfade duration"
+            app:iconSpaceReserved="false" />
+
     </PreferenceCategory>
 
 </PreferenceScreen>

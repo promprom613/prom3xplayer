@@ -189,7 +189,7 @@ object P3xSelectionBar {
                 }
 
                 2 -> {
-                    a.getPlayer()?.addMediaItems(items)
+                    P3xQueues.add(a, items)
                     P3xSelection.clear()
                     true
                 }

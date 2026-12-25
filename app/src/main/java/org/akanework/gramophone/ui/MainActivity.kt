@@ -947,7 +947,10 @@ class MainActivity : BaseActivity() {
                 bot?.visibility = android.view.View.GONE
             } else {
                 img.setImageBitmap(bmp)
-                img.setColorFilter(Color.argb(51, 0, 0, 0)) // 20% dim
+                // 20% dim in portrait, more behind the wide landscape list
+                val land = resources.configuration.orientation ==
+                        android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                img.setColorFilter(Color.argb(if (land) 140 else 51, 0, 0, 0))
                 img.visibility = android.view.View.VISIBLE
                 top?.visibility = android.view.View.VISIBLE
                 bot?.visibility = android.view.View.VISIBLE
@@ -1017,6 +1020,11 @@ class MainActivity : BaseActivity() {
         } catch (e: Exception) {
             P3xToast.makeText(this, R.string.p3x_cover_failed, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+        org.akanework.gramophone.logic.P3xRails.touch(this, ev)
+        return super.dispatchTouchEvent(ev)
     }
 
     private var p3xTutorialShown = false

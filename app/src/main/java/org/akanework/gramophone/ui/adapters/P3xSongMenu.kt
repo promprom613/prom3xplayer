@@ -104,10 +104,7 @@ fun p3xSongMenu(mainActivity: MainActivity, item: MediaItem, popupMenu: PopupMen
                 }
 
                 R.id.add_to_queue -> {
-                    val mediaController = mainActivity.getPlayer()
-                    mediaController?.addMediaItem(
-                        item,
-                    )
+                    org.akanework.gramophone.logic.P3xQueues.add(mainActivity, listOf(item))
                     true
                 }
 

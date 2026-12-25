@@ -147,6 +147,65 @@ class PreviewBottomSheet(
         super.onDetachedFromWindow()
     }
 
+    private val linePaint = android.graphics.Paint()
+    private var scrubPos = -1L
+    private var savedSub: CharSequence? = null
+
+    override fun dispatchDraw(canvas: android.graphics.Canvas) {
+        super.dispatchDraw(canvas)
+        val p = instance ?: return
+        val length = p.duration
+        if (length <= 0L) return
+        val pos = if (scrubPos >= 0L) scrubPos else p.currentPosition
+        val l = paddingLeft.toFloat()
+        val r = (width - paddingRight).toFloat()
+        val t = paddingTop.toFloat()
+        val h = 4 * density
+        linePaint.color = 0x33FFFFFF
+        canvas.drawRect(l, t, r, t + h, linePaint)
+        linePaint.color = org.akanework.gramophone.logic.P3xAccent.color
+        canvas.drawRect(l, t, l + (r - l) * (pos.toFloat() / length).coerceIn(0f, 1f), t + h, linePaint)
+        if (p.isPlaying) postInvalidateDelayed(500L)
+    }
+
+    private val scrub by lazy {
+        org.akanework.gramophone.logic.P3xScrub(
+            this,
+            allowed = { ev ->
+                val r = android.graphics.Rect()
+                !(bottomSheetPreviewControllerButton.getGlobalVisibleRect(r) &&
+                        r.contains(ev.rawX.toInt(), ev.rawY.toInt()))
+            },
+            position = { instance?.let { it.currentPosition to it.duration } },
+            preview = { pos, length ->
+                if (savedSub == null) savedSub = bottomSheetPreviewSubtitle.text
+                scrubPos = pos
+                val time = org.akanework.gramophone.logic.utils.CalculationUtils
+                bottomSheetPreviewSubtitle.text = time.convertDurationToTimeStamp(pos) + " / " +
+                        time.convertDurationToTimeStamp(length)
+                invalidate()
+            },
+            done = { pos ->
+                if (pos != null) instance?.seekTo(pos)
+                bottomSheetPreviewSubtitle.text = savedSub
+                savedSub = null
+                scrubPos = -1L
+                invalidate()
+            }
+        )
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        val taken = scrub.handle(ev) {
+            val now = android.os.SystemClock.uptimeMillis()
+            val c = MotionEvent.obtain(now, now,
+                MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
+            super.dispatchTouchEvent(c)
+            c.recycle()
+        }
+        return taken || super.dispatchTouchEvent(ev)
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -210,7 +269,14 @@ class PreviewBottomSheet(
         return super.onTouchEvent(event)
     }
 
+    override fun onPositionDiscontinuity(
+        oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int
+    ) {
+        invalidate()
+    }
+
     override fun onIsPlayingChanged(isPlaying: Boolean) {
+        invalidate()
         onPlaybackStateChanged(instance?.playbackState ?: Player.STATE_IDLE)
     }
 

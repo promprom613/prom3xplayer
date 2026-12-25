@@ -662,6 +662,10 @@ class FullBottomSheet
             val pm = androidx.appcompat.widget.PopupMenu(context, v)
             org.akanework.gramophone.ui.adapters.p3xSongMenu(activity, item, pm)
             pm.menu.findItem(R.id.details)?.isVisible = false
+            pm.menu.add("Playback speed").setOnMenuItemClickListener {
+                org.akanework.gramophone.logic.P3xSpeed.show(activity)
+                true
+            }
             pm.menu.add("Sleep timer").setOnMenuItemClickListener {
                 org.akanework.gramophone.logic.P3xSleep.show(activity)
                 true
@@ -2150,6 +2154,106 @@ class FullBottomSheet
             if (p3xLiked) HapticFeedbackConstantsCompat.LONG_PRESS else HapticFeedbackConstantsCompat.CONTEXT_CLICK
         )
         p3xToggleLike()
+    }
+
+    fun p3xOpenLyrics() {
+        if (!bottomSheetLyricButton.isChecked) bottomSheetLyricButton.performClick()
+    }
+
+    private fun p3xHit(v: View, ev: MotionEvent): Boolean {
+        val r = android.graphics.Rect()
+        return v.isShown && v.getGlobalVisibleRect(r) && r.contains(ev.rawX.toInt(), ev.rawY.toInt())
+    }
+
+    private val p3xScrub by lazy {
+        org.akanework.gramophone.logic.P3xScrub(
+            this,
+            allowed = { ev ->
+                !bottomSheetLyricButton.isChecked && listOf<View>(
+                    bottomSheetFullControllerButton, bottomSheetFullPreviousButton,
+                    bottomSheetFullNextButton, bottomSheetFullSeekBar
+                ).none { p3xHit(it, ev) }
+            },
+            position = {
+                instance?.let { p -> p.currentPosition to p.duration }
+            },
+            preview = { pos, length ->
+                isUserTracking = true
+                bottomSheetFullSeekBar.max = length.toInt()
+                bottomSheetFullSeekBar.progress = pos.toInt()
+                bottomSheetFullPosition.text = CalculationUtils.convertDurationToTimeStamp(pos)
+            },
+            done = { pos ->
+                if (pos != null) instance?.seekTo(pos)
+                isUserTracking = false
+            }
+        )
+    }
+
+    private var p3xTapTime = 0L
+    private var p3xTapSide = 0
+    private var p3xTapX = 0f
+    private var p3xTapY = 0f
+
+    /** -1 left / 1 right of the title and artist text (their empty space), 0 anywhere else. */
+    private fun p3xEmptySide(ev: MotionEvent): Int {
+        val title: TextView = bottomSheetFullTitle
+        val artist: TextView = bottomSheetFullSubtitle
+        val r = android.graphics.Rect()
+        for (t in listOf(title, artist)) {
+            if (!t.getGlobalVisibleRect(r) || ev.rawY < r.top || ev.rawY > r.bottom) continue
+            val w = t.paint.measureText(t.text.toString()).coerceAtMost(r.width().toFloat())
+            val gravity = android.view.Gravity.getAbsoluteGravity(t.gravity, t.layoutDirection) and
+                    android.view.Gravity.HORIZONTAL_GRAVITY_MASK
+            val left = when {
+                gravity == android.view.Gravity.CENTER_HORIZONTAL ||
+                        t.textAlignment == View.TEXT_ALIGNMENT_CENTER -> r.centerX() - w / 2
+                gravity == android.view.Gravity.RIGHT -> r.right - w
+                else -> r.left.toFloat() + t.paddingLeft
+            }
+            val pad = 12 * resources.displayMetrics.density
+            if (ev.rawX >= left - pad && ev.rawX <= left + w + pad) return 0
+            return if (ev.rawX < width / 2f) -1 else 1
+        }
+        return 0
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        val cancel = {
+            val now = android.os.SystemClock.uptimeMillis()
+            val c = MotionEvent.obtain(now, now,
+                MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
+            super.dispatchTouchEvent(c)
+            c.recycle()
+        }
+        if (p3xScrub.handle(ev, cancel)) return true
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            p3xTapX = ev.rawX
+            p3xTapY = ev.rawY
+        } else if (ev.actionMasked == MotionEvent.ACTION_UP && !bottomSheetLyricButton.isChecked &&
+            androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                .getBoolean("p3x_dtap", true)
+        ) {
+            val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop
+            val side = if (kotlin.math.abs(ev.rawX - p3xTapX) < slop &&
+                kotlin.math.abs(ev.rawY - p3xTapY) < slop) p3xEmptySide(ev) else 0
+            if (side != 0) {
+                if (side == p3xTapSide && ev.eventTime - p3xTapTime < 320L) {
+                    instance?.let { p ->
+                        val end = if (p.duration > 0) p.duration else Long.MAX_VALUE
+                        p.seekTo((p.currentPosition + side * 10_000L).coerceIn(0L, end))
+                    }
+                    performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                    p3xTapTime = 0L
+                } else {
+                    p3xTapSide = side
+                    p3xTapTime = ev.eventTime
+                }
+                cancel() // empty space: never counts as a tap on the title or artist
+                return true
+            }
+        }
+        return super.dispatchTouchEvent(ev)
     }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {

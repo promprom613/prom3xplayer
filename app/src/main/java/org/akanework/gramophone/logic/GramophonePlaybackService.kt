@@ -268,6 +268,45 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         }
     }
 
+    fun p3xQueueNames(): List<Pair<Long, String>> =
+        qb.getInactiveQueues().map { it.id to it.title }
+
+    private fun p3xQueuesChanged() {
+        for (controller in mediaSession!!.connectedControllers) {
+            mediaSession!!.sendCustomCommand(
+                controller, buildMqCustomCommand(CLIENT_QB_REFRESH_ALL, null), Bundle.EMPTY
+            )
+        }
+    }
+
+    /** [queueId] -1 makes a new, pinned queue. */
+    fun p3xAddToQueue(queueId: Long, items: List<MediaItem>) {
+        if (queueId == -1L) {
+            val n = qb.masterQueues.size + 2
+            qb.addQueue(
+                System.currentTimeMillis(), "Queue $n", items, 0, null, true, false,
+                Player.REPEAT_MODE_OFF, null, false
+            )
+        } else {
+            val q = qb.masterQueues.firstOrNull { it.id == queueId } ?: return
+            q.queue.addAll(items)
+            q.shuffleOrder = null // the saved order has the old length
+            qb.trimAndSaveQB()
+        }
+        p3xQueuesChanged()
+    }
+
+    /** Swipe on the queue header: go round the saved queues. */
+    fun p3xStepQueue(forward: Boolean): Boolean {
+        val n = qb.masterQueues.size
+        if (n == 0) return false
+        qb.commitQueue(if (forward) 0 else n - 1)
+        p3xQueuesChanged()
+        return true
+    }
+
+    private var p3xFade: P3xCrossfade? = null
+
     private var timerPowerOff = false
     private val timer: Runnable = Runnable {
         if (timerPowerOff) {
@@ -552,6 +591,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         lastPlayedManager = LastPlayedManager(this, player)
         P3xHistory.watch(applicationContext, player)
         P3xStats.watch(applicationContext, player)
+        p3xFade = P3xCrossfade(applicationContext, player.exoPlayer).also { it.start() }
         lastPlayedManager.allowSavingState = false
         libraryTreeLoader = LibraryTreeLoader(
             this,
@@ -864,6 +904,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         prefs.unregisterOnSharedPreferenceChangeListener(this)
         // Important: this must happen before sending stop() as that changes state ENDED -> IDLE
         lastPlayedManager.save()
+        p3xFade?.release()
         scope.cancel()
         endedWorkaroundPlayer!!.stop()
         handler.removeCallbacks(timer)
@@ -1688,7 +1729,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
+        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && p3xFade?.switching != true) {
             hapticTick()
         }
         if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {

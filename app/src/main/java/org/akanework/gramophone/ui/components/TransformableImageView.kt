@@ -122,11 +122,32 @@ class TransformableImageView @JvmOverloads constructor(
         }
     }
 
+    private val fadePaint = android.graphics.Paint().apply {
+        xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT)
+    }
+    private var fadeHeight = 0
+
     override fun onDraw(canvas: Canvas) {
         if (shouldClip) {
             canvas.clipPath(path)
         }
+        if (id != org.akanework.gramophone.R.id.full_sheet_cover || height == 0) {
+            super.onDraw(canvas)
+            return
+        }
+        // the bottom 18% melts into the blurred background
+        val top = height * 0.82f
+        if (fadeHeight != height) {
+            fadeHeight = height
+            fadePaint.shader = android.graphics.LinearGradient(
+                0f, top, 0f, height.toFloat(), 0, 0xFF000000.toInt(),
+                android.graphics.Shader.TileMode.CLAMP
+            )
+        }
+        val save = canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null)
         super.onDraw(canvas)
+        canvas.drawRect(0f, top, width.toFloat(), height.toFloat(), fadePaint)
+        canvas.restoreToCount(save)
     }
 
     companion object {

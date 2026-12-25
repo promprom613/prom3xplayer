@@ -60,6 +60,8 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
     private val fullPlayer by lazy { (parent.parent as ViewGroup)
         .findViewById<FullBottomSheet>(R.id.full_player)!! }
 
+    private var p3xOffsetLabel: android.widget.TextView? = null
+
     init {
         ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
             val myInsets = insets.getInsets(
@@ -105,9 +107,10 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
             // TODO https://github.com/androidx/media/issues/1578
             override fun getCurrentPosition(): ULong =
                 if (waitingForSeek > 0) waitingForSeekPos else
-                GramophonePlaybackService.instanceForWidgetAndLyricsOnly
-                    ?.endedWorkaroundPlayer?.currentPosition?.toULong()
-                    ?: (context as MainActivity).getPlayer()?.currentPosition?.toULong() ?: 0uL
+                ((GramophonePlaybackService.instanceForWidgetAndLyricsOnly
+                    ?.endedWorkaroundPlayer?.currentPosition
+                    ?: (context as MainActivity).getPlayer()?.currentPosition ?: 0L) + p3xOffset())
+                    .coerceAtLeast(0L).toULong()
 
             override fun isPlaying() = (context as MainActivity).getPlayer()?.isPlaying == true
 
@@ -120,7 +123,8 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
                 waitingForSeek = max(0, waitingForSeek) + 1
                 waitingForSeekPos = position
                 (GramophonePlaybackService.instanceForWidgetAndLyricsOnly?.endedWorkaroundPlayer
-                    ?: (context as MainActivity).getPlayer())?.seekTo(position.toLong())
+                    ?: (context as MainActivity).getPlayer())
+                    ?.seekTo((position.toLong() - p3xOffset()).coerceAtLeast(0L))
             }
 
             override fun setPlayWhenReady(play: Boolean) {
@@ -170,6 +174,7 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
             adapter!!.callback = cb
             adapter!!.updateLyrics(lyrics)
         }
+        p3xOffsetBar()
     }
 
     private fun updateFullPlayerVisibility() {
@@ -236,7 +241,67 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
             createView()
     }
 
+    private fun p3xId() = (context as MainActivity).getPlayer()?.currentMediaItem?.mediaId
+    private fun p3xOffset() = org.akanework.gramophone.logic.P3xLyricOffset.get(context, p3xId())
+
+    private var p3xArt: android.net.Uri? = null
+    private var p3xBack: android.graphics.drawable.Drawable? = null
+
+    private fun p3xDecorate() {
+        if (!isShown) return
+        p3xOffsetLabel?.text = "${p3xOffset()} ms"
+        val uri = (context as MainActivity).getPlayer()?.currentMediaItem?.mediaMetadata?.artworkUri
+        if (uri == p3xArt) {
+            if (p3xBack != null && background !== p3xBack) background = p3xBack
+            return
+        }
+        p3xArt = uri
+        ArtBlur.load(context, uri) { d ->
+            p3xBack = d?.let {
+                android.graphics.drawable.LayerDrawable(arrayOf(
+                    it, android.graphics.drawable.ColorDrawable(0xA6000000.toInt())
+                ))
+            }
+            if (p3xBack != null) background = p3xBack
+        }
+    }
+
+    private fun p3xOffsetBar() {
+        val d = resources.displayMetrics.density
+        val row = android.widget.LinearLayout(context)
+        fun chip(s: String, change: Long?) = android.widget.TextView(context).also {
+            it.text = s
+            it.textSize = 14f
+            it.setTextColor(android.graphics.Color.WHITE)
+            it.gravity = android.view.Gravity.CENTER
+            it.minWidth = (72 * d).toInt()
+            it.setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt())
+            it.setBackgroundColor(0x99000000.toInt())
+            it.setOnClickListener {
+                val id = p3xId() ?: return@setOnClickListener
+                org.akanework.gramophone.logic.P3xLyricOffset.set(
+                    context, id, if (change == null) 0L else p3xOffset() + change
+                )
+                p3xDecorate()
+                newView?.postInvalidateOnAnimation()
+                updateLyricPositionFromPlaybackPos()
+            }
+            row.addView(it)
+        }
+        chip("−50", -50L)
+        p3xOffsetLabel = chip("0 ms", null) // tap = reset
+        chip("+50", 50L)
+        addView(row, LayoutParams(-2, -2, android.view.Gravity.BOTTOM or android.view.Gravity.END)
+            .apply { bottomMargin = (56 * d).toInt(); rightMargin = (16 * d).toInt() })
+    }
+
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        if (isVisible) post { p3xDecorate() }
+    }
+
     fun updateLyricPositionFromPlaybackPos() {
+        p3xDecorate()
         adapter?.updateLyricPositionFromPlaybackPos()
         newView?.updateLyricPositionFromPlaybackPos()
     }

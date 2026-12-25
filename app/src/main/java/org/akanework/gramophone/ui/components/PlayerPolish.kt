@@ -199,7 +199,8 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
     )
 
     private val views: Views? = build()
-    private val lyricView: TextView? = sheet.findViewById(R.id.p3x_lyric_line)
+    private val lyricView: TextView? = sheet.findViewById<TextView>(R.id.p3x_lyric_line)
+        ?.also { v -> v.setOnClickListener { sheet.p3xOpenLyrics() } }
     private val lyricHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private var lyrics: SemanticLyrics? = null
     private var lyricsFor: String? = null
@@ -646,6 +647,9 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
 
     // words and lines light up this many ms before their time stamp
     private val LYRIC_LEAD = 200L
+    private fun p3xOffset() = org.akanework.gramophone.logic.P3xLyricOffset.get(
+        activity, activity.getPlayer()?.currentMediaItem?.mediaId
+    )
     private var wordRanges: List<W> = emptyList()
     private var wordApplied = 0
     private var lineReadyAt = 0L
@@ -691,7 +695,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         if (lyricState != 2 || wordRanges.isEmpty()) return
         if (P3xFx.queueActive) return
         if (android.os.SystemClock.uptimeMillis() < lineReadyAt) return
-        val pos = (activity.getPlayer()?.currentPosition ?: return) + LYRIC_LEAD
+        val pos = (activity.getPlayer()?.currentPosition ?: return) + LYRIC_LEAD + p3xOffset()
         var lit = 0
         for (w in wordRanges) if (w.begin <= pos) lit++ else break
         if (lit == wordApplied) return
@@ -717,7 +721,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
     fun updateLyricLine() {
         if (lyricState != 2) return
         val syn = lyrics as? SemanticLyrics.SyncedLyrics ?: return
-        val pos = ((activity.getPlayer()?.currentPosition ?: return) + LYRIC_LEAD)
+        val pos = ((activity.getPlayer()?.currentPosition ?: return) + LYRIC_LEAD + p3xOffset())
             .coerceAtLeast(0L).toULong()
         var idx = -1
         for (i in syn.text.indices) {

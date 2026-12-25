@@ -192,10 +192,7 @@ class PlaylistAdapter(
                 }
 
                 R.id.add_to_queue -> {
-                    val mediaController = mainActivity.getPlayer()
-                    mediaController?.addMediaItems(
-                        item.songList,
-                    )
+                    org.akanework.gramophone.logic.P3xQueues.add(mainActivity, item.songList)
                 }
 
                 R.id.change_cover -> {

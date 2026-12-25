@@ -59,6 +59,24 @@ class BehaviorSettingsFragment : BasePreferenceFragment() {
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.settings_behavior, rootKey)
+        findPreference<androidx.preference.Preference>("p3x_xfade_length")?.setOnPreferenceClickListener {
+            val prefs = preferenceManager.sharedPreferences!!
+            val slider = com.google.android.material.slider.Slider(requireContext()).apply {
+                valueFrom = 5f
+                valueTo = 30f
+                stepSize = 1f
+                value = (prefs.getInt("p3x_xfade_ms", 3000) / 100).coerceIn(5, 30).toFloat()
+                setLabelFormatter { "${it / 10f} s" }
+            }
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle("Crossfade duration")
+                .setView(slider)
+                .setPositiveButton(android.R.string.ok) { _, _ ->
+                    prefs.edit().putInt("p3x_xfade_ms", slider.value.toInt() * 100).apply()
+                }
+                .show()
+            true
+        }
     }
 
     /** Shows the library as a list and sets the chosen song as ringtone / notification sound. */

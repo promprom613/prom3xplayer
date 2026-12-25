@@ -104,6 +104,8 @@ abstract class EditSongAdapter(
         super.onViewRecycled(holder)
     }
 
+    /** The queue turns this off: there a long press selects and only the handle drags. */
+    protected open val longPressDrag = true
     abstract override fun getItemCount(): Int
     abstract fun startDrag(holder: ViewHolder)
     abstract fun onClick(pos: Int)
@@ -120,7 +122,7 @@ abstract class EditSongAdapter(
             ItemTouchHelper.START or ItemTouchHelper.END
         ) {
         override fun isLongPressDragEnabled(): Boolean {
-            return disableDrag?.value != true
+            return disableDrag?.value != true && longPressDrag
         }
 
         override fun isItemViewSwipeEnabled(): Boolean {
