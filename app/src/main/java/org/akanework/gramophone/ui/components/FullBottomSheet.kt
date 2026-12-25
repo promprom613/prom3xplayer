@@ -1678,7 +1678,11 @@ class FullBottomSheet
         p3xUpdatePlaylistLabel(mediaItem)
         // liking rewrites the item (same song, playlist changed): do not redo cover, colors and
         // title, that is what made the repeat button flicker
-        val p3xKey = mediaItem?.let { it.mediaId + "|" + it.mediaMetadata.artworkUri }
+        val p3xKey = mediaItem?.let {
+            it.mediaId + "|" + it.mediaMetadata.artworkUri + "|" + it.mediaMetadata.title +
+                    "|" + it.mediaMetadata.artist
+        }
+        p3xShown = p3xKey
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED &&
             p3xKey != null && p3xKey == p3xLastTransitionId) {
             return
@@ -1705,7 +1709,7 @@ class FullBottomSheet
             ) {
                 // skipping fast: only the song you stop on gets its colors analysed
                 // the swipe release already started this song's colors: no second pass
-                val p3xDone = p3xKey == p3xEarlyKey && p3xNow - p3xEarlyAt < 1500L
+                val p3xDone = mediaItem?.let { it.mediaId + "|" + it.mediaMetadata.artworkUri } == p3xEarlyKey && p3xNow - p3xEarlyAt < 1500L
                 p3xEarlyKey = null
                 if (!p3xDone) {
                     if (p3xRapid) postDelayed(p3xColorRun, 160L) else addColorScheme()
@@ -1767,11 +1771,23 @@ class FullBottomSheet
                 (mediaMetadata.userRating as? HeartRating)?.isHeart == true
         }
         bottomSheetFavoriteButton.addOnCheckedChangeListener(this) // see onCheckedChanged
+        instance?.currentMediaItem?.let {
+            val now = instance?.currentMediaItem?.mediaId
+            val key = it.mediaId + "|" + it.mediaMetadata.artworkUri + "|" +
+                    it.mediaMetadata.title + "|" + it.mediaMetadata.artist
+            if (p3xShown?.startsWith("$now|") == true && p3xShown != key)
+                onMediaItemTransition(it, Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
+        }
     }
+
+    private var p3xShown: String? = null
 
     private fun updateDuration() {
         val duration = instance?.contentDuration?.let { if (it == C.TIME_UNSET) null else it }
             ?: instance?.currentMediaItem?.mediaMetadata?.durationMs
+        p3xSeek?.mark = org.akanework.gramophone.logic.P3xResume.mark(
+            instance?.currentMediaItem?.mediaId, duration ?: 0L
+        )
         if (duration != null && duration.toInt() != bottomSheetFullSeekBar.max) {
             bottomSheetFullDuration.setTextAnimation(
                 CalculationUtils.convertDurationToTimeStamp(duration)

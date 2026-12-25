@@ -31,6 +31,22 @@ object P3xSleep {
             setTextColor(Color.WHITE)
             setPadding(dp(16), 0, dp(16), dp(10))
         })
+        box.addView(TextView(a).apply {
+            text = "When this song ends"
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            setPadding(dp(16), dp(13), dp(16), dp(13))
+            setOnClickListener {
+                a.getPlayer()?.sendCustomCommand(
+                    SessionCommand(GramophonePlaybackService.SERVICE_SET_TIMER, Bundle.EMPTY).apply {
+                        customExtras.putInt("duration", 0)
+                        customExtras.putBoolean("pauseOnEnd", true)
+                        customExtras.putBoolean("powerOff", true)
+                    }, Bundle.EMPTY
+                )
+                dialog.dismiss()
+            }
+        })
         for (m in minutes) {
             box.addView(TextView(a).apply {
                 text = if (m == 0) "Off (cancel timer)" else "$m minutes"

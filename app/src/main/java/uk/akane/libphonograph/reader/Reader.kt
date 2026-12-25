@@ -328,18 +328,25 @@ internal object Reader {
                 // We need to add blacklisted songs to idMap as they can be referenced by playlist
                 if (skip && idMap == null && pathMap == null) continue
                 val id = it.getLong(idColumn)
-                val title = it.getString(titleColumn) ?: path ?: it.getString(fileName)!!
+                val p3xEdit = org.akanework.gramophone.logic.P3xEdits.get(context, "MediaStore:$id")
+                val title = org.akanework.gramophone.logic.P3xEdits.text(p3xEdit, "t") ?: it.getString(titleColumn) ?: path
+                        ?: it.getString(fileName)!!
                 val artist: String?
                 val hasNoMetadata: Boolean
-                it.getStringOrNullIfThrow(artistColumn).let {
-                    hasNoMetadata = it == MediaStore.UNKNOWN_STRING || it == null
-                    artist = if (hasNoMetadata) null else it
+                it.getStringOrNullIfThrow(artistColumn).let { raw ->
+                    val edited = org.akanework.gramophone.logic.P3xEdits.text(p3xEdit, "a")
+                    hasNoMetadata = edited == null && (raw == MediaStore.UNKNOWN_STRING || raw == null)
+                    artist = edited ?: if (hasNoMetadata) null else raw
                 }
-                val album = it.getStringOrNullIfThrow(albumColumn)
+                val album = org.akanework.gramophone.logic.P3xEdits.text(p3xEdit, "l") ?: it.getStringOrNullIfThrow(albumColumn)
                 val albumArtist = it.getStringOrNullIfThrow(albumArtistColumn)
                 val year = it.getIntOrNullIfThrow(yearColumn).let { v -> if (v == 0) null else v }
-                val albumId = it.getLongOrNullIfThrow(albumIdColumn)
-                val artistId = it.getLongOrNullIfThrow(artistIdColumn)
+                val albumId = org.akanework.gramophone.logic.P3xEdits.text(p3xEdit, "l")
+                    ?.let { n -> org.akanework.gramophone.logic.P3xEdits.fakeId(n) }
+                    ?: it.getLongOrNullIfThrow(albumIdColumn)
+                val artistId = org.akanework.gramophone.logic.P3xEdits.text(p3xEdit, "a")
+                    ?.let { n -> org.akanework.gramophone.logic.P3xEdits.fakeId(n) }
+                    ?: it.getLongOrNullIfThrow(artistIdColumn)
                 val mimeType = it.getStringOrNull(mimeTypeColumn) // is null for directories
                 var discNumber = discNumberColumn?.let { col -> it.getIntOrNullIfThrow(col) }
                 var trackNumber = it.getIntOrNullIfThrow(trackNumberColumn)
@@ -367,7 +374,8 @@ internal object Reader {
                 val dateTakenDay = if (hasImprovedMediaStore()) {
                     dateTakenParsed?.dayOfMonth
                 } else null
-                val imgUri = GramophoneAlbumArtProvider.buildSongUri(id, pathFile)
+                val imgUri = org.akanework.gramophone.logic.P3xEdits.cover(p3xEdit)
+                    ?: GramophoneAlbumArtProvider.buildSongUri(id, pathFile)
                 if (cdTrackNumber != null && trackNumber == null) {
                     cdTrackNumber.toIntOrNull()?.let {
                         trackNumber = it

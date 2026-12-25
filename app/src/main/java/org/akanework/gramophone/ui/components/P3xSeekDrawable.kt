@@ -66,6 +66,14 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
         kick()
     }
 
+    /** "you left off here": 0..1 along the bar, or -1 */
+    var mark = -1f
+        set(v) {
+            if (field == v) return
+            field = v
+            invalidateSelf()
+        }
+
     private var accent = 0xFFB388FF.toInt()
     private var frac = 0f
     private var press = 0f
@@ -194,6 +202,13 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
             12 -> electric(c, left, right, cy, x, grow)
             13 -> compact(c, left, right, cy, x, grow)
             else -> extra(c, left, right, cy, x, grow)
+        }
+        if (mark >= 0f) {
+            val mx = left + r + mark * (w - 2 * r)
+            p.shader = null
+            p.style = Paint.Style.FILL
+            p.color = 0xFFFFFFFF.toInt()
+            c.drawRect(mx - dp(1f), cy - dp(8f), mx + dp(1f), cy + dp(8f), p)
         }
         kick()
     }

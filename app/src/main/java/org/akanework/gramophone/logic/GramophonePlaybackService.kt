@@ -551,6 +551,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         player.exoPlayer.setShuffleOrder(CircularShuffleOrder(player, 0, 0, Random.nextLong()))
         lastPlayedManager = LastPlayedManager(this, player)
         P3xHistory.watch(applicationContext, player)
+        P3xStats.watch(applicationContext, player)
         lastPlayedManager.allowSavingState = false
         libraryTreeLoader = LibraryTreeLoader(
             this,
@@ -1124,11 +1125,13 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
                     val duration = customCommand.customExtras.getInt("duration")
                     val pauseOnEnd = customCommand.customExtras.getBoolean("pauseOnEnd")
                     if (duration > 0) {
+                        // a pending "when this song ends" is replaced by the new timer
+                        this.endedWorkaroundPlayer!!.exoPlayer.pauseAtEndOfMediaItems = false
                         timerPauseOnEnd = pauseOnEnd
                         timerPowerOff = customCommand.customExtras.getBoolean("powerOff")
                         timerDuration = SystemClock.elapsedRealtime() + duration
                     } else {
-                        timerPowerOff = false
+                        timerPowerOff = pauseOnEnd && customCommand.customExtras.getBoolean("powerOff")
                         val currentPauseOnEnd = this.endedWorkaroundPlayer!!.exoPlayer.pauseAtEndOfMediaItems
                         this.endedWorkaroundPlayer!!.exoPlayer.pauseAtEndOfMediaItems = pauseOnEnd
                         if (timerDuration != null) {
@@ -1406,6 +1409,13 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         }
         if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
             this.endedWorkaroundPlayer?.exoPlayer?.pauseAtEndOfMediaItems = false
+            if (timerPowerOff && timerDuration == null) {
+                // "sleep when this song ends": same switch-off as the timed one
+                timerPowerOff = false
+                setPausedByVolume(false)
+                this.controller?.shuffleModeEnabled = false
+                handler.post { pauseAllPlayersAndStopSelf() }
+            }
             mediaSession!!.broadcastCustomCommand(
                 SessionCommand(SERVICE_TIMER_CHANGED, Bundle.EMPTY),
                 Bundle.EMPTY

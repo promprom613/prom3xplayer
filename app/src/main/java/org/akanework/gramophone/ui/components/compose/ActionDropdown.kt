@@ -66,7 +66,8 @@ fun ActionDropdown(
         DropdownMenu(
             expanded = menuExpanded,
             onDismissRequest = { menuExpanded = false },
-            modifier = Modifier.widthIn(min = 172.dp)
+            modifier = Modifier.widthIn(min = 172.dp),
+            containerColor = androidx.compose.ui.graphics.Color.Black
         ) {
             actions.forEach { item ->
                 Column {
@@ -75,7 +76,7 @@ fun ActionDropdown(
                             actions = item.secondaryDropdown,
                             onDismiss = { menuExpanded = false },
                             modifier = Modifier
-                                .background(MaterialTheme.colorScheme.surfaceColorAtElevation(16.dp))
+                                .background(androidx.compose.ui.graphics.Color.Black)
                         ) {
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -84,9 +85,10 @@ fun ActionDropdown(
                                     .fillMaxWidth()
                             ) {
 //                                item.leadingIcon?.invoke()
-                                Icon(Icons.Rounded.ChevronLeft, null)
+                                Icon(Icons.Rounded.ChevronLeft, null, tint = androidx.compose.ui.graphics.Color.White)
                                 Text(
                                     text = item.title,
+                                    color = androidx.compose.ui.graphics.Color.White,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Normal
                                 )
@@ -94,6 +96,10 @@ fun ActionDropdown(
                         }
                     } else {
                         DropdownMenuItem(
+                            colors = androidx.compose.material3.MenuDefaults.itemColors(
+                                textColor = androidx.compose.ui.graphics.Color.White,
+                                leadingIconColor = androidx.compose.ui.graphics.Color.White
+                            ),
                             leadingIcon = item.leadingIcon,
                             text = {
                                 Text(

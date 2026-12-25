@@ -232,6 +232,14 @@ class PreviewBottomSheet(
         }
     }
 
+    // a tag or cover edit of the playing song does not always count as a new item
+    override fun onMediaMetadataChanged(mediaMetadata: androidx.media3.common.MediaMetadata) {
+        val item = instance?.currentMediaItem ?: return
+        if (item.mediaMetadata.title?.toString() != bottomSheetPreviewTitle.text?.toString() ||
+            item.mediaMetadata.artworkUri != lastArt
+        ) onMediaItemTransition(item, Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
+    }
+
     override fun onMediaItemTransition(
         mediaItem: MediaItem?,
         reason: @Player.MediaItemTransitionReason Int

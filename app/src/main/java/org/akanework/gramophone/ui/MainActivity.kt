@@ -1001,6 +1001,24 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    private var p3xSongCover: ((android.net.Uri) -> Unit)? = null
+    private val p3xPickSong =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            val done = p3xSongCover
+            p3xSongCover = null
+            if (uri != null) done?.invoke(uri)
+        }
+
+    /** Lets the user pick a picture from the gallery for one song. */
+    fun p3xPickSongCover(done: (android.net.Uri) -> Unit) {
+        p3xSongCover = done
+        try {
+            p3xPickSong.launch("image/*")
+        } catch (e: Exception) {
+            P3xToast.makeText(this, R.string.p3x_cover_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private var p3xTutorialShown = false
 
     /** Shows the walkthrough once, the first time the app is opened and ready for use. */

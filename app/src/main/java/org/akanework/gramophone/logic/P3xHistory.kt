@@ -93,7 +93,27 @@ object P3xHistory {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(18), dp(18), dp(18), 0)
             }
-            column.addView(text(26f, Color.WHITE).apply { this.text = "History" })
+            val historyPage = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
+            val pages = FrameLayout(a)
+            val tabs = LinearLayout(a).apply { gravity = Gravity.BOTTOM }
+            val historyTab = text(26f, Color.WHITE).apply { this.text = "History" }
+            val statsTab = text(20f, Color.GRAY).apply {
+                this.text = "Stats"; setPadding(dp(20), 0, dp(12), 0)
+            }
+            var stats: View? = null
+            fun page(showStats: Boolean) {
+                if (showStats && stats == null) stats = P3xStatsPage.build(a).also { pages.addView(it) }
+                stats?.visibility = if (showStats) View.VISIBLE else View.GONE
+                historyPage.visibility = if (showStats) View.GONE else View.VISIBLE
+                historyTab.setTextColor(if (showStats) Color.GRAY else Color.WHITE)
+                statsTab.setTextColor(if (showStats) Color.WHITE else Color.GRAY)
+            }
+            historyTab.setOnClickListener { page(false) }
+            statsTab.setOnClickListener { page(true) }
+            tabs.addView(historyTab)
+            tabs.addView(statsTab)
+            column.addView(tabs)
+            pages.addView(historyPage)
             val list = ListView(a).apply { divider = null }
             val adapter = object : BaseAdapter() {
                 override fun getCount() = rows.size
@@ -157,7 +177,7 @@ object P3xHistory {
                 setOnClickListener { prefs(a).edit().clear().apply(); dialog.dismiss() }
             }
             opts.addView(clear)
-            column.addView(if (all.isEmpty()) text(14f, Color.LTGRAY).apply {
+            historyPage.addView(if (all.isEmpty()) text(14f, Color.LTGRAY).apply {
                 text = "Nothing yet. Songs show up after 30 seconds."
                 setPadding(0, dp(10), 0, dp(10))
             } else HorizontalScrollView(a).apply { isHorizontalScrollBarEnabled = false; addView(opts) })
@@ -172,7 +192,8 @@ object P3xHistory {
                     dialog.dismiss()
                 }
             }
-            column.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
+            historyPage.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
+            column.addView(pages, LinearLayout.LayoutParams(-1, 0, 1f))
             panel.addView(column, FrameLayout.LayoutParams(-1, -1))
             val root = FrameLayout(a).apply { setOnClickListener { dialog.dismiss() } }
             root.addView(panel, FrameLayout.LayoutParams(-1, -1, Gravity.CENTER).apply {
