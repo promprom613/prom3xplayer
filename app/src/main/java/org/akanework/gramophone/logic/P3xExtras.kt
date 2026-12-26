@@ -20,6 +20,18 @@ import org.akanework.gramophone.ui.MainActivity
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+/**
+ * Is the finger on this view? Compares screen coordinates on both sides: getGlobalVisibleRect is
+ * window based and is off by the cutout / status bar when the window starts below it.
+ */
+fun View.p3xUnder(ev: MotionEvent, slack: Float = 0f): Boolean {
+    if (!isShown) return false
+    val p = IntArray(2)
+    getLocationOnScreen(p)
+    return ev.rawX >= p[0] - slack && ev.rawX < p[0] + width * scaleX + slack &&
+            ev.rawY >= p[1] - slack && ev.rawY < p[1] + height * scaleY + slack
+}
+
 private fun p3xPopup(a: MainActivity, build: (LinearLayout, Dialog) -> Unit) {
     val d = a.resources.displayMetrics.density
     fun dp(v: Int) = (v * d).toInt()
@@ -189,6 +201,9 @@ class P3xScrub(
 object P3xRails {
     private fun rail(a: MainActivity): View? = a.findViewById<View>(R.id.p3x_rail)?.parent as? View
     private var inside = false
+    private var hidden = false
+    private var downX = 0f
+    private var downY = 0f
     private var show: Runnable? = null
 
     fun touch(a: MainActivity, ev: MotionEvent) {
@@ -201,15 +216,27 @@ object P3xRails {
         v.pivotY = v.height / 2f
         v.scaleX = if (small) 0.75f else 1f
         v.scaleY = v.scaleX
+        // a tap never moves the rail (it used to slide away before the click landed):
+        // it only gets out of the way once a finger that started elsewhere really moves
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 show?.let { v.removeCallbacks(it) }
-                val r = android.graphics.Rect()
-                inside = v.getGlobalVisibleRect(r) && r.contains(ev.rawX.toInt(), ev.rawY.toInt())
-                if (inside) reveal(v) else v.animate().alpha(0f)
-                    .translationX(v.width.toFloat()).setDuration(160).withLayer().start()
+                inside = v.p3xUnder(ev, 16f * res.displayMetrics.density)
+                downX = ev.rawX
+                downY = ev.rawY
+                if (inside) reveal(v)
             }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (!inside) {
+            MotionEvent.ACTION_MOVE -> {
+                val slop = android.view.ViewConfiguration.get(a).scaledTouchSlop
+                if (!inside && !hidden &&
+                    (abs(ev.rawX - downX) > slop || abs(ev.rawY - downY) > slop)
+                ) {
+                    hidden = true
+                    v.animate().alpha(0f).translationX(v.width.toFloat()).setDuration(160)
+                        .withLayer().start()
+                }
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (hidden) {
                 val r = Runnable { reveal(v) }
                 show = r
                 v.postDelayed(r, 500L)
@@ -218,6 +245,7 @@ object P3xRails {
     }
 
     private fun reveal(v: View) {
+        hidden = false
         v.animate().alpha(1f).translationX(0f).setDuration(180).withLayer().start()
     }
 }

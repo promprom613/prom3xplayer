@@ -134,6 +134,7 @@ import org.akanework.gramophone.logic.getBooleanStrict
 import org.akanework.gramophone.logic.getIntStrict
 import org.akanework.gramophone.logic.getLyrics
 import org.akanework.gramophone.logic.getTimer
+import org.akanework.gramophone.logic.p3xUnder
 import org.akanework.gramophone.logic.playOrPause
 import org.akanework.gramophone.logic.setTextAnimation
 import org.akanework.gramophone.logic.setTimer
@@ -2160,10 +2161,7 @@ class FullBottomSheet
         if (!bottomSheetLyricButton.isChecked) bottomSheetLyricButton.performClick()
     }
 
-    private fun p3xHit(v: View, ev: MotionEvent): Boolean {
-        val r = android.graphics.Rect()
-        return v.isShown && v.getGlobalVisibleRect(r) && r.contains(ev.rawX.toInt(), ev.rawY.toInt())
-    }
+    private fun p3xHit(v: View, ev: MotionEvent) = v.p3xUnder(ev)
 
     private val p3xScrub by lazy {
         org.akanework.gramophone.logic.P3xScrub(
@@ -2199,23 +2197,22 @@ class FullBottomSheet
     private fun p3xEmptySide(ev: MotionEvent): Int {
         val title: TextView = bottomSheetFullTitle
         val artist: TextView = bottomSheetFullSubtitle
-        val r = android.graphics.Rect()
-        for (t in listOf(title, artist)) {
-            if (!t.getGlobalVisibleRect(r) || ev.rawY < r.top || ev.rawY > r.bottom) continue
-            val w = t.paint.measureText(t.text.toString()).coerceAtMost(r.width().toFloat())
-            val gravity = android.view.Gravity.getAbsoluteGravity(t.gravity, t.layoutDirection) and
-                    android.view.Gravity.HORIZONTAL_GRAVITY_MASK
-            val left = when {
-                gravity == android.view.Gravity.CENTER_HORIZONTAL ||
-                        t.textAlignment == View.TEXT_ALIGNMENT_CENTER -> r.centerX() - w / 2
-                gravity == android.view.Gravity.RIGHT -> r.right - w
-                else -> r.left.toFloat() + t.paddingLeft
-            }
-            val pad = 12 * resources.displayMetrics.density
-            if (ev.rawX >= left - pad && ev.rawX <= left + w + pad) return 0
-            return if (ev.rawX < width / 2f) -1 else 1
-        }
-        return 0
+        if (!title.isShown) return 0
+        val d = resources.displayMetrics.density
+        val at = IntArray(2)
+        // one solid band from just above the title to just below the artist: no dead gaps
+        artist.getLocationOnScreen(at)
+        val bottom = at[1] + artist.height + 8 * d
+        title.getLocationOnScreen(at)
+        val top = at[1] - 8 * d
+        if (ev.rawY < top || ev.rawY > bottom) return 0
+        val t = if (ev.rawY <= at[1] + title.height) title else artist
+        t.getLocationOnScreen(at)
+        // both lines are centered; on the words themselves a tap still opens album / artist
+        val w = t.paint.measureText(t.text.toString()).coerceAtMost(t.width.toFloat())
+        val center = at[0] + t.width / 2f
+        if (kotlin.math.abs(ev.rawX - center) <= w / 2 + 12 * d) return 0
+        return if (ev.rawX < center) -1 else 1
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
@@ -2227,18 +2224,23 @@ class FullBottomSheet
             c.recycle()
         }
         if (p3xScrub.handle(ev, cancel)) return true
+        val dtap = !bottomSheetLyricButton.isChecked &&
+                androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean("p3x_dtap", true)
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
             p3xTapX = ev.rawX
             p3xTapY = ev.rawY
-        } else if (ev.actionMasked == MotionEvent.ACTION_UP && !bottomSheetLyricButton.isChecked &&
-            androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
-                .getBoolean("p3x_dtap", true)
-        ) {
-            val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop
+            if (dtap && p3xEmptySide(ev) != 0) {
+                // nothing clickable may be under the finger: claim it, or the UP never arrives
+                super.dispatchTouchEvent(ev)
+                return true
+            }
+        } else if (ev.actionMasked == MotionEvent.ACTION_UP && dtap) {
+            val slop = 2 * android.view.ViewConfiguration.get(context).scaledTouchSlop
             val side = if (kotlin.math.abs(ev.rawX - p3xTapX) < slop &&
                 kotlin.math.abs(ev.rawY - p3xTapY) < slop) p3xEmptySide(ev) else 0
             if (side != 0) {
-                if (side == p3xTapSide && ev.eventTime - p3xTapTime < 320L) {
+                if (side == p3xTapSide && ev.eventTime - p3xTapTime < 350L) {
                     instance?.let { p ->
                         val end = if (p.duration > 0) p.duration else Long.MAX_VALUE
                         p.seekTo((p.currentPosition + side * 10_000L).coerceIn(0L, end))

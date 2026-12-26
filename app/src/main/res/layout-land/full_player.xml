@@ -1,0 +1,714 @@
+<?xml version="1.0" encoding="utf-8"?><!-- Full Player Layout -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/full_player"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    tools:parentTag="androidx.constraintlayout.widget.ConstraintLayout">
+
+    <ImageView
+        android:id="@+id/bg_blur"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <View
+        android:id="@+id/bg_dim"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="#A6000000"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <View
+        android:id="@+id/bg_bottom_fade"
+        android:layout_width="0dp"
+        android:layout_height="140dp"
+        android:background="@drawable/fade_bottom"
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"/>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/slide_down"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_marginStart="24dp"
+        android:background="@drawable/rp_buttons"
+        android:contentDescription="@string/expand_less"
+        android:visibility="gone"
+        app:icon="@drawable/ic_expand_more"
+        app:iconGravity="textStart"
+        app:iconPadding="0dp"
+        app:iconSize="52dp"
+        app:iconTint="?attr/colorOnSurface"
+        app:layout_constraintBottom_toTopOf="@id/album_cover_frame"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.0"
+        app:tooltipText="@string/expand_less" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/playback_speed"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_marginEnd="24dp"
+        android:background="@drawable/rp_buttons"
+        android:contentDescription="@string/playback_speed"
+        android:visibility="gone"
+        app:icon="@drawable/ic_speed"
+        app:iconGravity="textStart"
+        app:iconPadding="0dp"
+        app:iconSize="52dp"
+        app:iconTint="?attr/colorOnSurface"
+        app:layout_constraintBottom_toTopOf="@id/album_cover_frame"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="1.0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.0"
+        app:tooltipText="@string/playback_speed" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/timer"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:background="@drawable/rp_buttons"
+        android:checkable="true"
+        android:contentDescription="@string/timer"
+        android:saveEnabled="false"
+        android:visibility="gone"
+        app:icon="@drawable/sl_check_timer"
+        app:iconGravity="textStart"
+        app:iconPadding="0dp"
+        app:iconSize="52dp"
+        app:iconTint="?attr/colorOnSurface"
+        app:layout_constraintBottom_toTopOf="@id/album_cover_frame"
+        app:layout_constraintEnd_toStartOf="@id/playback_speed"
+        app:layout_constraintHorizontal_bias="1.0"
+        app:layout_constraintStart_toEndOf="@id/slide_down"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.0"
+        app:toggleCheckedStateOnClick="false"
+        app:tooltipText="@string/timer" />
+
+    <View
+        android:id="@+id/swipe_scrim"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:alpha="0"
+        android:background="#FF000000"
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="@id/album_cover_frame"
+        app:layout_constraintEnd_toEndOf="@id/album_cover_frame"
+        app:layout_constraintStart_toStartOf="@id/album_cover_frame"
+        app:layout_constraintTop_toTopOf="@id/album_cover_frame" />
+
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/p3x_split"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        app:layout_constraintGuide_percent="0.46" />
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/album_cover_frame"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:cardBackgroundColor="@android:color/transparent"
+        app:cardCornerRadius="0dp"
+        app:layout_constraintDimensionRatio="1:1"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:strokeWidth="0dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginBottom="12dp"
+        android:layout_marginTop="8dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toStartOf="@id/p3x_split">
+
+        <org.akanework.gramophone.ui.components.TransformableImageView
+            android:id="@+id/full_sheet_cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/dialog_album"
+            android:scaleType="centerCrop"
+            app:srcCompat="@drawable/ic_default_cover" />
+
+    </com.google.android.material.card.MaterialCardView>
+
+    <ImageView
+        android:id="@+id/ghost_cover_prev"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:visibility="invisible"
+        app:layout_constraintBottom_toBottomOf="@id/album_cover_frame"
+        app:layout_constraintEnd_toEndOf="@id/album_cover_frame"
+        app:layout_constraintStart_toStartOf="@id/album_cover_frame"
+        app:layout_constraintTop_toTopOf="@id/album_cover_frame" />
+
+    <ImageView
+        android:id="@+id/ghost_cover_next"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:visibility="invisible"
+        app:layout_constraintBottom_toBottomOf="@id/album_cover_frame"
+        app:layout_constraintEnd_toEndOf="@id/album_cover_frame"
+        app:layout_constraintStart_toStartOf="@id/album_cover_frame"
+        app:layout_constraintTop_toTopOf="@id/album_cover_frame" />
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/controls"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="0dp"
+        android:gravity="center_vertical"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="@id/p3x_split"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <FrameLayout
+            android:id="@+id/p3x_lyric_box"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_marginHorizontal="52dp"
+            android:layout_marginBottom="0dp"
+            android:translationY="-18dp"
+            app:layout_constraintBottom_toTopOf="@id/textLayout"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <TextView
+                android:id="@+id/p3x_lyric_line"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:maxLines="2"
+                android:shadowColor="#99000000"
+                android:shadowDx="0"
+                android:shadowDy="1"
+                android:shadowRadius="4"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp" />
+
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/p3x_in_playlist"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="80dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#B3FFFFFF"
+            android:textSize="11sp"
+            android:visibility="gone"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <ImageView
+            android:id="@+id/p3x_add"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="14dp"
+            android:layout_marginTop="4dp"
+            android:contentDescription="@string/p3x_add_to_playlist"
+            android:padding="10dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/p3x_add"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:tint="@android:color/white"/>
+
+        <ImageView
+            android:id="@+id/p3x_heart"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginEnd="14dp"
+            android:contentDescription="@string/playlist_favourite"
+            android:padding="10dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/p3x_heart"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:tint="@android:color/white"/>
+
+        <LinearLayout
+            android:id="@+id/textLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginBottom="4dp"
+            android:gravity="center"
+            android:minHeight="0dp"
+            android:orientation="vertical"
+            app:layout_constraintBottom_toTopOf="@id/slider"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/p3x_lyric_box">
+
+            <org.akanework.gramophone.ui.components.MarqueeTextView
+                android:id="@+id/full_song_name"
+                android:layout_width="match_parent"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif"
+                android:gravity="center"
+                android:scrollbars="none"
+                android:textColor="?colorPrimary"
+                android:textSize="24sp"
+                app:textFontWeight="500"
+                tools:text="Artifiction"/>
+
+            <org.akanework.gramophone.ui.components.MarqueeTextView
+                android:id="@+id/full_song_artist"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:fontFamily="sans-serif"
+                android:gravity="center"
+                android:scrollbars="none"
+                android:textColor="?colorSecondary"
+                android:textSize="19sp"
+                app:textFontWeight="500"
+                tools:text="Artifiction" />
+
+            <TextView
+                android:id="@+id/full_song_details"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp"
+                tools:text="Album name  ·  2008" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/ghost_text_prev"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:alpha="0"
+            android:gravity="center"
+            android:minHeight="70dp"
+            android:orientation="vertical"
+            app:layout_constraintBottom_toBottomOf="@id/textLayout"
+            app:layout_constraintEnd_toEndOf="@id/textLayout"
+            app:layout_constraintStart_toStartOf="@id/textLayout"
+            app:layout_constraintTop_toTopOf="@id/textLayout">
+
+            <org.akanework.gramophone.ui.components.MarqueeTextView
+                android:id="@+id/ghost_title_prev"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:fontFamily="sans-serif"
+                android:gravity="center"
+                android:scrollbars="none"
+                android:textSize="24sp"/>
+
+            <org.akanework.gramophone.ui.components.MarqueeTextView
+                android:id="@+id/ghost_artist_prev"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:fontFamily="sans-serif"
+                android:gravity="center"
+                android:scrollbars="none"
+                android:textSize="19sp" />
+
+            <TextView
+                android:id="@+id/ghost_details_prev"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textSize="13sp" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/ghost_text_next"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:alpha="0"
+            android:gravity="center"
+            android:minHeight="70dp"
+            android:orientation="vertical"
+            app:layout_constraintBottom_toBottomOf="@id/textLayout"
+            app:layout_constraintEnd_toEndOf="@id/textLayout"
+            app:layout_constraintStart_toStartOf="@id/textLayout"
+            app:layout_constraintTop_toTopOf="@id/textLayout">
+
+            <org.akanework.gramophone.ui.components.MarqueeTextView
+                android:id="@+id/ghost_title_next"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:fontFamily="sans-serif"
+                android:gravity="center"
+                android:scrollbars="none"
+                android:textSize="24sp"/>
+
+            <org.akanework.gramophone.ui.components.MarqueeTextView
+                android:id="@+id/ghost_artist_next"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:fontFamily="sans-serif"
+                android:gravity="center"
+                android:scrollbars="none"
+                android:textSize="19sp" />
+
+            <TextView
+                android:id="@+id/ghost_details_next"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:ellipsize="end"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textSize="13sp" />
+
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/slider"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginHorizontal="23dp"
+            android:layout_marginBottom="0.5dp"
+            app:layout_constraintBottom_toTopOf="@id/duration_frame"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/textLayout">
+
+            <SeekBar
+                android:id="@+id/slider_squiggly"
+                style="@style/MediaPlayer.ProgressBar"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/position_slider"
+                android:maxHeight="48dp"
+                android:minHeight="48dp"
+                android:progress="0"
+                android:thumbTint="?attr/colorPrimary"
+                android:visibility="gone"
+                app:labelBehavior="gone"
+                tools:ignore="DuplicateClickableBoundsCheck"
+                tools:progress="20"
+                tools:visibility="visible" />
+
+            <com.google.android.material.slider.Slider
+                android:id="@+id/slider_vert"
+                style="@style/Widget.Material3.Slider.Legacy"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:contentDescription="@string/position_slider"
+                android:value="0"
+                android:valueTo="1"
+                android:visibility="gone"
+                app:labelBehavior="gone"
+                app:thumbElevation="0dp"
+                app:thumbHeight="20dp"
+                app:thumbWidth="20dp"
+                app:trackHeight="5dp"
+                tools:value="0.5"
+                tools:visibility="visible" />
+
+        </FrameLayout>
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/duration_frame"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="36dp"
+            app:layout_constraintBottom_toTopOf="@id/sheet_mid_button"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/slider"
+            app:layout_constraintVertical_bias="0.0">
+
+            <TextView
+                android:id="@+id/position"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="start"
+                android:fontFamily="sans-serif"
+                android:text="@string/default_time"
+                android:textColor="?colorOnSurfaceVariant"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:textFontWeight="600" />
+
+            <TextView
+                android:id="@+id/quality_details"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:drawablePadding="4dp"
+                android:fontFamily="sans-serif"
+                android:gravity="center"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="12sp"
+                app:drawableTint="?attr/colorOnSurfaceVariant"
+                app:layout_constrainedWidth="true"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/duration"
+                app:layout_constraintStart_toEndOf="@id/position"
+                app:layout_constraintTop_toTopOf="parent"
+                app:textFontWeight="600"
+                tools:drawableStartCompat="@drawable/ic_high_res"
+                tools:text="16-bit / 44.1KHz / 2ch" />
+
+            <TextView
+                android:id="@+id/duration"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:fontFamily="sans-serif"
+                android:text="@string/default_time"
+                android:textColor="?colorOnSurfaceVariant"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:textFontWeight="600" />
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sheet_mid_button"
+            android:translationY="-18dp"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:layout_centerHorizontal="true"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_flat_ripple"
+            android:contentDescription="@string/play"
+            android:insetLeft="0dp"
+            android:insetTop="0dp"
+            android:insetRight="0dp"
+            android:insetBottom="0dp"
+            app:backgroundTint="?attr/colorSecondaryContainer"
+            app:icon="@drawable/ic_play_arrow_filled"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="64dp"
+            app:iconTint="?attr/colorPrimary"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/duration_frame"
+            app:tooltipText="@string/play"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sheet_loop"
+            android:translationY="-18dp"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:background="@drawable/bg_flat_ripple"
+            android:checkable="true"
+            android:contentDescription="@string/repeat_mode"
+            android:insetLeft="0dp"
+            android:insetTop="0dp"
+            android:insetRight="0dp"
+            android:insetBottom="0dp"
+            android:saveEnabled="false"
+            app:icon="@drawable/ic_repeat"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="64dp"
+            app:iconTint="@color/sl_check_button"
+            app:layout_constraintBottom_toBottomOf="@id/sheet_mid_button"
+            app:layout_constraintEnd_toStartOf="@id/sheet_mid_button"
+            app:layout_constraintHorizontal_bias="0.38"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/sheet_mid_button"
+            app:tooltipText="@string/repeat_mode"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/playlist"
+            android:translationY="-18dp"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:background="@drawable/bg_flat_ripple"
+            android:contentDescription="@string/p3x_more"
+            android:insetLeft="0dp"
+            android:insetTop="0dp"
+            android:insetRight="0dp"
+            android:insetBottom="0dp"
+            app:icon="@drawable/ic_more_vert_alt"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="45dp"
+            android:padding="0dp"
+            app:iconTint="?attr/colorOnSurface"
+            app:layout_constraintBottom_toBottomOf="@id/sheet_mid_button"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintHorizontal_bias="0.62"
+            app:layout_constraintStart_toEndOf="@id/sheet_mid_button"
+            app:layout_constraintTop_toTopOf="@id/sheet_mid_button"
+            app:tooltipText="@string/p3x_more"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sheet_previous_song"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:background="@drawable/rp_buttons_dynamic"
+            android:contentDescription="@string/skip_previous"
+            android:insetLeft="0dp"
+            android:insetTop="0dp"
+            android:insetRight="0dp"
+            android:insetBottom="0dp"
+            android:visibility="gone"
+            app:icon="@drawable/ic_skip_previous"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="64dp"
+            app:iconTint="?attr/colorOnSurface"
+            app:layout_constraintBottom_toBottomOf="@id/sheet_mid_button"
+            app:layout_constraintEnd_toStartOf="@id/sheet_mid_button"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/sheet_mid_button"
+            app:tooltipText="@string/skip_previous"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sheet_next_song"
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:background="@drawable/rp_buttons_dynamic"
+            android:contentDescription="@string/skip_next"
+            android:insetLeft="0dp"
+            android:insetTop="0dp"
+            android:insetRight="0dp"
+            android:insetBottom="0dp"
+            android:visibility="gone"
+            app:icon="@drawable/ic_skip_next"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="64dp"
+            app:iconTint="?attr/colorOnSurface"
+            app:layout_constraintBottom_toBottomOf="@id/sheet_mid_button"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toEndOf="@id/sheet_mid_button"
+            app:layout_constraintTop_toTopOf="@id/sheet_mid_button"
+            app:tooltipText="@string/skip_next"/>
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <LinearLayout
+        android:id="@+id/actionBar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="14dp"
+        android:gravity="end"
+        android:paddingStart="24dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="4dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="@id/controls"
+        app:layout_constraintStart_toStartOf="@id/controls">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/lyrics"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/rp_buttons"
+            android:checkable="true"
+            android:contentDescription="@string/dialog_lyrics"
+            android:insetLeft="0dp"
+            android:insetTop="0dp"
+            android:insetRight="0dp"
+            android:insetBottom="0dp"
+            android:saveEnabled="false"
+            android:visibility="gone"
+            app:icon="@drawable/ic_article"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="48dp"
+            app:iconTint="?attr/colorOnSurface"
+            app:tooltipText="@string/dialog_lyrics" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sheet_random"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/rp_buttons"
+            android:checkable="true"
+            android:contentDescription="@string/shuffle"
+            android:insetLeft="0dp"
+            android:insetTop="0dp"
+            android:insetRight="0dp"
+            android:insetBottom="0dp"
+            android:saveEnabled="false"
+            android:visibility="gone"
+            app:icon="@drawable/ic_shuffle"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="48dp"
+            app:iconTint="@color/sl_check_button"
+            app:tooltipText="@string/shuffle" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/favor"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/rp_buttons"
+            android:checkable="true"
+            android:contentDescription="@string/playlist_favourite"
+            android:insetLeft="0dp"
+            android:insetTop="0dp"
+            android:insetRight="0dp"
+            android:insetBottom="0dp"
+            android:saveEnabled="false"
+            android:visibility="gone"
+            app:icon="@drawable/sl_check_fav"
+            app:iconGravity="textStart"
+            app:iconPadding="0dp"
+            app:iconSize="48dp"
+            app:iconTint="@color/sl_fav_button"
+            app:tooltipText="@string/playlist_favourite" />
+
+    </LinearLayout>
+
+</merge>
