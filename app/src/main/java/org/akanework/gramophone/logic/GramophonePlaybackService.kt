@@ -274,9 +274,19 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
     private fun p3xQueuesChanged() {
         for (controller in mediaSession!!.connectedControllers) {
             mediaSession!!.sendCustomCommand(
-                controller, buildMqCustomCommand(CLIENT_QB_REFRESH_ALL, null), Bundle.EMPTY
+                controller, p3xRefreshCommand(), Bundle.EMPTY
             )
         }
+    }
+
+    private fun p3xRefreshCommand() = SessionCommand(CLIENT_QB_REFRESH_ALL, Bundle.EMPTY).apply {
+        customExtras.putBinder(
+            "activeQueue", MultiQueueList(listOf(endedWorkaroundPlayer!!.getActiveQueue()))
+        )
+        customExtras.putBinder(
+            "inactiveQueues",
+            MultiQueueList(qb.getInactiveQueues().map { it.copy(queue = ArrayList()) })
+        )
     }
 
     /** [queueId] -1 makes a new, pinned queue. */

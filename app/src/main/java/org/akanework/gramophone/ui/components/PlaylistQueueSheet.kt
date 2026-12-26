@@ -431,12 +431,12 @@ class PlaylistQueueSheet(
             qHead = p3xOpened && ev.rawY >= loc[1] && ev.rawY <= loc[1] + queueHead.height
         } else if (qHead && ev.actionMasked == android.view.MotionEvent.ACTION_UP) {
             val dx = ev.rawX - qX
-            if (kotlin.math.abs(dx) > 90 * resources.displayMetrics.density &&
+            if (kotlin.math.abs(dx) > 90 * context.resources.displayMetrics.density &&
                 kotlin.math.abs(dx) > 2 * kotlin.math.abs(ev.rawY - qY) &&
                 org.akanework.gramophone.logic.GramophonePlaybackService
                     .instanceForWidgetAndLyricsOnly?.p3xStepQueue(dx < 0) == true
             ) {
-                performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+                queueHead.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
                 val c = android.view.MotionEvent.obtain(ev)
                 c.action = android.view.MotionEvent.ACTION_CANCEL
                 p3xHideTouch(c)
