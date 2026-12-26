@@ -77,7 +77,7 @@ jobs:
         run: |
           apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
           echo "$apk"
-          for mark in p3x_dtap "batch 64"; do
+          for mark in p3x_dtap "batch 65"; do
             n=$(unzip -p "$apk" 'classes*.dex' | grep -ac "$mark" || true)
             echo "$mark: $n"
             [ "$n" -gt 0 ] || { echo "::error::APK is missing '$mark'"; exit 1; }

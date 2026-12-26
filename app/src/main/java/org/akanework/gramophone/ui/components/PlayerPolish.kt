@@ -376,19 +376,10 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         }
     }
 
-    /** The square cover hides the blur behind it: skip those pixels (about 45% of the blur). */
+    /** The blur is always drawn whole: a clipped strip showed up as soon as the cover moved. */
     private fun clipBg() {
         val v = views ?: return
-        val c = v.coverFrame
-        val cookie = androidx.preference.PreferenceManager
-            .getDefaultSharedPreferences(sheet.context).getBoolean("cookie_cover", false)
-        // The clip cuts whole rows, so only when the cover spans the full width (portrait). The
-        // bottom 19% of the cover is see-through, the blur has to stay behind that part.
-        val top = if (!cookie && c.radius == 0f && c.height > 0 && c.top <= v.bg.top &&
-            c.width >= sheet.width - sheet.paddingLeft - sheet.paddingRight
-        ) c.bottom - (c.height * 0.19f).toInt() - v.bg.top else 0
-        val r = if (top > 0) Rect(0, top, v.bg.width, v.bg.height) else null
-        if (v.bg.clipBounds != r) v.bg.clipBounds = r
+        if (v.bg.clipBounds != null) v.bg.clipBounds = null
     }
 
     private fun fixMargins() {
@@ -1013,7 +1004,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         // covers dip through black: outgoing dies fast, incoming rises slowly, black underlay shows
         val outA = Math.pow((1f - pa).toDouble(), 1.7).toFloat()
         val inA = Math.pow(pa.toDouble(), 1.7).toFloat()
-        v.scrim?.alpha = minOf(1f, pa * 6f)
+        v.scrim?.alpha = 0f // a black underlay made the soft edge pop in afterwards
         v.lyricBox?.alpha = 1f - pa
         if (committing) {
             // the real views are already being updated to the new song: hide them and slide a

@@ -90,7 +90,7 @@ class PlaylistQueueSheet(
 
     init {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
-        mqEnabled = Flags.MQ_PREVIEW && prefs.getBooleanStrict("mq_preview", true)
+        mqEnabled = Flags.MQ_UI && prefs.getBooleanStrict("mq_preview", true)
 
         setContentView(R.layout.playlist_bottom_sheet)
 
@@ -146,6 +146,15 @@ class PlaylistQueueSheet(
         p3xSheet = sheetView
         p3xScrim = scrimView
         p3xSetupRing()
+        findViewById<View>(R.id.queue_switch)?.setOnClickListener { v ->
+            val s = org.akanework.gramophone.logic.GramophonePlaybackService
+                .instanceForWidgetAndLyricsOnly ?: return@setOnClickListener
+            if (s.p3xQueueNames().isNotEmpty() && s.p3xStepQueue(false)) {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
+            } else {
+                org.akanework.gramophone.logic.P3xQueues.hint(activity)
+            }
+        }
         queueHead.apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
             setContent {
@@ -179,7 +188,7 @@ class PlaylistQueueSheet(
                         )
                     this@PlaylistQueueSheet.mqState = mqState
                     val pagerState = rememberPagerState(
-                        initialPage = if (Flags.MQ_PREVIEW) 0 else 1,
+                        initialPage = if (Flags.MQ_UI) 0 else 1,
                         pageCount = { 2 }
                     )
 
@@ -763,7 +772,12 @@ class PlaylistQueueSheet(
         override val longPressDrag = false
 
         private val p3xRedraw = object : org.akanework.gramophone.logic.P3xRefreshable {
-            override fun p3xRefresh() = notifyItemRangeChanged(0, itemCount)
+            override fun p3xRefresh() {
+                queueHead.visibility =
+                    if (org.akanework.gramophone.logic.P3xSelection.items.isEmpty()) View.VISIBLE
+                    else View.INVISIBLE
+                notifyItemRangeChanged(0, itemCount)
+            }
         }
 
         private fun p3xToggle(position: Int) {

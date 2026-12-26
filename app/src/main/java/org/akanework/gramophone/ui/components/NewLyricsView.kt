@@ -747,6 +747,25 @@ class NewLyricsView(context: Context, attrs: AttributeSet?) : ScrollingView2(con
         invalidate()
     }
 
+    /** Line-synced lyrics have no word times: spread the line over its words by length. */
+    private fun p3xWords(line: SemanticLyrics.LyricLine, text: String): List<SemanticLyrics.Word>? {
+        val found = Regex("\\S+").findAll(text).toList()
+        if (found.isEmpty()) return null
+        val start = line.start.toLong()
+        val total = found.sumOf { it.value.length }
+        var span = line.end.toLong() - start
+        if (span <= 300L) span = 3000L
+        span = span.coerceAtMost(1200L + 160L * total) // a solo must not slow the words down
+        val rtl = findBidirectionalBarriers(text).firstOrNull()?.second == true
+        var done = 0
+        return found.map { m ->
+            val from = start + span * done / total
+            done += m.value.length
+            val to = (start + span * done / total - 1).coerceAtLeast(from)
+            SemanticLyrics.Word(from.toULong()..to.toULong(), m.range, rtl)
+        }
+    }
+
     fun buildSpForMeasure(lyrics: SemanticLyrics?, width: Int): Pair<IntArray, List<SbItem>> {
         val lines =
             lyrics?.unsyncedText ?: listOf(context.getString(R.string.no_lyric_found) to null)
@@ -765,7 +784,8 @@ class NewLyricsView(context: Context, attrs: AttributeSet?) : ScrollingView2(con
                             lastNonTranslated.timeRange, 0..<syncedLine.text.length,
                             findBidirectionalBarriers(syncedLine.text).firstOrNull()?.second == true
                         )
-                    ) else null
+                    ) else if (syncedLine != null && !syncedLine.isTranslated)
+                    p3xWords(syncedLine, it.first) else null
             val sb = SpannableStringBuilder(it.first)
             val speaker = syncedLine?.speaker ?: it.second
             val align =

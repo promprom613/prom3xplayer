@@ -17,6 +17,7 @@ class P3xDragSelect(
     private var x = 0f
     private var y = 0f
     private var speed = 0
+    private var startY = Float.NaN
     private var scrolling = false
 
     private val scroll = object : Runnable {
@@ -34,6 +35,7 @@ class P3xDragSelect(
     fun arm(position: Int) {
         val item = songs().getOrNull(position) ?: return
         anchor = position
+        startY = Float.NaN
         last = position
         value = P3xSelection.has(item.mediaId)
         before = P3xSelection.items.keys.toSet()
@@ -41,7 +43,8 @@ class P3xDragSelect(
     }
 
     private fun extend() {
-        val child = rv.findChildViewUnder(x.coerceIn(1f, rv.width - 1f), y) ?: return
+        val low = (rv.height - rv.paddingBottom - 1f).coerceAtLeast(1f)
+        val child = rv.findChildViewUnder(x.coerceIn(1f, rv.width - 1f), y.coerceIn(1f, low)) ?: return
         val holder = rv.getChildViewHolder(child)
         if (holder.bindingAdapter !== adapter) return
         val now = holder.bindingAdapterPosition
@@ -63,11 +66,15 @@ class P3xDragSelect(
                 x = e.x
                 y = e.y
                 val d = rv.resources.displayMetrics.density
-                val edge = 72 * d
+                if (startY.isNaN()) startY = y
+                // a wide zone at each end; the deeper the thumb, the faster (squared)
+                val edge = 190 * d
                 val bottom = rv.height - rv.paddingBottom
+                val up = ((edge - y) / edge).coerceIn(0f, 1.3f)
+                val down = ((y - bottom + edge) / edge).coerceIn(0f, 1.3f)
                 speed = when {
-                    y < edge -> -(((edge - y) / edge).coerceAtMost(1f) * 14 * d).toInt()
-                    y > bottom - edge -> (((y - bottom + edge) / edge).coerceAtMost(1f) * 14 * d).toInt()
+                    up > 0f && y < startY - 12 * d -> -(up * up * 52 * d).toInt()
+                    down > 0f && y > startY + 12 * d -> (down * down * 52 * d).toInt()
                     else -> 0
                 }
                 extend()

@@ -382,9 +382,26 @@ class FullBottomSheet
     private var p3xNoCoverUntil = 0L
     private val p3xPrefetchRun = Runnable {
         val c = instance ?: return@Runnable
-        if (!c.hasNextMediaItem()) return@Runnable
-        val u = c.getMediaItemAt(c.nextMediaItemIndex).mediaMetadata.artworkUri ?: return@Runnable
-        ArtBlur.load(context, u) { }
+        val t = c.currentTimeline
+        if (t.isEmpty) return@Runnable
+        val repeat = if (c.repeatMode == Player.REPEAT_MODE_ALL) Player.REPEAT_MODE_ALL
+            else Player.REPEAT_MODE_OFF
+        for (forward in listOf(true, false)) {
+            var i = c.currentMediaItemIndex
+            for (step in 0 until 2) {
+                i = if (forward) t.getNextWindowIndex(i, repeat, c.shuffleModeEnabled)
+                    else t.getPreviousWindowIndex(i, repeat, c.shuffleModeEnabled)
+                if (i == C.INDEX_UNSET) break
+                val u = c.getMediaItemAt(i).mediaMetadata.artworkUri ?: continue
+                ArtBlur.load(context, u) { }
+                val w = bottomSheetFullCover.width
+                val h = bottomSheetFullCover.height
+                if (w > 0 && h > 0) context.imageLoader.enqueue(
+                    coil3.request.ImageRequest.Builder(context).data(u).size(w, h)
+                        .scale(Scale.FILL).build()
+                )
+            }
+        }
     }
     private val p3xCoverAction = Runnable {
         if (android.os.SystemClock.uptimeMillis() < p3xNoCoverUntil) return@Runnable
@@ -1678,7 +1695,7 @@ class FullBottomSheet
         org.akanework.gramophone.logic.P3xPerf.timedPhase("song_change", 1800L)
         org.akanework.gramophone.logic.P3xBoost.poke(context, 1800L)
         removeCallbacks(p3xPrefetchRun)
-        postDelayed(p3xPrefetchRun, 2500L)
+        postDelayed(p3xPrefetchRun, 500L)
         p3xSetLiked((mediaItem?.mediaMetadata?.userRating as? HeartRating)?.isHeart == true)
         p3xUpdatePlaylistLabel(mediaItem)
         // liking rewrites the item (same song, playlist changed): do not redo cover, colors and

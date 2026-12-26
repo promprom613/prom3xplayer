@@ -41,5 +41,6 @@ object Flags {
 
     // Multiple queues
     const val MQ_PREVIEW = true
+    const val MQ_UI = false // upstream queue manager UI: crashes, keep hidden
     const val MQ_ALWAYS_SHOW_QUEUE_ID = false
 }

@@ -103,6 +103,11 @@ object P3xSpeed {
 
 /** "Add to queue" asks which queue. */
 object P3xQueues {
+    fun hint(a: MainActivity) = p3xPopup(a) { box, dialog ->
+        box.p3xLine("No second queue yet", 18f)
+        box.p3xLine("Select songs, then ⋮ > Add to queue > New queue") { dialog.dismiss() }
+    }
+
     fun add(a: MainActivity, items: List<MediaItem>) {
         val player = a.getPlayer() ?: return
         val service = GramophonePlaybackService.instanceForWidgetAndLyricsOnly
@@ -202,6 +207,8 @@ object P3xRails {
     private fun rail(a: MainActivity): View? = a.findViewById<View>(R.id.p3x_rail)?.parent as? View
     private var inside = false
     private var hidden = false
+    private var lastScroll = 0L
+    private var scrollWatched: java.lang.ref.WeakReference<View>? = null
     private var downX = 0f
     private var downY = 0f
     private var show: Runnable? = null
@@ -209,6 +216,12 @@ object P3xRails {
     fun touch(a: MainActivity, ev: MotionEvent) {
         val v = rail(a) ?: return
         val res = a.resources
+        if (scrollWatched?.get() !== v) {
+            scrollWatched = java.lang.ref.WeakReference(v)
+            v.viewTreeObserver.addOnScrollChangedListener {
+                lastScroll = android.os.SystemClock.uptimeMillis()
+            }
+        }
         // short landscape screens: smaller rails
         val small = res.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
                 res.configuration.screenHeightDp < 480
@@ -243,9 +256,16 @@ object P3xRails {
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (hidden) {
-                val r = Runnable { reveal(v) }
+                val r = object : Runnable {
+                    override fun run() {
+                        // a fling keeps scrolling after the finger left
+                        if (android.os.SystemClock.uptimeMillis() - lastScroll < 250L)
+                            v.postDelayed(this, 100L)
+                        else reveal(v)
+                    }
+                }
                 show = r
-                v.postDelayed(r, 500L)
+                v.postDelayed(r, 300L)
             }
         }
     }

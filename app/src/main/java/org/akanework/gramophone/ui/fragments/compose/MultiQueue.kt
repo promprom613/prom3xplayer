@@ -703,12 +703,12 @@ fun QueueRoot(
                 .fillMaxWidth()
                 .padding(bottom = 20.dp),
             beyondViewportPageCount = 1,
-            userScrollEnabled = Flags.MQ_PREVIEW && !mqState.expanded
+            userScrollEnabled = Flags.MQ_UI && !mqState.expanded
         ) { page ->
             when (page) {
                 0 -> {
-                    if (!Flags.MQ_PREVIEW) return@HorizontalPager
-                    if (Flags.MQ_PREVIEW && landscapeMode) {
+                    if (!Flags.MQ_UI) return@HorizontalPager
+                    if (Flags.MQ_UI && landscapeMode) {
                         QueueInfo(
                             mqState = mqState,
                             mqEnabled = mqEnabled,
@@ -736,7 +736,7 @@ fun QueueRoot(
             }
         }
 
-        if (!Flags.MQ_PREVIEW) return
+        if (!Flags.MQ_UI) return
         Row(
             horizontalArrangement = Arrangement.Center,
             modifier = Modifier

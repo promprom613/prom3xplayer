@@ -57,4 +57,17 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 
+    <ImageButton
+        android:id="@+id/queue_switch"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_marginStart="24dp"
+        android:background="@drawable/p3x_round_dark"
+        android:contentDescription="@string/p3x_queue_switch"
+        android:scaleType="center"
+        android:src="@drawable/p3x_swap"
+        app:layout_constraintBottom_toBottomOf="@id/queue_ring"
+        app:layout_constraintStart_toEndOf="@id/queue_ring"
+        app:layout_constraintTop_toTopOf="@id/queue_ring" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

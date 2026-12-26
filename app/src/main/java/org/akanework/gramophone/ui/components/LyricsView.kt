@@ -249,6 +249,14 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
 
     private fun p3xDecorate() {
         if (!isShown) return
+        val accent = org.akanework.gramophone.logic.P3xAccent.color
+        newView?.updateHighlightColor(accent) // both do nothing when unchanged
+        newView?.updateHighlightTlColor(accent)
+        if (highlightTextColor != accent) {
+            highlightTextColor = accent
+            highlightTlTextColor = accent
+            adapter?.updateTextColor(defaultTextColor, accent)
+        }
         p3xOffsetLabel?.text = "${p3xOffset()} ms"
         val uri = (context as MainActivity).getPlayer()?.currentMediaItem?.mediaMetadata?.artworkUri
         if (uri == p3xArt) {
@@ -321,8 +329,8 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
         newColor: Int, newHighlightColor: Int, newHighlightTlColor: Int
     ) {
         defaultTextColor = 0xFFFFFFFF.toInt() // lyrics are always white
-        highlightTextColor = 0xFFFFFFFF.toInt()
-        highlightTlTextColor = 0xFFFFFFFF.toInt()
+        highlightTextColor = org.akanework.gramophone.logic.P3xAccent.color
+        highlightTlTextColor = highlightTextColor
         adapter?.updateTextColor(defaultTextColor, highlightTextColor)
         newView?.updateTextColor(
             defaultTextColor, highlightTextColor, highlightTlTextColor
@@ -336,13 +344,13 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
     }
 
     fun updateHighlightColor(newHighlightColor: Int) {
-        highlightTextColor = newHighlightColor
+        highlightTextColor = org.akanework.gramophone.logic.P3xAccent.color
         adapter?.updateTextColor(defaultTextColor, highlightTextColor)
         newView?.updateHighlightColor(highlightTextColor)
     }
 
     fun updateHighlightTlColor(newHighlightTlColor: Int) {
-        highlightTlTextColor = newHighlightTlColor
+        highlightTlTextColor = org.akanework.gramophone.logic.P3xAccent.color
         newView?.updateHighlightTlColor(highlightTlTextColor)
     }
 }
