@@ -131,7 +131,11 @@ class TransformableImageView @JvmOverloads constructor(
         if (shouldClip) {
             canvas.clipPath(path)
         }
-        if (id != org.akanework.gramophone.R.id.full_sheet_cover || height == 0) {
+        // the swipe ghosts too, so the incoming picture already arrives faded
+        if (height == 0 || id != org.akanework.gramophone.R.id.full_sheet_cover &&
+            id != org.akanework.gramophone.R.id.ghost_cover_prev &&
+            id != org.akanework.gramophone.R.id.ghost_cover_next
+        ) {
             super.onDraw(canvas)
             return
         }

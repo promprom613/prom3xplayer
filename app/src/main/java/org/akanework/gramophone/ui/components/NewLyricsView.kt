@@ -280,6 +280,9 @@ class NewLyricsView(context: Context, attrs: AttributeSet?) : ScrollingView2(con
         translationBackgroundTextPaint.typeface = typeface
     }
 
+    /** lines recorded in the "already sung" color */
+    private val pastLines = HashSet<Int>()
+
     override fun onDrawForChild(canvas: Canvas) {
         posForRender = instance.getCurrentPosition().also {
             if (posForRender > it && posForRender - it < 1000uL)
@@ -562,13 +565,15 @@ class NewLyricsView(context: Context, attrs: AttributeSet?) : ScrollingView2(con
             val col = if (!culled) {
                 val highlightColorForLine = if (it.line?.isTranslated == true)
                     highlightTlTextColor else highlightTextColor
+                val pastColor = ColorUtils.blendARGB(
+                    org.akanework.gramophone.logic.P3xAccent.color, Color.BLACK, 0.2f)
                 if (inColorAnim) ColorUtils.blendARGB(
                     if (scaleOutProgress in 0f..1f) highlightColorForLine else
                         defaultTextColor,
                     if (scaleInProgress in 0f..1f && gradientProgress == Float
                             .NEGATIVE_INFINITY
                     ) highlightColorForLine
-                    else defaultTextColor,
+                    else if (scaleOutProgress in 0f..1f) pastColor else defaultTextColor,
                     scaleColorInterpolator.getInterpolation(
                         if (scaleOutProgress in 0f..1f
                         ) scaleOutProgress else scaleInProgress
@@ -649,6 +654,12 @@ class NewLyricsView(context: Context, attrs: AttributeSet?) : ScrollingView2(con
                         hasValidCachedNode = false
                     }
                 }
+                val past = it.line != null && posForRender > fadeOutEnd && !highlight
+                if (past != (i in pastLines)) hasValidCachedNode = false
+                val paint = it.layout.paint
+                val normalColor = paint.color
+                if (past) paint.color = ColorUtils.blendARGB(
+                    org.akanework.gramophone.logic.P3xAccent.color, Color.BLACK, 0.2f)
                 if (hasRenderNodes()) {
                     if (!hasValidCachedNode) {
                         node!!.setPosition(0, 0, width.toInt(),
@@ -656,11 +667,13 @@ class NewLyricsView(context: Context, attrs: AttributeSet?) : ScrollingView2(con
                         val canvas = node.beginRecording()
                         it.layout.draw(canvas)
                         node.endRecording()
+                        if (past) pastLines.add(i) else pastLines.remove(i)
                     }
                     canvas.drawRenderNode(node!!)
                 } else {
                     it.layout.draw(canvas)
                 }
+                paint.color = normalColor
                 if (highlight || !alignmentNormal)
                     canvas.restore()
             }

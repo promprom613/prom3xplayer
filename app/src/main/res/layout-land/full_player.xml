@@ -150,7 +150,7 @@
 
     </com.google.android.material.card.MaterialCardView>
 
-    <ImageView
+    <org.akanework.gramophone.ui.components.TransformableImageView
         android:id="@+id/ghost_cover_prev"
         android:layout_width="0dp"
         android:layout_height="0dp"
@@ -162,7 +162,7 @@
         app:layout_constraintStart_toStartOf="@id/album_cover_frame"
         app:layout_constraintTop_toTopOf="@id/album_cover_frame" />
 
-    <ImageView
+    <org.akanework.gramophone.ui.components.TransformableImageView
         android:id="@+id/ghost_cover_next"
         android:layout_width="0dp"
         android:layout_height="0dp"

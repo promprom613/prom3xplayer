@@ -2142,7 +2142,8 @@ class FullBottomSheet
         }
     }
 
-    fun p3xLyricsOpen(): Boolean = bottomSheetLyricButton.isChecked
+    // the button stays "checked" after lyrics are closed with back, so ask the view itself
+    fun p3xLyricsOpen(): Boolean = bottomSheetFullLyricView.visibility == VISIBLE
 
     /** Double tap on the cover: like / unlike. */
     fun p3xDoubleTapLike() {
@@ -2158,7 +2159,7 @@ class FullBottomSheet
     }
 
     fun p3xOpenLyrics() {
-        if (!bottomSheetLyricButton.isChecked) bottomSheetLyricButton.performClick()
+        if (!p3xLyricsOpen()) bottomSheetLyricButton.callOnClick()
     }
 
     private fun p3xHit(v: View, ev: MotionEvent) = v.p3xUnder(ev)
@@ -2167,7 +2168,7 @@ class FullBottomSheet
         org.akanework.gramophone.logic.P3xScrub(
             this,
             allowed = { ev ->
-                !bottomSheetLyricButton.isChecked && listOf<View>(
+                !p3xLyricsOpen() && listOf<View>(
                     bottomSheetFullControllerButton, bottomSheetFullPreviousButton,
                     bottomSheetFullNextButton, bottomSheetFullSeekBar
                 ).none { p3xHit(it, ev) }
@@ -2224,7 +2225,22 @@ class FullBottomSheet
             c.recycle()
         }
         if (p3xScrub.handle(ev, cancel)) return true
-        val dtap = !bottomSheetLyricButton.isChecked &&
+        // a generous target around the lyric line: 12dp extra on every side
+        if (ev.actionMasked == MotionEvent.ACTION_UP && !p3xLyricsOpen()) {
+            val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop
+            val line = findViewById<View>(R.id.p3x_lyric_line)
+            if (line != null && ev.eventTime - ev.downTime < 400L &&
+                kotlin.math.abs(ev.rawX - p3xTapX) < slop &&
+                kotlin.math.abs(ev.rawY - p3xTapY) < slop &&
+                line.p3xUnder(ev, 12 * resources.displayMetrics.density) &&
+                p3xEmptySide(ev) == 0 && !bottomSheetFullTitle.p3xUnder(ev)
+            ) {
+                cancel()
+                p3xOpenLyrics()
+                return true
+            }
+        }
+        val dtap = !p3xLyricsOpen() &&
                 androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
                     .getBoolean("p3x_dtap", true)
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {

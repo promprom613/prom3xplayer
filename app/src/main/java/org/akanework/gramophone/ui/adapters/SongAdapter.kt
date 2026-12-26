@@ -303,6 +303,8 @@ class SongAdapter(
     override fun onAttachedToRecyclerView(recyclerView: MyRecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
         LikedSongs.addListener(likedListener)
+        p3xDrag = org.akanework.gramophone.logic.P3xDragSelect(recyclerView, this) { getSongList() }
+            .also { recyclerView.addOnItemTouchListener(it) }
         org.akanework.gramophone.logic.PendingNext.addListener(pendingListener)
         swipeCallback = SongSwipeCallback(
             context,
@@ -322,6 +324,8 @@ class SongAdapter(
     override fun onDetachedFromRecyclerView(recyclerView: MyRecyclerView) {
         super.onDetachedFromRecyclerView(recyclerView)
         LikedSongs.removeListener(likedListener)
+        p3xDrag?.let { recyclerView.removeOnItemTouchListener(it) }
+        p3xDrag = null
         org.akanework.gramophone.logic.PendingNext.removeListener(pendingListener)
         swipeCallback?.detach(recyclerView)
         swipeCallback = null
@@ -424,6 +428,8 @@ class SongAdapter(
         super.onViewRecycled(holder)
     }
 
+    private var p3xDrag: org.akanework.gramophone.logic.P3xDragSelect? = null
+
     override fun onRowTap(item: MediaItem, position: Int): Boolean {
         if (org.akanework.gramophone.logic.P3xSelection.items.isEmpty()) return false
         org.akanework.gramophone.logic.P3xSelection.register(this)
@@ -435,6 +441,7 @@ class SongAdapter(
         org.akanework.gramophone.logic.P3xSelection.register(this)
         org.akanework.gramophone.logic.P3xSelection.toggle(item)
         org.akanework.gramophone.logic.P3xSelectionBar.ensure(mainActivity) { getSongList() }
+        p3xDrag?.arm(position)
         return true
     }
 

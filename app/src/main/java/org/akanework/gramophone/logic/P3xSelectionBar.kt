@@ -43,6 +43,7 @@ object P3xSelectionBar {
             activity = a
         }
         if (bar == null) build(a)
+        bar?.bringToFront() // above the queue sheet, which also lives in the window
         if (!observed) {
             observed = true
             a.lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
@@ -136,7 +137,7 @@ object P3xSelectionBar {
             v.layoutParams = v.layoutParams.also { it.height = top + (56 * d).toInt() }
             ins
         }
-        val root = a.findViewById<ViewGroup>(android.R.id.content)
+        val root = a.window.decorView as ViewGroup
         root.addView(
             holder, FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,

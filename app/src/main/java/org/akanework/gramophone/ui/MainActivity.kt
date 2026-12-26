@@ -172,6 +172,9 @@ class MainActivity : BaseActivity() {
      */
     override fun onCreate(savedInstanceState: Bundle?) {
         Log.i("MainActivity", "onCreate($intent)")
+        org.akanework.gramophone.logic.GramophonePlaybackService.p3xAfterSleep = {
+            finishAndRemoveTask()
+        }
         installSplashScreen().setKeepOnScreenCondition { !ready }
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(controllerViewModel)
@@ -1082,6 +1085,7 @@ class MainActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
+        org.akanework.gramophone.logic.GramophonePlaybackService.p3xAfterSleep = null
         idleHandler.removeCallbacksAndMessages(null)
         bgPrefs?.unregisterOnSharedPreferenceChangeListener(bgPrefListener)
         // https://github.com/androidx/media/issues/805

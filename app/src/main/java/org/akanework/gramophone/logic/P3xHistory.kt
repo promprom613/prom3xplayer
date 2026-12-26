@@ -94,7 +94,35 @@ object P3xHistory {
                 setPadding(dp(18), dp(18), dp(18), 0)
             }
             val historyPage = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-            val pages = FrameLayout(a)
+            var statsOpen = false
+            var chipsBottom = 0
+            var turn: (Boolean) -> Unit = {}
+            val pages = object : FrameLayout(a) {
+                private var x0 = 0f
+                private var y0 = 0f
+                private var armed = false
+                private val slop = android.view.ViewConfiguration.get(a).scaledTouchSlop
+                private fun sideways(e: android.view.MotionEvent) = armed &&
+                    kotlin.math.abs(e.x - x0) > 2 * slop &&
+                    kotlin.math.abs(e.x - x0) > 1.5f * kotlin.math.abs(e.y - y0)
+
+                override fun onInterceptTouchEvent(e: android.view.MotionEvent): Boolean {
+                    if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+                        x0 = e.x
+                        y0 = e.y
+                        // the option chips scroll sideways themselves
+                        armed = statsOpen || e.y > chipsBottom
+                        return false
+                    }
+                    return e.actionMasked == android.view.MotionEvent.ACTION_MOVE && sideways(e)
+                }
+
+                override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
+                    if (e.actionMasked == android.view.MotionEvent.ACTION_UP && sideways(e))
+                        turn(e.x < x0)
+                    return true
+                }
+            }
             val tabs = LinearLayout(a).apply { gravity = Gravity.BOTTOM }
             val historyTab = text(26f, Color.WHITE).apply { this.text = "History" }
             val statsTab = text(20f, Color.GRAY).apply {
@@ -102,12 +130,14 @@ object P3xHistory {
             }
             var stats: View? = null
             fun page(showStats: Boolean) {
+                statsOpen = showStats
                 if (showStats && stats == null) stats = P3xStatsPage.build(a).also { pages.addView(it) }
                 stats?.visibility = if (showStats) View.VISIBLE else View.GONE
                 historyPage.visibility = if (showStats) View.GONE else View.VISIBLE
                 historyTab.setTextColor(if (showStats) Color.GRAY else Color.WHITE)
                 statsTab.setTextColor(if (showStats) Color.WHITE else Color.GRAY)
             }
+            turn = { page(it) }
             historyTab.setOnClickListener { page(false) }
             statsTab.setOnClickListener { page(true) }
             tabs.addView(historyTab)
@@ -133,6 +163,13 @@ object P3xHistory {
                         })
                     }
                     val p = rows[i]
+                    val now = a.getPlayer()
+                    val playing = now?.currentMediaItem?.mediaId == p[1] &&
+                        rows.indexOfFirst { it[1] == p[1] } == i
+                    val decor = row.background as? P3xRowDecor
+                        ?: P3xRowDecor(d).also { row.background = it }
+                    decor.playing = playing
+                    decor.animate = playing && now?.isPlaying == true
                     val cover = row.getChildAt(0) as ImageView
                     val lines = row.getChildAt(1) as LinearLayout
                     val sz = dp(if (small) 36 else 52)
@@ -189,10 +226,19 @@ object P3xHistory {
                     player.setMediaItem(item)
                     player.prepare()
                     player.play()
-                    dialog.dismiss()
                 }
             }
             historyPage.addView(list, LinearLayout.LayoutParams(-1, 0, 1f))
+            list.addOnLayoutChangeListener { _, _, top, _, _, _, _, _, _ -> chipsBottom = top }
+            val watcher = object : Player.Listener {
+                override fun onEvents(player: Player, events: Player.Events) {
+                    if (events.containsAny(Player.EVENT_MEDIA_ITEM_TRANSITION,
+                            Player.EVENT_IS_PLAYING_CHANGED)) adapter.notifyDataSetChanged()
+                }
+            }
+            val watched = a.getPlayer()
+            watched?.addListener(watcher)
+            dialog.setOnDismissListener { watched?.removeListener(watcher) }
             column.addView(pages, LinearLayout.LayoutParams(-1, 0, 1f))
             panel.addView(column, FrameLayout.LayoutParams(-1, -1))
             val root = FrameLayout(a).apply { setOnClickListener { dialog.dismiss() } }

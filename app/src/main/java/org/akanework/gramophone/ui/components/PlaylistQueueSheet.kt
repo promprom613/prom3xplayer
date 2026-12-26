@@ -90,7 +90,7 @@ class PlaylistQueueSheet(
 
     init {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
-        mqEnabled = Flags.MQ_PREVIEW && prefs.getBooleanStrict("mq_preview", false)
+        mqEnabled = Flags.MQ_PREVIEW && prefs.getBooleanStrict("mq_preview", true)
 
         setContentView(R.layout.playlist_bottom_sheet)
 
@@ -428,7 +428,7 @@ class PlaylistQueueSheet(
             qY = ev.rawY
             val loc = IntArray(2)
             queueHead.getLocationOnScreen(loc)
-            qHead = p3xOpened && ev.rawY >= loc[1] && ev.rawY <= loc[1] + queueHead.height
+            qHead = !mqEnabled && p3xOpened && ev.rawY >= loc[1] && ev.rawY <= loc[1] + queueHead.height
         } else if (qHead && ev.actionMasked == android.view.MotionEvent.ACTION_UP) {
             val dx = ev.rawX - qX
             if (kotlin.math.abs(dx) > 90 * context.resources.displayMetrics.density &&

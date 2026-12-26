@@ -221,7 +221,13 @@ object P3xRails {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 show?.let { v.removeCallbacks(it) }
-                inside = v.p3xUnder(ev, 16f * res.displayMetrics.density)
+                // the mini player counts as "ours": pressing or swiping it leaves the rail alone
+                val player = a.findViewById<android.view.ViewGroup>(org.akanework.gramophone.R.id.player_layout)
+                val onMini = player != null && (0 until player.childCount).any {
+                    val c = player.getChildAt(it)
+                    c is org.akanework.gramophone.ui.components.PreviewBottomSheet && c.p3xUnder(ev)
+                }
+                inside = onMini || v.p3xUnder(ev, 16f * res.displayMetrics.density)
                 downX = ev.rawX
                 downY = ev.rawY
                 if (inside) reveal(v)

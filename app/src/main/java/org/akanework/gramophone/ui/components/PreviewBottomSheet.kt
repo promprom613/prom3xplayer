@@ -162,8 +162,6 @@ class PreviewBottomSheet(
         val r = (width - paddingRight).toFloat()
         val t = paddingTop.toFloat()
         val h = 4 * density
-        linePaint.color = 0x33FFFFFF
-        canvas.drawRect(l, t, r, t + h, linePaint)
         linePaint.color = org.akanework.gramophone.logic.P3xAccent.color
         canvas.drawRect(l, t, l + (r - l) * (pos.toFloat() / length).coerceIn(0f, 1f), t + h, linePaint)
         if (p.isPlaying) postInvalidateDelayed(500L)

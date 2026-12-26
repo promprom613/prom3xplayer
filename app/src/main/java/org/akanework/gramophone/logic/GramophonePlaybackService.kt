@@ -177,6 +177,8 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
 
         const val SERVICE_POWER_OFF = "p3x_power_off"
         const val SERVICE_SET_TIMER = "set_timer"
+        /** set by the activity: close the app after a sleep-timer switch-off */
+        var p3xAfterSleep: (() -> Unit)? = null
         const val SERVICE_QUERY_TIMER = "query_timer"
         const val SERVICE_GET_AUDIO_FORMAT = "get_audio_format"
         const val SERVICE_GET_LYRICS = "get_lyrics"
@@ -318,6 +320,13 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
     private var p3xFade: P3xCrossfade? = null
 
     private var timerPowerOff = false
+    private fun p3xSleepAtEnd() {
+        if (!timerPowerOff || timerDuration != null) return
+        timerPowerOff = false
+        setPausedByVolume(false)
+        this.controller?.shuffleModeEnabled = false
+        handler.post { pauseAllPlayersAndStopSelf(); p3xAfterSleep?.invoke() }
+    }
     private val timer: Runnable = Runnable {
         if (timerPowerOff) {
             timerPowerOff = false
@@ -327,7 +336,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
                 it.pause()
             }
             timerDuration = null
-            handler.post { pauseAllPlayersAndStopSelf() }
+            handler.post { pauseAllPlayersAndStopSelf(); p3xAfterSleep?.invoke() }
             return@Runnable
         }
         if (timerPauseOnEnd) {
@@ -716,6 +725,17 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         addSession(mediaSession!!)
         controller = MediaBrowser.Builder(this, mediaSession!!.token).buildAsync().get()
         controller!!.addListener(this)
+        // also watch the real player: the last song ends as ENDED, not as "paused at end"
+        endedWorkaroundPlayer!!.exoPlayer.addListener(object : Player.Listener {
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM)
+                    handler.post { p3xSleepAtEnd() }
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED) handler.post { p3xSleepAtEnd() }
+            }
+        })
         if (controller!!.audioSessionId != C.AUDIO_SESSION_ID_UNSET) {
             onAudioSessionIdChanged(controller!!.audioSessionId)
         }
@@ -1460,13 +1480,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         }
         if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
             this.endedWorkaroundPlayer?.exoPlayer?.pauseAtEndOfMediaItems = false
-            if (timerPowerOff && timerDuration == null) {
-                // "sleep when this song ends": same switch-off as the timed one
-                timerPowerOff = false
-                setPausedByVolume(false)
-                this.controller?.shuffleModeEnabled = false
-                handler.post { pauseAllPlayersAndStopSelf() }
-            }
+            p3xSleepAtEnd() // same switch-off as the timed one
             mediaSession!!.broadcastCustomCommand(
                 SessionCommand(SERVICE_TIMER_CHANGED, Bundle.EMPTY),
                 Bundle.EMPTY
