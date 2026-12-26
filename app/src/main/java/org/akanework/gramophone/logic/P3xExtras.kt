@@ -20,6 +20,17 @@ import org.akanework.gramophone.ui.MainActivity
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
+/**
+ * Is the finger on this view? Compares screen coordinates on both sides: getGlobalVisibleRect is
+ * window based and is off by the cutout / status bar when the window starts below it.
+ */
+fun View.p3xUnder(ev: MotionEvent): Boolean {
+    if (!isShown) return false
+    val p = IntArray(2)
+    getLocationOnScreen(p)
+    return ev.rawX >= p[0] && ev.rawX < p[0] + width && ev.rawY >= p[1] && ev.rawY < p[1] + height
+}
+
 private fun p3xPopup(a: MainActivity, build: (LinearLayout, Dialog) -> Unit) {
     val d = a.resources.displayMetrics.density
     fun dp(v: Int) = (v * d).toInt()
@@ -204,8 +215,7 @@ object P3xRails {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 show?.let { v.removeCallbacks(it) }
-                val r = android.graphics.Rect()
-                inside = v.getGlobalVisibleRect(r) && r.contains(ev.rawX.toInt(), ev.rawY.toInt())
+                inside = v.p3xUnder(ev)
                 if (inside) reveal(v) else v.animate().alpha(0f)
                     .translationX(v.width.toFloat()).setDuration(160).withLayer().start()
             }
