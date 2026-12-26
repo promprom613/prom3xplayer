@@ -382,11 +382,8 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         val c = v.coverFrame
         val cookie = androidx.preference.PreferenceManager
             .getDefaultSharedPreferences(sheet.context).getBoolean("cookie_cover", false)
-        // The clip cuts whole rows, so only when the cover spans the full width (portrait). The
-        // bottom 19% of the cover is see-through, the blur has to stay behind that part.
-        val top = if (!cookie && c.radius == 0f && c.height > 0 && c.top <= v.bg.top &&
-            c.width >= sheet.width - sheet.paddingLeft - sheet.paddingRight
-        ) c.bottom - (c.height * 0.19f).toInt() - v.bg.top else 0
+        val top = if (!cookie && c.radius == 0f && c.height > 0 && c.top <= v.bg.top)
+            c.bottom - v.bg.top - 1 else 0
         val r = if (top > 0) Rect(0, top, v.bg.width, v.bg.height) else null
         if (v.bg.clipBounds != r) v.bg.clipBounds = r
     }
@@ -414,23 +411,10 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         }
         // cover sits BELOW the status bar now (the padding of the sheet already leaves that room)
         val clp = v.coverFrame.layoutParams as ConstraintLayout.LayoutParams
-        var changed = clp.topMargin != 0
-        clp.topMargin = 0
-        // small or dense screens: the controls need their height first, the cover gets the rest
-        if (sheet.resources.configuration.orientation ==
-            android.content.res.Configuration.ORIENTATION_PORTRAIT && sheet.height > 0
-        ) {
-            val free = sheet.height - sheet.paddingTop - sheet.paddingBottom
-            val width = sheet.width - sheet.paddingLeft - sheet.paddingRight
-            val room = free - (380 * density).toInt()
-            val max = if (room < width) room.coerceAtLeast(width / 2) else 0 // 0 = no limit
-            if (clp.matchConstraintMaxWidth != max) {
-                clp.matchConstraintMaxWidth = max
-                clp.matchConstraintMaxHeight = max
-                changed = true
-            }
+        if (clp.topMargin != 0) {
+            clp.topMargin = 0
+            v.coverFrame.layoutParams = clp
         }
-        if (changed) v.coverFrame.post { v.coverFrame.layoutParams = clp }
     }
 
     private fun updateExclusion() {

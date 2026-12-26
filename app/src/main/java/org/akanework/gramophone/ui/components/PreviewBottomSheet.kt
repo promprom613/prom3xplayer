@@ -38,7 +38,6 @@ import androidx.media3.session.MediaController
 import coil3.request.Disposable
 import com.google.android.material.button.MaterialButton
 import org.akanework.gramophone.R
-import org.akanework.gramophone.logic.p3xUnder
 import org.akanework.gramophone.logic.playOrPause
 import org.akanework.gramophone.ui.MainActivity
 import kotlin.math.abs
@@ -173,7 +172,9 @@ class PreviewBottomSheet(
         org.akanework.gramophone.logic.P3xScrub(
             this,
             allowed = { ev ->
-                !bottomSheetPreviewControllerButton.p3xUnder(ev)
+                val r = android.graphics.Rect()
+                !(bottomSheetPreviewControllerButton.getGlobalVisibleRect(r) &&
+                        r.contains(ev.rawX.toInt(), ev.rawY.toInt()))
             },
             position = { instance?.let { it.currentPosition to it.duration } },
             preview = { pos, length ->
