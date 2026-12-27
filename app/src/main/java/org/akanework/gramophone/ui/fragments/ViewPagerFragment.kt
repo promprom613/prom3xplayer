@@ -295,7 +295,7 @@ class ViewPagerFragment : BaseFragment(true) {
             val d = resources.displayMetrics.density
             val bar = android.widget.FrameLayout(requireContext()).apply {
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(0xF2161616.toInt()); cornerRadius = 28 * d
+                    setColor(0xFF000000.toInt()); cornerRadius = 28 * d
                     setStroke((1 * d).toInt().coerceAtLeast(1), 0x33FFFFFF)
                 }
                 visibility = View.GONE
@@ -306,10 +306,25 @@ class ViewPagerFragment : BaseFragment(true) {
                 setHintTextColor(0x99FFFFFF.toInt()); setTextColor(0xFFFFFFFF.toInt())
                 background = null; isSingleLine = true
                 imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
-                setPadding((20 * d).toInt(), 0, (20 * d).toInt(), 0)
+                setPadding((20 * d).toInt(), 0, (56 * d).toInt(), 0)
                 textSize = 17f
             }
             bar.addView(edit, android.widget.FrameLayout.LayoutParams(-1, (52 * d).toInt()))
+            val dupes = android.widget.ImageButton(requireContext()).apply {
+                setImageResource(R.drawable.ic_p3x_dupes)
+                background = null
+                contentDescription = "Find duplicates"
+                setOnClickListener {
+                    requireContext().getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                        .hideSoftInputFromWindow(edit.windowToken, 0)
+                    (activity as? org.akanework.gramophone.ui.MainActivity)?.let {
+                        org.akanework.gramophone.logic.P3xDupes.show(it)
+                    }
+                }
+            }
+            bar.addView(dupes, android.widget.FrameLayout.LayoutParams(
+                (48 * d).toInt(), (52 * d).toInt(), android.view.Gravity.END
+            ).apply { marginEnd = (6 * d).toInt() })
             val lp = androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams(-1, -2).apply {
                 gravity = android.view.Gravity.TOP
                 marginStart = (14 * d).toInt(); marginEnd = (14 * d).toInt()

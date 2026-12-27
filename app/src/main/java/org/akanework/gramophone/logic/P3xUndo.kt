@@ -48,7 +48,7 @@ object P3xUndo {
         pill.addView(TextView(a).apply {
             text = "UNDO"
             textSize = 15f
-            setTextColor(P3xAccent.color)
+            setTextColor(Color.WHITE)
             setPadding(dp(20), dp(14), dp(14), dp(14))
             setOnClickListener {
                 root.removeView(pill)

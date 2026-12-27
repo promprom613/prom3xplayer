@@ -92,7 +92,7 @@ object P3xSpeed {
                 override fun onStopTrackingTouch(s: SeekBar?) {}
             })
             box.addView(bar, LinearLayout.LayoutParams(-1, -2))
-            box.p3xLine("Reset to 1.0×", color = 0xFF81C995.toInt()) {
+            box.p3xLine("Reset to 1.0×", color = Color.WHITE) {
                 player.setPlaybackSpeed(1f)
                 place(1f)
                 show(1f)
@@ -123,7 +123,7 @@ object P3xQueues {
             for ((id, name) in service.p3xQueueNames()) {
                 box.p3xLine(name) { service.p3xAddToQueue(id, list); dialog.dismiss() }
             }
-            box.p3xLine("+ New queue", color = 0xFF81C995.toInt()) {
+            box.p3xLine("+ New queue", color = Color.WHITE) {
                 service.p3xAddToQueue(-1L, list)
                 dialog.dismiss()
             }

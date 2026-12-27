@@ -1027,6 +1027,9 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
         var restart = false
+        if (key == null || key == P3xSkipSilence.KEY) {
+            P3xSkipSilence.on = sharedPreferences.getBoolean(P3xSkipSilence.KEY, false)
+        }
         if (key == null || key == "notification_lyrics" || key == "status_bar_lyrics") {
             scheduleSendingLyrics(false)
             endedWorkaroundPlayer?.updateLyricNow()

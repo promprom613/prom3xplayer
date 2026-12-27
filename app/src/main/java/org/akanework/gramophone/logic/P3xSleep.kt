@@ -51,7 +51,7 @@ object P3xSleep {
             box.addView(TextView(a).apply {
                 text = if (m == 0) "Off (cancel timer)" else "$m minutes"
                 textSize = 16f
-                setTextColor(if (m == 0) 0xFFFF6B6B.toInt() else Color.WHITE)
+                setTextColor(Color.WHITE)
                 setPadding(dp(16), dp(13), dp(16), dp(13))
                 setOnClickListener {
                     val ms = m * 60_000

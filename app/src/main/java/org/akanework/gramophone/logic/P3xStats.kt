@@ -74,6 +74,11 @@ object P3xStats {
             if (!counted && session >= 30_000L) {
                 counted = true
                 song.put("p", song.optInt("p") + 1)
+                val now2 = System.currentTimeMillis()
+                val months = child(song, "m")
+                val month = day(now2).take(6)
+                months.put(month, months.optInt(month) + 1)
+                song.put("l", now2)
             }
             val wall = System.currentTimeMillis()
             val days = child(root, "days")

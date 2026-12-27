@@ -17,7 +17,7 @@ import java.util.Locale
 
 /** Second page of History: totals, charts and top lists. */
 object P3xStatsPage {
-    private const val ACCENT = 0xFFA87CF0.toInt()
+    private const val ACCENT = 0xFFFFFFFF.toInt()
 
     private class Bars(c: Context, val values: LongArray, val labels: List<String>) : View(c) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -107,7 +107,7 @@ object P3xStatsPage {
                     line("${duration(a.second)}  •  ${a.third} plays", 12f, Color.LTGRAY, 0)
                 }
             box.addView(TextView(c).apply {
-                text = "Reset stats"; textSize = 13f; setTextColor(0xFFFF6B6B.toInt())
+                text = "Reset stats"; textSize = 13f; setTextColor(0xFFFFFFFF.toInt())
                 setPadding(0, dp(20), 0, dp(8))
                 setOnClickListener {
                     P3xUndo.confirm(c, "Erase all listening stats?", action = "Erase") {

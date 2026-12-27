@@ -688,6 +688,7 @@ class FullBottomSheet
                 org.akanework.gramophone.logic.P3xSleep.show(activity)
                 true
             }
+            org.akanework.gramophone.logic.P3xSkipSilence.addTo(context, pm.menu)
             pm.show()
         }
         bottomSheetFullControllerButton.setOnClickListener {

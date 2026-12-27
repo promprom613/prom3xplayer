@@ -74,10 +74,16 @@ object P3xHistory {
                 else all.map { it.take(4) + "1" }
             }
             build()
+            // the same live background as the queue: the player's mirrored picture, same fade
+            val bg = View(a)
+            bg.background = P3xLiveBackground {
+                a.findViewById<ImageView>(R.id.bg_blur)?.drawable
+            }.also { P3xBgBus.register(it) }
             val panel = FrameLayout(a).apply {
                 isClickable = true
                 background = GradientDrawable().apply { setColor(Color.BLACK); cornerRadius = dp(24).toFloat() }
                 clipToOutline = true
+                addView(bg, FrameLayout.LayoutParams(-1, -1))
             }
             fun text(size: Float, color: Int) = TextView(a).apply {
                 textSize = size; setTextColor(color)
@@ -88,9 +94,10 @@ object P3xHistory {
                 setPadding(dp(18), dp(18), dp(18), 0)
             }
             val historyPage = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
-            var statsOpen = false
+            var current = 0
+            var smartChips = 0
             var chipsBottom = 0
-            var turn: (Boolean) -> Unit = {}
+            var turn: (Int) -> Unit = {}
             val pages = object : FrameLayout(a) {
                 private var x0 = 0f
                 private var y0 = 0f
@@ -105,7 +112,7 @@ object P3xHistory {
                         x0 = e.x
                         y0 = e.y
                         // the option chips scroll sideways themselves
-                        armed = statsOpen || e.y > chipsBottom
+                        armed = current == 1 || e.y > (if (current == 0) chipsBottom else smartChips)
                         return false
                     }
                     return e.actionMasked == android.view.MotionEvent.ACTION_MOVE && sideways(e)
@@ -113,7 +120,7 @@ object P3xHistory {
 
                 override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
                     if (e.actionMasked == android.view.MotionEvent.ACTION_UP && sideways(e))
-                        turn(e.x < x0)
+                        turn(current + if (e.x < x0) 1 else -1)
                     return true
                 }
             }
@@ -122,17 +129,24 @@ object P3xHistory {
             val statsTab = text(20f, Color.GRAY).apply {
                 this.text = "Stats"; setPadding(dp(20), 0, dp(12), 0)
             }
-            var stats: View? = null
-            fun page(showStats: Boolean) {
-                if (showStats == statsOpen) return
-                statsOpen = showStats
-                if (showStats && stats == null) stats = P3xStatsPage.build(a).also { pages.addView(it) }
-                val statsView = stats ?: return
-                val incoming = if (showStats) statsView else historyPage
-                val outgoing = if (showStats) historyPage else statsView
-                val shift = pages.width * if (showStats) 0.25f else -0.25f
-                incoming.p3xCancel()
-                outgoing.p3xCancel()
+            val smartTab = text(20f, Color.GRAY).apply {
+                this.text = "Smart"; setPadding(dp(8), 0, dp(12), 0)
+            }
+            val heads = listOf(historyTab, statsTab, smartTab)
+            val built = arrayOfNulls<View>(3)
+            built[0] = historyPage
+            fun page(n: Int) {
+                if (n == current || n !in 0..2) return
+                val incoming = built[n] ?: (if (n == 1) P3xStatsPage.build(a) else P3xSmartPage.build(
+                    a, library.values.toList(), all, { smartChips = it }
+                )).also { built[n] = it; it.visibility = View.GONE; pages.addView(it) }
+                val outgoing = built[current]!!
+                val shift = pages.width * if (n > current) 0.25f else -0.25f
+                current = n
+                built.forEach { v ->
+                    v?.p3xCancel()
+                    if (v != null && v !== incoming && v !== outgoing) v.visibility = View.GONE
+                }
                 if (incoming.visibility != View.VISIBLE || incoming.alpha == 1f) {
                     incoming.alpha = 0f
                     incoming.translationX = shift
@@ -143,14 +157,13 @@ object P3xHistory {
                 outgoing.p3xAnimate().alpha(0f).translationX(-shift).setDuration(350L)
                     .setInterpolator(android.view.animation.DecelerateInterpolator())
                     .withEndAction { outgoing.visibility = View.GONE }.start()
-                historyTab.setTextColor(if (showStats) Color.GRAY else Color.WHITE)
-                statsTab.setTextColor(if (showStats) Color.WHITE else Color.GRAY)
+                heads.forEachIndexed { i, t -> t.setTextColor(if (i == n) Color.WHITE else Color.GRAY) }
             }
             turn = { page(it) }
-            historyTab.setOnClickListener { page(false) }
-            statsTab.setOnClickListener { page(true) }
-            tabs.addView(historyTab)
-            tabs.addView(statsTab)
+            heads.forEachIndexed { i, t ->
+                t.setOnClickListener { page(i) }
+                tabs.addView(t)
+            }
             column.addView(tabs)
             pages.addView(historyPage)
             val list = ListView(a).apply { divider = null }
@@ -213,7 +226,7 @@ object P3xHistory {
             }
             val opts = LinearLayout(a).apply { setPadding(0, dp(10), 0, dp(10)) }
             fun chip(label: () -> String, flip: () -> Unit) {
-                val t = text(13f, 0xFFFF6B6B.toInt())
+                val t = text(13f, Color.WHITE)
                 fun upd() { t.text = label() }
                 upd()
                 t.setPadding(0, 0, dp(18), 0)
@@ -226,7 +239,7 @@ object P3xHistory {
                 { op.edit().putBoolean("compact", !op.getBoolean("compact", false)).apply() })
             chip({ if (op.getBoolean("top", false)) "Sort: most played" else "Sort: recent" },
                 { op.edit().putBoolean("top", !op.getBoolean("top", false)).apply() })
-            val clear = text(13f, 0xFFFF6B6B.toInt()).apply {
+            val clear = text(13f, Color.WHITE).apply {
                 text = "Clear"
                 setOnClickListener {
                     P3xUndo.confirm(a, "Clear the whole play history?", action = "Clear") {

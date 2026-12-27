@@ -78,6 +78,7 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
             val pm = PopupMenu(context, anchor)
             pm.inflate(R.menu.home_menu)
             pm.menu.removeItem(R.id.search)
+            org.akanework.gramophone.logic.P3xSkipSilence.addTo(context, pm.menu)
             pm.setOnMenuItemClickListener { item ->
                 hostPager?.runMenuItem(item.itemId)
                 true
@@ -270,6 +271,7 @@ open class BaseDecorAdapter<T : AdapterFragment.BaseInterface<*>>(
             val pm = PopupMenu(context, anchor)
             pm.inflate(R.menu.home_menu)
             pm.menu.removeItem(R.id.search)
+            org.akanework.gramophone.logic.P3xSkipSilence.addTo(context, pm.menu)
             pm.setOnMenuItemClickListener { item ->
                 hostPager?.runMenuItem(item.itemId)
                 true

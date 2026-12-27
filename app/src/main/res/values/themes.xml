@@ -7,6 +7,9 @@
         <item name="textAppearanceSmallPopupMenu">@style/TextAppearance.App.Popup</item>
         <item name="collapsingToolbarLayoutLargeStyle">@style/CollapsingToolbarLarge</item>
         <item name="popupMenuBackground">@drawable/popup_background</item>
+        <item name="popupMenuStyle">@style/P3xPopupMenu</item>
+        <item name="android:popupMenuStyle">@style/P3xPopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/P3xOverflowMenu</item>
         <item name="alertDialogTheme">@style/AppTheme.AlertDialog</item>
         <item name="materialAlertDialogTheme">@style/AppTheme.AlertDialog</item>
         <item name="system_app_widget_background_radius">28dp</item>
@@ -183,7 +186,7 @@
         <item name="colorOnSurface">@android:color/white</item>
         <item name="colorOnSurfaceVariant">#FFCAC4D0</item>
         <item name="colorPrimary">#FFD0BCFF</item>
-        <item name="colorOnPrimary">#FF381E72</item>
+        <item name="colorOnPrimary">#FF000000</item>
         <item name="android:textColorPrimary">@android:color/white</item>
         <item name="android:textColorSecondary">#FFCAC4D0</item>
     </style>
@@ -202,12 +205,20 @@
         <item name="colorSurfaceContainerHighest">@android:color/black</item>
         <item name="colorOnSurface">@android:color/white</item>
         <item name="colorOnSurfaceVariant">#FFCAC4D0</item>
-        <item name="colorPrimary">#FFD0BCFF</item>
-        <item name="colorOnPrimary">#FF381E72</item>
+        <item name="colorPrimary">#FFFFFFFF</item>
+        <item name="colorOnPrimary">#FF000000</item>
         <item name="android:textColorPrimary">@android:color/white</item>
         <item name="android:textColorSecondary">#FFCAC4D0</item>
+        <item name="android:windowBackground">@drawable/p3x_dialog_bg</item>
     </style>
     <style name="TextAppearance.App.Popup" parent="TextAppearance.App.BodyLarge">
         <item name="android:textColor">@android:color/white</item>
+    </style>
+    <style name="P3xPopupMenu" parent="Widget.Material3.PopupMenu">
+        <item name="android:popupBackground">@drawable/popup_background</item>
+    </style>
+
+    <style name="P3xOverflowMenu" parent="Widget.Material3.PopupMenu.Overflow">
+        <item name="android:popupBackground">@drawable/popup_background</item>
     </style>
 </resources>

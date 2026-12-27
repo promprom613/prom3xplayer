@@ -7,9 +7,9 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.app.ShareCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -222,7 +222,7 @@ object P3xSelectionBar {
         m.show()
     }
 
-    private fun delete(a: MainActivity, items: List<MediaItem>) {
+    internal fun delete(a: MainActivity, items: List<MediaItem>) {
         CoroutineScope(Dispatchers.Default).launch {
             val res = ItemManipulator.deleteSongs(
                 a, items.map { it.getFile()!! to it.requireMediaStoreId() }

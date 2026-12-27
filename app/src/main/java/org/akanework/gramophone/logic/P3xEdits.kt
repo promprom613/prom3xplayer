@@ -178,9 +178,9 @@ object P3xEdits {
                 }
             }
         }
-        button("Save", 0xFF81C995.toInt()) { commit(typed()); dialog.dismiss() }
+        button("Save", 0xFFFFFFFF.toInt()) { commit(typed()); dialog.dismiss() }
         get(a, item.mediaId)?.let { o ->
-            button("Reset to file tags", 0xFFFF6B6B.toInt()) {
+            button("Reset to file tags", 0xFFFFFFFF.toInt()) {
                 P3xUndo.confirm(a, "Throw away your tag and cover edits?", action = "Reset") {
                     text(o, "c")?.let { File(it).delete() }
                     save(a, item.mediaId, null)

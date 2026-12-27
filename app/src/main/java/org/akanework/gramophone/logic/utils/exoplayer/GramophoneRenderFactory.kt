@@ -115,10 +115,11 @@ class GramophoneRenderFactory(
         builder.setAudioOutputProvider(aop)
         builder.setEnableAudioOutputPlaybackParameters(enableAudioTrackPlaybackParams)
         builder.setEnableHighResolutionPcmOutput(pcmEncodingRestrictionLifted)
+        val skip = org.akanework.gramophone.logic.P3xSkipSilence()
         builder.setAudioProcessorChain(object : AudioProcessorChain {
             override fun getAudioProcessors(inputFormat: Format): Array<out AudioProcessor> {
                 rgAp.setRootFormat(inputFormat)
-                return arrayOf(rgAp)
+                return arrayOf(rgAp, skip)
             }
 
             override fun applyPlaybackParameters(playbackParameters: PlaybackParameters): PlaybackParameters {
@@ -134,7 +135,7 @@ class GramophoneRenderFactory(
             }
 
             override fun getSkippedOutputFrameCount(): Long {
-                return 0
+                return skip.skippedFrames
             }
         })
         audioSinkListener(aop)
