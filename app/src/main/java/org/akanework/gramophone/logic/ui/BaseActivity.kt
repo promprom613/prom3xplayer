@@ -39,7 +39,13 @@ open class BaseActivity : AppCompatActivity() {
 
     override fun attachBaseContext(newBase: android.content.Context) {
         p3xScale = org.akanework.gramophone.logic.P3xScale.signature(newBase)
-        super.attachBaseContext(org.akanework.gramophone.logic.P3xScale.wrap(newBase))
+        super.attachBaseContext(newBase)
+        org.akanework.gramophone.logic.P3xScale.override(newBase)?.let {
+            try {
+                applyOverrideConfiguration(it)
+            } catch (_: IllegalStateException) {
+            }
+        }
     }
 
     override fun onResume() {

@@ -29,8 +29,15 @@ import org.akanework.gramophone.logic.enableEdgeToEdgeProperly
 import org.akanework.gramophone.logic.getBooleanStrict
 
 abstract class BaseComposeActivity : AppCompatActivity() {
-    override fun attachBaseContext(newBase: android.content.Context) =
-        super.attachBaseContext(org.akanework.gramophone.logic.P3xScale.wrap(newBase))
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(newBase)
+        org.akanework.gramophone.logic.P3xScale.override(newBase)?.let {
+            try {
+                applyOverrideConfiguration(it)
+            } catch (_: IllegalStateException) {
+            }
+        }
+    }
 
     private lateinit var prefs: SharedPreferences
     val pureDarkFlow by lazy {

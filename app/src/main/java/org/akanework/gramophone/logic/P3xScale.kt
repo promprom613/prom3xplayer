@@ -4,11 +4,10 @@ import android.app.Activity
 import android.app.Dialog
 import android.content.Context
 import android.content.res.Configuration
+import android.content.res.Resources
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
-import android.hardware.display.DisplayManager
 import android.util.DisplayMetrics
-import android.view.Display
 import android.view.Gravity
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -34,31 +33,33 @@ object P3xScale {
     fun signature(c: Context) =
         if (prefs(c).getBoolean(ON, false)) prefs(c).getInt(PCT, 100) else 0
 
-    fun wrap(base: Context): Context {
+    /** The override to apply in attachBaseContext, or null to leave the phone's values alone. */
+    fun override(base: Context): Configuration? = try {
         val pct = signature(base)
-        return if (pct == 0) base else scaled(base, pct)
+        if (pct == 0) null else config(base.resources.configuration, pct)
+    } catch (_: Throwable) {
+        null // a size option must never stop the app from opening
     }
 
-    @Suppress("DEPRECATION")
-    private fun scaled(base: Context, pct: Int): Context {
-        val dm = DisplayMetrics()
-        val display = base.getSystemService(DisplayManager::class.java)
-            ?.getDisplay(Display.DEFAULT_DISPLAY) ?: return base
-        display.getRealMetrics(dm)
+    private fun config(old: Configuration, pct: Int): Configuration? {
+        val dm = Resources.getSystem().displayMetrics
         val short = minOf(dm.widthPixels, dm.heightPixels)
         // tablets keep their own layout
-        if (short * 160f / DisplayMetrics.DENSITY_DEVICE_STABLE >= 600f) return base
-        val old = base.resources.configuration
+        if (short * 160f / DisplayMetrics.DENSITY_DEVICE_STABLE >= 600f) return null
         val dpi = (short * 160f / (DESIGN * 100f / pct)).roundToInt()
-        val c = Configuration(old)
         val k = old.densityDpi.toFloat() / dpi
-        c.densityDpi = dpi
-        c.fontScale = 1f
-        c.screenWidthDp = (old.screenWidthDp * k).roundToInt()
-        c.screenHeightDp = (old.screenHeightDp * k).roundToInt()
-        c.smallestScreenWidthDp = (old.smallestScreenWidthDp * k).roundToInt()
-        return base.createConfigurationContext(c)
+        return Configuration().also {
+            it.fontScale = 1f
+            it.densityDpi = dpi
+            it.screenWidthDp = (old.screenWidthDp * k).roundToInt()
+            it.screenHeightDp = (old.screenHeightDp * k).roundToInt()
+            it.smallestScreenWidthDp = (old.smallestScreenWidthDp * k).roundToInt()
+        }
     }
+
+    /** For the preview only. */
+    private fun scaled(base: Context, pct: Int): Context =
+        config(base.resources.configuration, pct)?.let { base.createConfigurationContext(it) } ?: base
 
     /** Settings popup: switch, slider and a live preview drawn at the chosen size. */
     fun show(a: Activity) {

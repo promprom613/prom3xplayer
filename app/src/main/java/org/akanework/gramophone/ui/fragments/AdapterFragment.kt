@@ -91,6 +91,13 @@ class AdapterFragment : BaseFragment(null) {
             )
         }
         recyclerView = listView.findViewById(R.id.recyclerview)
+        if (resources.configuration.orientation ==
+            android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        ) {
+            // room for the rail; the pinned header above keeps the full width
+            (listView.layoutParams as android.widget.FrameLayout.LayoutParams).rightMargin =
+                (56 * resources.displayMetrics.density).toInt()
+        }
         recyclerView.setRecycledViewPool((requireParentFragment() as ViewPagerFragment).recycledViewPool)
         recyclerView.enableEdgeToEdgePaddingListener()
         adapter = createAdapter(savedInstanceState)

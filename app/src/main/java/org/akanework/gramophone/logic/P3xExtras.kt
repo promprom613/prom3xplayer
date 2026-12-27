@@ -240,7 +240,7 @@ object P3xRails {
                     val c = player.getChildAt(it)
                     c is org.akanework.gramophone.ui.components.PreviewBottomSheet && c.p3xUnder(ev)
                 }
-                inside = onMini || v.p3xUnder(ev, 16f * res.displayMetrics.density)
+                inside = !hidden && (onMini || v.p3xUnder(ev, 16f * res.displayMetrics.density))
                 downX = ev.rawX
                 downY = ev.rawY
                 if (inside) reveal(v)

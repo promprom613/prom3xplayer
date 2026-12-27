@@ -1426,7 +1426,7 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="p3x_tour_f_pull_t">Pull to refresh</string>
     <string name="p3x_tour_f_pull_b">Pull the list down from the top and let go to rescan your storage for new songs.</string>
     <string name="p3x_tour_f_multi_t">Select many songs</string>
-    <string name="p3x_tour_f_multi_b">Long-press a song to start selecting, then tap more songs. Tap a selected one again to unselect it.</string>
+    <string name="p3x_tour_f_multi_b">Long-press a song to start selecting, then slide your thumb to select a range. The closer to the edge, the faster it scrolls. The ⋮ on top acts on everything selected.</string>
     <string name="p3x_tour_f_multi_bar_t">The selection bar</string>
     <string name="p3x_tour_f_multi_bar_b">While you select, a bar shows actions for everything you picked: play, play next, queue, add to playlist, share and more. Back leaves selection.</string>
     <string name="p3x_tour_f_swipe_like_t">Swipe left to like</string>
@@ -1448,7 +1448,7 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="p3x_tour_f_plus_t">Heart and plus</string>
     <string name="p3x_tour_f_plus_b">In the full player the plus on the left adds the song to a playlist you choose, and the heart on the right likes it with a little pop.</string>
     <string name="p3x_tour_f_queue_t">The queue sheet</string>
-    <string name="p3x_tour_f_queue_b">Swipe up on the lower part of the player (under the cover, not on the seek bar) to pull the queue up with your finger. Tap a row to jump to it. Drag the accent ring at the bottom down to hide it.</string>
+    <string name="p3x_tour_f_queue_b">Swipe up on the lower part of the player to pull the queue up. Tap a row to jump to it. The round button beside the accent ring switches to your other queue; drag the ring down to hide.</string>
     <string name="p3x_tour_f_mini_t">The mini player</string>
     <string name="p3x_tour_f_mini_b">A floating rounded card above the gesture strip. Tap anywhere on it to open the full player, swipe it for next or previous, long-press play to stop and clear the queue.</string>
     <string name="p3x_tour_f_cover_swipe_t">Swipe the cover</string>
@@ -1552,4 +1552,16 @@ supporting local search. This string is displayed in the search bar when using G
     <string name="p3x_hidden_s">Tick songs to unhide them</string>
     <string name="p3x_hidden_none">Nothing is hidden.</string>
     <string name="p3x_queue_switch" translatable="false">Switch queue</string>
+    <string name="p3x_tour_f_gestures_t">Player gestures</string>
+    <string name="p3x_tour_f_gestures_b">Double-tap beside the title to jump 10 seconds. Tap the lyric line under the cover to open full lyrics.</string>
+    <string name="p3x_tour_f_history_t">History and stats</string>
+    <string name="p3x_tour_f_history_b">Swipe sideways to flip between them. Tapping a song plays it and keeps the page open.</string>
+    <string name="p3x_tour_f_undo_t">Remove and undo</string>
+    <string name="p3x_tour_f_undo_b">Removing from the queue or a playlist asks first, then offers Undo for a few seconds. Deleting files cannot be undone.</string>
+    <string name="p3x_tour_f_xfade_t">Crossfade</string>
+    <string name="p3x_tour_f_xfade_b">Blend the end of one song into the next. Turn it on and set the length in settings.</string>
+    <string name="p3x_tour_f_scale_t">App size</string>
+    <string name="p3x_tour_f_scale_b">In Appearance, give the app its own size that ignores the phone\'s display and font settings. Preview it before applying.</string>
+    <string name="p3x_tour_f_more_t">More settings</string>
+    <string name="p3x_tour_f_more_b">Lyric text and animation options, backup and restore, hidden songs and optimization switches are all in Settings.</string>
 </resources>

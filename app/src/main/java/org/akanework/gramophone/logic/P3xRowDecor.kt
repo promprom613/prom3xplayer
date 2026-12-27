@@ -122,7 +122,22 @@ class P3xRowDecor(private val density: Float) : Drawable(), Animatable {
         }
     }
 
+    private val clip = android.graphics.Path()
+
     override fun draw(canvas: Canvas) {
+        clip.rewind()
+        clip.addRoundRect(
+            bounds.left + 6f * density, bounds.top + 2f * density,
+            bounds.right - 6f * density, bounds.bottom - 2f * density,
+            18f * density, 18f * density, android.graphics.Path.Direction.CW
+        )
+        val saved = canvas.save()
+        canvas.clipPath(clip)
+        p3xBody(canvas)
+        canvas.restoreToCount(saved)
+    }
+
+    private fun p3xBody(canvas: Canvas) {
         val b = bounds
         if (b.isEmpty) return
         val accent = P3xAccent.color

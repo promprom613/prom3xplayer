@@ -257,7 +257,6 @@ class ViewPagerFragment : BaseFragment(true) {
                     holder.layoutParams = it
                 }
             }
-            viewPager2.setPadding(0, 0, (56 * d).toInt(), 0)
         }
         val rebuildRail = {
             rail.setTabs(List(adapter.itemCount) { i ->
