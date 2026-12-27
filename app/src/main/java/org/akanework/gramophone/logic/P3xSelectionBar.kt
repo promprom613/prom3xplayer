@@ -202,8 +202,12 @@ object P3xSelectionBar {
                 }
 
                 5 -> {
-                    P3xHidden.hide(a, items.map { s -> s.mediaId })
-                    P3xSelection.clear()
+                    val ids = items.map { s -> s.mediaId }
+                    P3xUndo.confirm(a, "Hide ${ids.size} song(s)? Bring them back in Settings.",
+                        action = "Hide") {
+                        P3xHidden.hide(a, ids)
+                        P3xSelection.clear()
+                    }
                     true
                 }
 

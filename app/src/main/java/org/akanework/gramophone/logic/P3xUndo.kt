@@ -1,6 +1,7 @@
 package org.akanework.gramophone.logic
 
 import android.app.Activity
+import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -16,10 +17,13 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 object P3xUndo {
     private var bar: java.lang.ref.WeakReference<View>? = null
 
-    fun confirm(a: Activity, message: String, no: () -> Unit = {}, yes: () -> Unit) {
+    fun confirm(
+        a: Context, message: String, no: () -> Unit = {}, action: String = "Remove",
+        yes: () -> Unit
+    ) {
         MaterialAlertDialogBuilder(a)
             .setMessage(message)
-            .setPositiveButton("Remove") { _, _ -> yes() }
+            .setPositiveButton(action) { _, _ -> yes() }
             .setNegativeButton(android.R.string.cancel) { _, _ -> no() }
             .setOnCancelListener { no() }
             .show()
@@ -36,7 +40,8 @@ object P3xUndo {
             elevation = 16 * d
             setPadding(dp(20), dp(4), dp(8), dp(4))
             background = GradientDrawable().apply {
-                setColor(0xF2222222.toInt()); cornerRadius = 28 * d
+                setColor(Color.BLACK); cornerRadius = 28 * d
+                setStroke(dp(1), 0x33FFFFFF)
             }
         }
         pill.addView(TextView(a).apply { text = message; textSize = 15f; setTextColor(Color.WHITE) })

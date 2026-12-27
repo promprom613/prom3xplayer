@@ -157,7 +157,7 @@ object P3xEq {
         }
         val panel = ScrollView(a).apply {
             isClickable = true
-            background = GradientDrawable().apply { setColor(0xF2000000.toInt()); cornerRadius = dp(24).toFloat() }
+            background = GradientDrawable().apply { setColor(Color.BLACK); cornerRadius = dp(24).toFloat() }
             clipToOutline = true
             addView(box)
         }

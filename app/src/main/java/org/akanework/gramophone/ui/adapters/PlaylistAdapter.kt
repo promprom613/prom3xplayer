@@ -201,8 +201,12 @@ class PlaylistAdapter(
 
                 R.id.reset_cover -> {
                     item.id?.let {
-                        org.akanework.gramophone.logic.PlaylistCovers.reset(context, it)
-                        org.akanework.gramophone.logic.PlaylistCovers.notifyChanged()
+                        org.akanework.gramophone.logic.P3xUndo.confirm(
+                            context, "Remove this playlist cover?"
+                        ) {
+                            org.akanework.gramophone.logic.PlaylistCovers.reset(context, it)
+                            org.akanework.gramophone.logic.PlaylistCovers.notifyChanged()
+                        }
                     }
                 }
 

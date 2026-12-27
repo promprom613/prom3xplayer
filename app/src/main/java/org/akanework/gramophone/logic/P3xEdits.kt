@@ -181,11 +181,13 @@ object P3xEdits {
         button("Save", 0xFF81C995.toInt()) { commit(typed()); dialog.dismiss() }
         get(a, item.mediaId)?.let { o ->
             button("Reset to file tags", 0xFFFF6B6B.toInt()) {
-                text(o, "c")?.let { File(it).delete() }
-                save(a, item.mediaId, null)
-                publish(a, withMeta(item, text(o, "ot"), text(o, "oa"), text(o, "ol"),
-                    text(o, "oc")?.let { Uri.parse(it) }))
-                dialog.dismiss()
+                P3xUndo.confirm(a, "Throw away your tag and cover edits?", action = "Reset") {
+                    text(o, "c")?.let { File(it).delete() }
+                    save(a, item.mediaId, null)
+                    publish(a, withMeta(item, text(o, "ot"), text(o, "oa"), text(o, "ol"),
+                        text(o, "oc")?.let { Uri.parse(it) }))
+                    dialog.dismiss()
+                }
             }
         }
         val panel = ScrollView(a).apply {

@@ -109,10 +109,11 @@ object P3xStatsPage {
             box.addView(TextView(c).apply {
                 text = "Reset stats"; textSize = 13f; setTextColor(0xFFFF6B6B.toInt())
                 setPadding(0, dp(20), 0, dp(8))
-                var armed = false
                 setOnClickListener {
-                    if (!armed) { armed = true; text = "Tap again to erase all stats" }
-                    else { P3xStats.reset(c); fill() }
+                    P3xUndo.confirm(c, "Erase all listening stats?", action = "Erase") {
+                        P3xStats.reset(c)
+                        fill()
+                    }
                 }
             })
         }

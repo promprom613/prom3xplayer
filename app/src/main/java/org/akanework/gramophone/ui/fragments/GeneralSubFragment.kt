@@ -163,7 +163,9 @@ class GeneralSubFragment : BaseFragment(true) {
                                     com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
                                         .setItems(items) { _, which ->
                                             if (which == 0) mainActivity.p3xChooseCover(pid)
-                                            else {
+                                            else org.akanework.gramophone.logic.P3xUndo.confirm(
+                                                ctx, "Remove this playlist cover?"
+                                            ) {
                                                 org.akanework.gramophone.logic.PlaylistCovers
                                                     .reset(ctx, pid)
                                                 org.akanework.gramophone.logic.PlaylistCovers

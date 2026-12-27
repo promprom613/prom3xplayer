@@ -42,7 +42,7 @@ class LyricPopup @JvmOverloads constructor(
         alpha = 0f
         elevation = 4 * d
         background = GradientDrawable().apply {
-            setColor(0xC7101010.toInt())
+            setColor(0xFF000000.toInt())
             cornerRadius = 200 * d
             setStroke((1 * d).toInt().coerceAtLeast(1), 0x26FFFFFF)
         }

@@ -74,16 +74,10 @@ object P3xHistory {
                 else all.map { it.take(4) + "1" }
             }
             build()
-            // the same live background as the queue: the player's mirrored picture, same fade
-            val bg = View(a)
-            bg.background = P3xLiveBackground {
-                a.findViewById<ImageView>(R.id.bg_blur)?.drawable
-            }
             val panel = FrameLayout(a).apply {
                 isClickable = true
                 background = GradientDrawable().apply { setColor(Color.BLACK); cornerRadius = dp(24).toFloat() }
                 clipToOutline = true
-                addView(bg, FrameLayout.LayoutParams(-1, -1))
             }
             fun text(size: Float, color: Int) = TextView(a).apply {
                 textSize = size; setTextColor(color)
@@ -130,10 +124,25 @@ object P3xHistory {
             }
             var stats: View? = null
             fun page(showStats: Boolean) {
+                if (showStats == statsOpen) return
                 statsOpen = showStats
                 if (showStats && stats == null) stats = P3xStatsPage.build(a).also { pages.addView(it) }
-                stats?.visibility = if (showStats) View.VISIBLE else View.GONE
-                historyPage.visibility = if (showStats) View.GONE else View.VISIBLE
+                val statsView = stats ?: return
+                val incoming = if (showStats) statsView else historyPage
+                val outgoing = if (showStats) historyPage else statsView
+                val shift = pages.width * if (showStats) 0.25f else -0.25f
+                incoming.p3xCancel()
+                outgoing.p3xCancel()
+                if (incoming.visibility != View.VISIBLE || incoming.alpha == 1f) {
+                    incoming.alpha = 0f
+                    incoming.translationX = shift
+                }
+                incoming.visibility = View.VISIBLE
+                incoming.p3xAnimate().alpha(1f).translationX(0f).setDuration(350L)
+                    .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+                outgoing.p3xAnimate().alpha(0f).translationX(-shift).setDuration(350L)
+                    .setInterpolator(android.view.animation.DecelerateInterpolator())
+                    .withEndAction { outgoing.visibility = View.GONE }.start()
                 historyTab.setTextColor(if (showStats) Color.GRAY else Color.WHITE)
                 statsTab.setTextColor(if (showStats) Color.WHITE else Color.GRAY)
             }
@@ -154,7 +163,15 @@ object P3xHistory {
                     val small = op.getBoolean("compact", false)
                     val row = old as? LinearLayout ?: LinearLayout(a).apply {
                         gravity = Gravity.CENTER_VERTICAL
-                        addView(ImageView(a).apply { scaleType = ImageView.ScaleType.CENTER_CROP },
+                        addView(ImageView(a).apply {
+                            scaleType = ImageView.ScaleType.CENTER_CROP
+                            outlineProvider = object : android.view.ViewOutlineProvider() {
+                                override fun getOutline(v: View, o: android.graphics.Outline) {
+                                    o.setRoundRect(0, 0, v.width, v.height, 10 * d)
+                                }
+                            }
+                            clipToOutline = true
+                        },
                             LinearLayout.LayoutParams(dp(52), dp(52)))
                         addView(LinearLayout(a).apply {
                             orientation = LinearLayout.VERTICAL
@@ -173,7 +190,7 @@ object P3xHistory {
                     val cover = row.getChildAt(0) as ImageView
                     val lines = row.getChildAt(1) as LinearLayout
                     val sz = dp(if (small) 36 else 52)
-                    row.setPadding(0, dp(if (small) 4 else 8), 0, dp(if (small) 4 else 8))
+                    row.setPadding(dp(16), dp(if (small) 6 else 10), dp(16), dp(if (small) 6 else 10))
                     cover.layoutParams = LinearLayout.LayoutParams(sz, sz)
                     cover.visibility = if (covers) View.VISIBLE else View.GONE
                     lines.setPadding(dp(if (covers) 14 else 0), 0, 0, 0)
@@ -211,7 +228,12 @@ object P3xHistory {
                 { op.edit().putBoolean("top", !op.getBoolean("top", false)).apply() })
             val clear = text(13f, 0xFFFF6B6B.toInt()).apply {
                 text = "Clear"
-                setOnClickListener { prefs(a).edit().clear().apply(); dialog.dismiss() }
+                setOnClickListener {
+                    P3xUndo.confirm(a, "Clear the whole play history?", action = "Clear") {
+                        prefs(a).edit().clear().apply()
+                        dialog.dismiss()
+                    }
+                }
             }
             opts.addView(clear)
             historyPage.addView(if (all.isEmpty()) text(14f, Color.LTGRAY).apply {

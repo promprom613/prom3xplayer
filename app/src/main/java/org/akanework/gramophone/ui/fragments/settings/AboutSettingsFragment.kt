@@ -43,7 +43,7 @@ class AboutSettingsFragment : BasePreferenceFragment() {
         val versionPrefs = findPreference<Preference>("app_version")
         val releaseType = findPreference<Preference>("package_type")
         val contributorsPref = findPreference<Preference>("contributors")
-        versionPrefs!!.summary = BuildConfig.MY_VERSION_NAME + " · batch 67"
+        versionPrefs!!.summary = BuildConfig.MY_VERSION_NAME + " · batch 68"
         releaseType!!.summary = BuildConfig.RELEASE_TYPE
         contributorsPref!!.summary =
             requireContext().getString(

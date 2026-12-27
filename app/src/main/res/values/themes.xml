@@ -190,6 +190,8 @@
 
     <style name="AppTheme.AlertDialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="dialogCornerRadius">28dp</item>
+        <!-- the overlay tinted black dialogs purple-grey -->
+        <item name="elevationOverlayEnabled">false</item>
         <item name="cornerFamily">rounded</item>
         <item name="android:layout" tools:ignore="PrivateResource">@layout/m3_alert_dialog</item>
         <item name="android:colorBackground">@android:color/black</item>

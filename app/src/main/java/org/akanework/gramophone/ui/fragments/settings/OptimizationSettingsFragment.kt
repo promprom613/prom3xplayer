@@ -23,8 +23,12 @@ class OptimizationSettingsFragment : BasePreferenceFragment() {
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
-            if (P3xBackup.read(requireContext(), uri)) say("Restored. The app closes now, open it again.", true)
-            else say("That file is not a prom3xplayer backup.", false)
+            org.akanework.gramophone.logic.P3xUndo.confirm(
+                requireContext(), "Restore this backup? It replaces your current data.", action = "Restore"
+            ) {
+                if (P3xBackup.read(requireContext(), uri)) say("Restored. The app closes now, open it again.", true)
+                else say("That file is not a prom3xplayer backup.", false)
+            }
         }
     }
 
