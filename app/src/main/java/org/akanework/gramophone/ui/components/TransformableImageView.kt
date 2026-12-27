@@ -132,7 +132,8 @@ class TransformableImageView @JvmOverloads constructor(
             canvas.clipPath(path)
         }
         // the swipe ghosts too, so the incoming picture already arrives faded
-        if (height == 0 || id != org.akanework.gramophone.R.id.full_sheet_cover &&
+        if (height == 0 || resources.configuration.orientation ==
+            android.content.res.Configuration.ORIENTATION_LANDSCAPE || id != org.akanework.gramophone.R.id.full_sheet_cover &&
             id != org.akanework.gramophone.R.id.ghost_cover_prev &&
             id != org.akanework.gramophone.R.id.ghost_cover_next
         ) {

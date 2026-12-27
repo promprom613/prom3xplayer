@@ -885,6 +885,14 @@ class PlaylistQueueSheet(
         }
 
         override fun removeItem(pos: Int) {
+            val name = getItem(pos).mediaMetadata.title
+            org.akanework.gramophone.logic.P3xUndo.confirm(
+                activity, "Remove \"$name\" from the queue?", { notifyItemChanged(pos) }
+            ) { p3xRemove(pos) }
+        }
+
+        private fun p3xRemove(pos: Int) {
+            if (pos >= mqState!!.playlist.first.size) return
             val instance = activity.getPlayer()
 
             // remove queue if this is the last item, dismiss if no queues left
@@ -896,7 +904,18 @@ class PlaylistQueueSheet(
             val idx = mqState!!.playlist.first.removeAt(pos)
             mqState!!.playlist.first.replaceAllSupport { if (it > idx) it - 1 else it }
             instance?.removeMediaItem(idx)
-            mqState!!.playlist.second.removeAt(idx)
+            val list = mqState!!.playlist
+            val gone = list.second.removeAt(idx)
+            org.akanework.gramophone.logic.P3xUndo.offer(activity, "Removed from queue") {
+                instance?.addMediaItem(idx, gone)
+                if (mqState?.playlist === list && idx <= list.second.size && pos <= list.first.size) {
+                    list.first.replaceAllSupport { if (it >= idx) it + 1 else it }
+                    list.first.add(pos, idx)
+                    list.second.add(idx, gone)
+                    notifyDataSetChanged()
+                    setCurrentMediaItemIndex(list.first.indexOf(instance?.currentMediaItemIndex ?: 0))
+                }
+            }
 
             notifyItemRemoved(pos)
             if (pos == currentMediaItemIndex) {

@@ -129,16 +129,17 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         app:cardBackgroundColor="@android:color/transparent"
-        app:cardCornerRadius="0dp"
+        app:cardCornerRadius="20dp"
         app:layout_constraintDimensionRatio="1:1"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         app:strokeWidth="0dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginBottom="12dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginBottom="20dp"
+        android:layout_marginTop="20dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/p3x_split">
+        app:layout_constraintEnd_toStartOf="@id/p3x_split"
+        android:layout_marginEnd="8dp">
 
         <org.akanework.gramophone.ui.components.TransformableImageView
             android:id="@+id/full_sheet_cover"
@@ -180,6 +181,8 @@
         android:layout_height="0dp"
         android:layout_marginTop="0dp"
         android:gravity="center_vertical"
+        android:paddingTop="16dp"
+        android:paddingBottom="8dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="@id/p3x_split"
         app:layout_constraintTop_toTopOf="parent"
@@ -191,7 +194,7 @@
             android:layout_height="40dp"
             android:layout_marginHorizontal="52dp"
             android:layout_marginBottom="0dp"
-            android:translationY="-18dp"
+            android:translationY="0dp"
             app:layout_constraintBottom_toTopOf="@id/textLayout"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -513,7 +516,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/sheet_mid_button"
-            android:translationY="-18dp"
+            android:translationY="0dp"
             android:layout_width="64dp"
             android:layout_height="64dp"
             android:layout_centerHorizontal="true"
@@ -538,7 +541,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/sheet_loop"
-            android:translationY="-18dp"
+            android:translationY="0dp"
             android:layout_width="64dp"
             android:layout_height="64dp"
             android:background="@drawable/bg_flat_ripple"
@@ -563,7 +566,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/playlist"
-            android:translationY="-18dp"
+            android:translationY="0dp"
             android:layout_width="64dp"
             android:layout_height="64dp"
             android:background="@drawable/bg_flat_ripple"

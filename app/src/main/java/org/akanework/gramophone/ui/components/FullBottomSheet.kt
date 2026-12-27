@@ -698,11 +698,13 @@ class FullBottomSheet
         bottomSheetFullControllerButton.setOnLongClickListener {
             ViewCompat.performHapticFeedback(it, HapticFeedbackConstantsCompat.LONG_PRESS)
             instance?.let { c ->
+                org.akanework.gramophone.logic.P3xUndo.clearQueue(activity, c) {
                 p3xKillQueue()
                 c.stop()
                 c.clearMediaItems()
                 activity.playerBottomSheet.hideIfEmpty()
                 postDelayed({ p3xKillQueue() }, 350L)
+                }
             }
             true
         }

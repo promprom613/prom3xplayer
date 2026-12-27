@@ -473,7 +473,9 @@ class PlayerBottomSheet private constructor(
         // fullPlayer should extend into system bars AND display cutout. previewPlayer can't use
         // fitsSystemWindows because it doesn't want top padding from status bar.
         // We have to do it manually, duh.
-        val cardSide = (12 * resources.displayMetrics.density).toInt()
+        val cardSide = ((if (resources.configuration.orientation ==
+                android.content.res.Configuration.ORIENTATION_LANDSCAPE) 96 else 12) *
+                resources.displayMetrics.density).toInt()
         val cardGap = (10 * resources.displayMetrics.density).toInt()
         previewPlayer.setPadding(
             myInsets.left + cardSide, 0, myInsets.right + cardSide, myInsets.bottom + cardGap

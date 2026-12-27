@@ -950,10 +950,15 @@ class MainActivity : BaseActivity() {
                 bot?.visibility = android.view.View.GONE
             } else {
                 img.setImageBitmap(bmp)
-                // 20% dim in portrait, more behind the wide landscape list
                 val land = resources.configuration.orientation ==
                         android.content.res.Configuration.ORIENTATION_LANDSCAPE
-                img.setColorFilter(Color.argb(if (land) 140 else 51, 0, 0, 0))
+                img.setColorFilter(Color.argb(51, 0, 0, 0))
+                // the portrait-sized fades (680dp) buried a 384dp-high screen
+                if (land) {
+                    val d = resources.displayMetrics.density
+                    top?.let { it.layoutParams = it.layoutParams.apply { height = (72 * d).toInt() } }
+                    bot?.let { it.layoutParams = it.layoutParams.apply { height = (120 * d).toInt() } }
+                }
                 img.visibility = android.view.View.VISIBLE
                 top?.visibility = android.view.View.VISIBLE
                 bot?.visibility = android.view.View.VISIBLE

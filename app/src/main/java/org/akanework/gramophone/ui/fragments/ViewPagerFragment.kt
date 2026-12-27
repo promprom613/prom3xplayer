@@ -247,6 +247,18 @@ class ViewPagerFragment : BaseFragment(true) {
         viewPager2.adapter = adapter
 
         val rail = rootView.findViewById<TabRail>(R.id.p3x_rail)
+        if (resources.configuration.orientation ==
+            android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        ) {
+            val d = resources.displayMetrics.density
+            (rail.parent as? android.view.View)?.let { holder ->
+                (holder.layoutParams as? android.view.ViewGroup.MarginLayoutParams)?.let {
+                    it.marginEnd = (8 * d).toInt()
+                    holder.layoutParams = it
+                }
+            }
+            viewPager2.setPadding(0, 0, (56 * d).toInt(), 0)
+        }
         val rebuildRail = {
             rail.setTabs(List(adapter.itemCount) { i ->
                 TabRail.Entry(

@@ -35,7 +35,27 @@ open class BaseActivity : AppCompatActivity() {
         }
     }
 
+    private var p3xScale = 0
+
+    override fun attachBaseContext(newBase: android.content.Context) {
+        p3xScale = org.akanework.gramophone.logic.P3xScale.signature(newBase)
+        super.attachBaseContext(org.akanework.gramophone.logic.P3xScale.wrap(newBase))
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (p3xScale != org.akanework.gramophone.logic.P3xScale.signature(this)) recreate()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        // use the camera cutout strip too, instead of a black bar in landscape
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            window.attributes = window.attributes.also {
+                it.layoutInDisplayCutoutMode = if (android.os.Build.VERSION.SDK_INT >= 30)
+                    android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                else android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
         prefs = PreferenceManager.getDefaultSharedPreferences(applicationContext)
         if (prefs.getBooleanStrict("pureDark", true) &&
             (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==

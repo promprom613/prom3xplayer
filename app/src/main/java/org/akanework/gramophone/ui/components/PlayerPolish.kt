@@ -405,8 +405,22 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
         }
         // cover sits BELOW the status bar now (the padding of the sheet already leaves that room)
         val clp = v.coverFrame.layoutParams as ConstraintLayout.LayoutParams
-        var changed = clp.topMargin != 0
-        clp.topMargin = 0
+        val portrait = sheet.resources.configuration.orientation ==
+            android.content.res.Configuration.ORIENTATION_PORTRAIT
+        var changed = portrait && clp.topMargin != 0
+        if (!portrait) (v.coverFrame as? com.google.android.material.card.MaterialCardView)
+            ?.let { if (it.radius != 20 * density) it.radius = 20 * density }
+        if (portrait) clp.topMargin = 0 else listOf(v.gPrev.cover, v.gNext.cover).forEach {
+            // the sliding covers get the same round corners as the resting one
+            if (!it.clipToOutline) {
+                it.outlineProvider = object : android.view.ViewOutlineProvider() {
+                    override fun getOutline(view: View, outline: android.graphics.Outline) {
+                        outline.setRoundRect(0, 0, view.width, view.height, 20 * density)
+                    }
+                }
+                it.clipToOutline = true
+            }
+        }
         // small or dense screens: the controls need their height first, the cover gets the rest
         if (sheet.resources.configuration.orientation ==
             android.content.res.Configuration.ORIENTATION_PORTRAIT && sheet.height > 0

@@ -543,6 +543,28 @@ class PlaylistEditFragment : BaseFragment(false) {
         }
 
         override fun removeItem(pos: Int) {
+            val a = requireActivity()
+            val gone = getItem(pos)
+            org.akanework.gramophone.logic.P3xUndo.confirm(
+                a, "Remove \"${gone.mediaMetadata.title}\" from the playlist?",
+                { notifyItemChanged(pos) }
+            ) {
+                val before = entries.value.second.entries.getOrNull(pos) ?: return@confirm
+                p3xRemove(pos)
+                org.akanework.gramophone.logic.P3xUndo.offer(a, "Removed from playlist") {
+                    var at = pos
+                    entries.update { i ->
+                        at = pos.coerceAtMost(i.second.entries.size)
+                        i.first + 1 to i.second.copy(entries = i.second.entries.toMutableList().also {
+                            it.add(at, before)
+                        })
+                    }
+                    notifyItemInserted(at)
+                }
+            }
+        }
+
+        private fun p3xRemove(pos: Int) {
             entries.update { i ->
                 i.first + 1 to i.second.copy(entries = i.second.entries.toMutableList().also {
                     it.removeAt(pos)

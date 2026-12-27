@@ -60,6 +60,13 @@
         android:layout="@layout/preference_category_md"
         android:title="@string/settings_preference_category_home">
 
+        <Preference
+            android:key="p3x_scale"
+            android:layout="@layout/preference_basic"
+            android:summary="Ignore the phone's display and font size, with a preview"
+            android:title="App size"
+            app:iconSpaceReserved="false" />
+
         <org.akanework.gramophone.ui.components.TabOrderPreference
             android:defaultValue=""
             android:key="tabs"

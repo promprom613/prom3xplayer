@@ -112,8 +112,10 @@ class PreviewBottomSheet(
         bottomSheetPreviewControllerButton.setOnLongClickListener {
             ViewCompat.performHapticFeedback(it, HapticFeedbackConstantsCompat.LONG_PRESS)
             instance?.let { c ->
-                c.stop()
-                c.clearMediaItems()
+                org.akanework.gramophone.logic.P3xUndo.clearQueue(activity, c) {
+                    c.stop()
+                    c.clearMediaItems()
+                }
             }
             true
         }

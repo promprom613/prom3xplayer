@@ -49,6 +49,10 @@ class AppearanceSettingsFragment : BasePreferenceFragment() {
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.settings_appearance, rootKey)
+        findPreference<Preference>("p3x_scale")?.setOnPreferenceClickListener {
+            org.akanework.gramophone.logic.P3xScale.show(requireActivity())
+            true
+        }
         findPreference<Preference>("main_bg_pick")?.setOnPreferenceClickListener {
             try {
                 pickBackground.launch(arrayOf("image/*"))
