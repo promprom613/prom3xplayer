@@ -116,10 +116,11 @@ class GramophoneRenderFactory(
         builder.setEnableAudioOutputPlaybackParameters(enableAudioTrackPlaybackParams)
         builder.setEnableHighResolutionPcmOutput(pcmEncodingRestrictionLifted)
         val skip = org.akanework.gramophone.logic.P3xSkipSilence()
+        val spectrum = org.akanework.gramophone.logic.P3xSpectrum()
         builder.setAudioProcessorChain(object : AudioProcessorChain {
             override fun getAudioProcessors(inputFormat: Format): Array<out AudioProcessor> {
                 rgAp.setRootFormat(inputFormat)
-                return arrayOf(rgAp, skip)
+                return arrayOf(rgAp, spectrum, skip)
             }
 
             override fun applyPlaybackParameters(playbackParameters: PlaybackParameters): PlaybackParameters {

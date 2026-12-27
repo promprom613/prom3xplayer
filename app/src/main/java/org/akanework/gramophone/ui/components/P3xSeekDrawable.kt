@@ -208,7 +208,7 @@ class P3xSeekDrawable(private val d: Float, style: Int) : Drawable() {
             p.shader = null
             p.style = Paint.Style.FILL
             p.color = 0xFFFFFFFF.toInt()
-            c.drawRect(mx - dp(1f), cy - dp(8f), mx + dp(1f), cy + dp(8f), p)
+            c.drawRoundRect(mx - dp(2.5f), cy - dp(14f), mx + dp(2.5f), cy + dp(14f), dp(2f), dp(2f), p)
         }
         kick()
     }

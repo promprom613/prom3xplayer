@@ -177,6 +177,7 @@ class MainActivity : BaseActivity() {
         }
         installSplashScreen().setKeepOnScreenCondition { !ready }
         super.onCreate(savedInstanceState)
+        org.akanework.gramophone.logic.P3xSpectrum.position = { getPlayer()?.currentPosition }
         lifecycle.addObserver(controllerViewModel)
         org.akanework.gramophone.logic.P3xPerf.attach(this)
         org.akanework.gramophone.logic.P3xAuto.attach(this)
@@ -1100,6 +1101,7 @@ class MainActivity : BaseActivity() {
             val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
             nm.cancel(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID)
         }
+        org.akanework.gramophone.logic.P3xSpectrum.position = null
         super.onDestroy()
         // we don't ever want covers to be the cause of service being killed by too high mem usage
         // (this is placed after super.onDestroy() to make sure all ImageViews are dead)

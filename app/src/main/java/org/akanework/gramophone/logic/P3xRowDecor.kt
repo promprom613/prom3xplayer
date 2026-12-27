@@ -9,6 +9,7 @@ import android.graphics.drawable.Animatable
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
+import kotlin.math.pow
 
 /** The accent color of the current song's color scheme, shared with the song lists. */
 object P3xAccent {
@@ -64,10 +65,8 @@ class P3xRowDecor(private val density: Float) : Drawable(), Animatable {
     private val handler = Handler(Looper.getMainLooper())
     private var running = false
     private var cur = FloatArray(0)
-    private var tgt = FloatArray(0)
-    private var spd = FloatArray(0)
+    private val bands = FloatArray(P3xSpectrum.BANDS)
     private var lastCount = 0
-    private val rnd = kotlin.random.Random(System.nanoTime())
     private var lastT = 0L
     private val frameCb = object : android.view.Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
@@ -103,22 +102,17 @@ class P3xRowDecor(private val density: Float) : Drawable(), Animatable {
     private fun ensureBars(n: Int) {
         if (n == lastCount) return
         lastCount = n
-        cur = FloatArray(n) { 0.15f + rnd.nextFloat() * 0.5f }
-        tgt = FloatArray(n) { rnd.nextFloat() }
-        spd = FloatArray(n) { 0.15f + rnd.nextFloat() * 0.3f }
+        cur = FloatArray(n)
     }
 
-    /** every bar chases its own random target at its own speed, with the odd spike */
+    /** bass on the left, treble on the right: quick to rise, slower to fall */
     private fun stepBars(k: Float) {
-        val pr = 1f - Math.pow(0.94, k.toDouble()).toFloat()
+        if (!P3xSpectrum.levels(bands)) bands.fill(0f)
+        val up = 1f - 0.35f.toDouble().pow(k.toDouble()).toFloat()
+        val down = 1f - 0.75f.toDouble().pow(k.toDouble()).toFloat()
         for (i in cur.indices) {
-            cur[i] += (tgt[i] - cur[i]) *
-                (1f - Math.pow((1f - spd[i]).toDouble(), k.toDouble()).toFloat())
-            if (Math.abs(tgt[i] - cur[i]) < 0.05f || rnd.nextFloat() < pr) {
-                tgt[i] = if (rnd.nextFloat() < 0.15f) 0.85f + rnd.nextFloat() * 0.15f
-                else rnd.nextFloat() * 0.8f
-                spd[i] = 0.12f + rnd.nextFloat() * 0.38f
-            }
+            val to = bands[i * bands.size / cur.size]
+            cur[i] += (to - cur[i]) * if (to > cur[i]) up else down
         }
     }
 
