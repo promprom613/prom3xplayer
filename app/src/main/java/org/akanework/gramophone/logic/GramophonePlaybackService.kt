@@ -889,6 +889,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
                                 PENDING_INTENT_FAVE_ID,
                                 Intent(this@GramophonePlaybackService, MainActivity::class.java)
                                     .putExtra(MainActivity.FAVORITE_ENTRY, song)
+                                    .also { MainActivity.addFavoriteToken(this@GramophonePlaybackService, it) }
                                     .putExtra(MainActivity.FAVORITE_STATE, rating.isHeart),
                                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                             )
@@ -988,22 +989,29 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
             handler.post { this.controller?.prepare() }
         }
         availableSessionCommands.add(SessionCommand.COMMAND_CODE_SESSION_SET_RATING)
-        availableSessionCommands.add(SessionCommand(SERVICE_POWER_OFF, Bundle.EMPTY))
-        availableSessionCommands.add(SessionCommand(SERVICE_SET_TIMER, Bundle.EMPTY))
-        availableSessionCommands.add(SessionCommand(SERVICE_QUERY_TIMER, Bundle.EMPTY))
-        availableSessionCommands.add(SessionCommand(SERVICE_GET_LYRICS, Bundle.EMPTY))
-        availableSessionCommands.add(SessionCommand(SERVICE_GET_AUDIO_FORMAT, Bundle.EMPTY))
-        availableSessionCommands.add(SessionCommand(SERVICE_SET_MEDIA_ITEMS_SEAMLESSLY, Bundle.EMPTY))
-        availableSessionCommands.add(SessionCommand(SERVICE_SET_MEDIA_ITEMS_ATOMIC, Bundle.EMPTY))
-        availableSessionCommands.add(SessionCommand(SERVICE_QB_GET_INACTIVE_LIST, Bundle.EMPTY))
-        availableSessionCommands.add(SessionCommand(SERVICE_QB_GET_QUEUE_FOR_UI, Bundle.EMPTY))
-        availableSessionCommands.add(SessionCommand(SERVICE_QB_LOAD_QUEUE, Bundle.EMPTY))
-        availableSessionCommands.add(SessionCommand(SERVICE_QB_DEL, Bundle.EMPTY))
-        availableSessionCommands.add(SessionCommand(SERVICE_QB_REORDER, Bundle.EMPTY))
-        availableSessionCommands.add(SessionCommand(SERVICE_QB_PIN_QUEUE, Bundle.EMPTY))
-        availableSessionCommands.add(SessionCommand(SERVICE_QB_UNPIN_QUEUE, Bundle.EMPTY))
-        availableSessionCommands.add(SessionCommand(SERVICE_QB_RENAME_QUEUE, Bundle.EMPTY))
-        availableSessionCommands.add(SessionCommand(SERVICE_QB_AGE, Bundle.EMPTY))
+        // the service is exported: private commands are for us and the system, not for any app
+        if (controller.uid == android.os.Process.myUid() || controller.isTrusted
+            || session.isMediaNotificationController(controller)
+            || session.isAutoCompanionController(controller)
+            || session.isAutomotiveController(controller)
+        ) {
+            availableSessionCommands.add(SessionCommand(SERVICE_POWER_OFF, Bundle.EMPTY))
+            availableSessionCommands.add(SessionCommand(SERVICE_SET_TIMER, Bundle.EMPTY))
+            availableSessionCommands.add(SessionCommand(SERVICE_QUERY_TIMER, Bundle.EMPTY))
+            availableSessionCommands.add(SessionCommand(SERVICE_GET_LYRICS, Bundle.EMPTY))
+            availableSessionCommands.add(SessionCommand(SERVICE_GET_AUDIO_FORMAT, Bundle.EMPTY))
+            availableSessionCommands.add(SessionCommand(SERVICE_SET_MEDIA_ITEMS_SEAMLESSLY, Bundle.EMPTY))
+            availableSessionCommands.add(SessionCommand(SERVICE_SET_MEDIA_ITEMS_ATOMIC, Bundle.EMPTY))
+            availableSessionCommands.add(SessionCommand(SERVICE_QB_GET_INACTIVE_LIST, Bundle.EMPTY))
+            availableSessionCommands.add(SessionCommand(SERVICE_QB_GET_QUEUE_FOR_UI, Bundle.EMPTY))
+            availableSessionCommands.add(SessionCommand(SERVICE_QB_LOAD_QUEUE, Bundle.EMPTY))
+            availableSessionCommands.add(SessionCommand(SERVICE_QB_DEL, Bundle.EMPTY))
+            availableSessionCommands.add(SessionCommand(SERVICE_QB_REORDER, Bundle.EMPTY))
+            availableSessionCommands.add(SessionCommand(SERVICE_QB_PIN_QUEUE, Bundle.EMPTY))
+            availableSessionCommands.add(SessionCommand(SERVICE_QB_UNPIN_QUEUE, Bundle.EMPTY))
+            availableSessionCommands.add(SessionCommand(SERVICE_QB_RENAME_QUEUE, Bundle.EMPTY))
+            availableSessionCommands.add(SessionCommand(SERVICE_QB_AGE, Bundle.EMPTY))
+        }
         return builder.setAvailableSessionCommands(availableSessionCommands.build()).build()
     }
 

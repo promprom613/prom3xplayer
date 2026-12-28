@@ -728,7 +728,7 @@ class PlayerPolish(private val sheet: FullBottomSheet, private val activity: Mai
             return
         }
         val sp = android.text.SpannableString(text)
-        val c = org.akanework.gramophone.logic.P3xAccent.color
+        val c = org.akanework.gramophone.logic.P3xAccent.latest
         for (k in 0 until lit) {
             val w = wordRanges[k]
             if (w.e > w.s && w.e <= text.length) {

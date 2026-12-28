@@ -282,6 +282,7 @@ object P3xHistory {
             })
             dialog.setContentView(root)
             dialog.show()
+            dialog.window?.let { P3xTint.attach(it.decorView) }
         }
     }
 }

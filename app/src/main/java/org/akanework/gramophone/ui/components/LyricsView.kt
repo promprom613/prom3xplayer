@@ -249,7 +249,7 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
 
     private fun p3xDecorate() {
         if (!isShown) return
-        val accent = org.akanework.gramophone.logic.P3xAccent.color
+        val accent = org.akanework.gramophone.logic.P3xAccent.latest
         newView?.updateHighlightColor(accent) // both do nothing when unchanged
         newView?.updateHighlightTlColor(accent)
         if (highlightTextColor != accent) {
@@ -329,7 +329,7 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
         newColor: Int, newHighlightColor: Int, newHighlightTlColor: Int
     ) {
         defaultTextColor = 0xFFFFFFFF.toInt() // lyrics are always white
-        highlightTextColor = org.akanework.gramophone.logic.P3xAccent.color
+        highlightTextColor = org.akanework.gramophone.logic.P3xAccent.latest
         highlightTlTextColor = highlightTextColor
         adapter?.updateTextColor(defaultTextColor, highlightTextColor)
         newView?.updateTextColor(
@@ -344,13 +344,13 @@ class LyricsView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
     }
 
     fun updateHighlightColor(newHighlightColor: Int) {
-        highlightTextColor = org.akanework.gramophone.logic.P3xAccent.color
+        highlightTextColor = org.akanework.gramophone.logic.P3xAccent.latest
         adapter?.updateTextColor(defaultTextColor, highlightTextColor)
         newView?.updateHighlightColor(highlightTextColor)
     }
 
     fun updateHighlightTlColor(newHighlightTlColor: Int) {
-        highlightTlTextColor = org.akanework.gramophone.logic.P3xAccent.color
+        highlightTlTextColor = org.akanework.gramophone.logic.P3xAccent.latest
         newView?.updateHighlightTlColor(highlightTlTextColor)
     }
 }

@@ -35,7 +35,19 @@ class TabRail @JvmOverloads constructor(
     private val tabButtons = ArrayList<ImageView>()
     private val circles = ArrayList<GradientDrawable>()
     private var selected = -1
-    private val idleTint = 0xFFC8C8C8.toInt()
+    private val idleTint get() = org.akanework.gramophone.logic.P3xAccent.color
+    private var shownAccent = 0
+
+    fun p3xAccent(c: Int) {
+        if (c == shownAccent) return
+        shownAccent = c
+        circles.forEach { it.setColor(c) }
+        for (i in 0 until childCount) {
+            val v = getChildAt(i) as? ImageView ?: continue
+            val on = selected >= 0 && tabButtons.getOrNull(selected) === v
+            v.imageTintList = ColorStateList.valueOf(if (on) onAccent() else c)
+        }
+    }
 
     init {
         orientation = VERTICAL
@@ -50,10 +62,11 @@ class TabRail @JvmOverloads constructor(
         clipToPadding = false
     }
 
-    private fun accent() = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSecondaryContainer)
-    private fun onAccent() = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSecondaryContainer)
+    private fun accent() = org.akanework.gramophone.logic.P3xAccent.color
+    private fun onAccent() = 0xFF000000.toInt()
 
     fun setTabs(entries: List<Entry>) {
+        shownAccent = 0
         removeAllViews()
         tabButtons.clear()
         circles.clear()

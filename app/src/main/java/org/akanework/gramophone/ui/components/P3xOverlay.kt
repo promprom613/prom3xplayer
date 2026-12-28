@@ -57,6 +57,8 @@ open class P3xOverlay(val context: Context, private val host: ComponentActivity)
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
             )
         )
+        // the queue belongs to the player screen: it keeps the player's own colors
+        if (this is PlaylistQueueSheet) root.tag = org.akanework.gramophone.logic.P3xTint.SKIP
         registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
     }
 

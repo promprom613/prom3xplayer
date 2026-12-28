@@ -566,7 +566,7 @@ class NewLyricsView(context: Context, attrs: AttributeSet?) : ScrollingView2(con
                 val highlightColorForLine = if (it.line?.isTranslated == true)
                     highlightTlTextColor else highlightTextColor
                 val pastColor = ColorUtils.blendARGB(
-                    org.akanework.gramophone.logic.P3xAccent.color, Color.BLACK, 0.2f)
+                    org.akanework.gramophone.logic.P3xAccent.latest, Color.BLACK, 0.2f)
                 if (inColorAnim) ColorUtils.blendARGB(
                     if (scaleOutProgress in 0f..1f) highlightColorForLine else
                         defaultTextColor,
@@ -659,7 +659,7 @@ class NewLyricsView(context: Context, attrs: AttributeSet?) : ScrollingView2(con
                 val paint = it.layout.paint
                 val normalColor = paint.color
                 if (past) paint.color = ColorUtils.blendARGB(
-                    org.akanework.gramophone.logic.P3xAccent.color, Color.BLACK, 0.2f)
+                    org.akanework.gramophone.logic.P3xAccent.latest, Color.BLACK, 0.2f)
                 if (hasRenderNodes()) {
                     if (!hasValidCachedNode) {
                         node!!.setPosition(0, 0, width.toInt(),

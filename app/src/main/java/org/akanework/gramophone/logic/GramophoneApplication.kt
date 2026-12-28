@@ -118,6 +118,7 @@ class GramophoneApplication : Application(), SingletonImageLoader.Factory,
         P3xAnim.init(this)
         P3xArtCache.warm(this)
         BlackStatusBar.install(this)
+        P3xTint.install(this)
         // disk read and write on first launch, but unavoidable as threads would race setDefaultNightMode
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val themeMode = prefs.getString("theme_mode", "0")

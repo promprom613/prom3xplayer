@@ -32,6 +32,8 @@ abstract class BaseSettingsActivity(
     private val fragmentCreator: () -> Fragment
 ) : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // always on black or a dimmed picture, so always light text
+        delegate.localNightMode = androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.fragment_top_settings)
@@ -49,5 +51,6 @@ abstract class BaseSettingsActivity(
             .beginTransaction()
             .add(R.id.settings, fragmentCreator())
             .commit()
+        org.akanework.gramophone.logic.P3xWallpaper.apply(this)
     }
 }

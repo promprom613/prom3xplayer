@@ -47,6 +47,12 @@ class P3xSpectrum : BaseAudioProcessor() {
         val frame = inputAudioFormat.bytesPerFrame
         val channels = inputAudioFormat.channelCount
         val width = frame / channels
+        // screen off or app hidden: nobody sees bars, skip the math and only keep the clock
+        if (!visible) {
+            frames += (end - p) / frame
+            filled = 0
+            p = end
+        }
         while (p + frame <= end) {
             var mix = 0f
             for (ch in 0 until channels) mix += sample(inputBuffer, p + ch * width)
@@ -131,6 +137,12 @@ class P3xSpectrum : BaseAudioProcessor() {
         private val times = LongArray(SIZE) { -1L }
         private val data = arrayOfNulls<ByteArray>(SIZE)
         private var head = 0
+
+        @Volatile
+        var visible = true
+
+        @Volatile
+        var playing: (() -> Boolean)? = null
 
         /** set by the activity: where the song is right now, in ms */
         @Volatile

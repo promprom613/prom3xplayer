@@ -279,6 +279,7 @@ class SongAdapter(
     private fun p3xSwipeTint(holder: ViewHolder, song: MediaItem, like: Boolean, f: Float) {
         val from = titleColorOf(song)
         val to = if (f > 0f) p3xColorAfterSwipe(song, like) else from
+        holder.title.tag = if (f > 0f && from != to) org.akanework.gramophone.logic.P3xTint.KEEP else null
         if (f > 0f && from != to) {
             val def = holder.defaultTitleColors.defaultColor
             holder.title.setTextColor(

@@ -13,11 +13,19 @@ import kotlin.math.pow
 
 /** The accent color of the current song's color scheme, shared with the song lists. */
 object P3xAccent {
+    /** what is on screen right now; fades between songs */
     @Volatile
     var color: Int = 0xFFFFFFFF.toInt()
         private set
 
+    private var song = 0xFFFFFFFF.toInt()
+    private var idle = true
+    private var target = 0xFFFFFFFF.toInt()
+    private var anim: android.animation.ValueAnimator? = null
     private val drawables = ArrayList<java.lang.ref.WeakReference<Drawable>>()
+
+    /** the new song's color at once, for the player screen which runs its own fade */
+    val latest: Int get() = song
 
     fun register(d: Drawable) {
         synchronized(drawables) {
@@ -27,14 +35,30 @@ object P3xAccent {
     }
 
     fun set(c: Int) {
-        if (c == color) return
-        color = c
-        Handler(Looper.getMainLooper()).post {
-            val live = synchronized(drawables) {
-                drawables.removeAll { it.get() == null }
-                drawables.mapNotNull { it.get() }
+        song = c
+        Handler(Looper.getMainLooper()).post { retarget() }
+    }
+
+    /** nothing loaded in the player: everything goes back to white */
+    fun setIdle(v: Boolean) {
+        idle = v
+        retarget()
+    }
+
+    private fun retarget() {
+        val c = if (idle) 0xFFFFFFFF.toInt() else song
+        if (c == target) return
+        target = c
+        P3xAnim.cancel(anim)
+        anim = android.animation.ValueAnimator.ofArgb(color, c).apply {
+            duration = P3xAnim.ms(1300L)
+            addUpdateListener {
+                color = it.animatedValue as Int
+                val live = synchronized(drawables) { drawables.mapNotNull { r -> r.get() } }
+                live.forEach { d -> d.invalidateSelf() }
+                P3xTint.poke()
             }
-            live.forEach { it.invalidateSelf() }
+            P3xAnim.start(this, 1300L)
         }
     }
 }
@@ -57,8 +81,26 @@ class P3xRowDecor(private val density: Float) : Drawable(), Animatable {
     var animate = false
         set(v) {
             field = v
-            if (v && !P3xOpt.on("opt_no_bars")) start() else stop()
+            if (P3xOpt.on("opt_no_bars")) {
+                stop()
+                life = if (v) 1f else 0f
+                invalidateSelf()
+            } else if (v) {
+                start()
+            } else if (!running) {
+                rest()
+            } // else: keep ticking until the bars have settled
         }
+
+    /** 0 = flat (paused), 1 = bars alive */
+    private var life = 0f
+    private var resting = false
+
+    private fun rest() {
+        life = 0f
+        cur.fill(0f)
+        invalidateSelf()
+    }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
@@ -80,7 +122,9 @@ class P3xRowDecor(private val density: Float) : Drawable(), Animatable {
             lastT = t
             stepBars(dt / 45f)
             invalidateSelf()
-            postFrame()
+            if (!animate && life == 0f) stop()
+            else if (resting) android.view.Choreographer.getInstance().postFrameCallbackDelayed(this, 200L)
+            else postFrame()
         }
     }
 
@@ -107,12 +151,19 @@ class P3xRowDecor(private val density: Float) : Drawable(), Animatable {
 
     /** bass on the left, treble on the right: quick to rise, slower to fall */
     private fun stepBars(k: Float) {
-        if (!P3xSpectrum.levels(bands)) bands.fill(0f)
+        val on = animate && P3xSpectrum.playing?.invoke() != false
+        if (!on || !P3xSpectrum.levels(bands)) bands.fill(0f)
         val up = 1f - 0.35f.toDouble().pow(k.toDouble()).toFloat()
         val down = 1f - 0.75f.toDouble().pow(k.toDouble()).toFloat()
         for (i in cur.indices) {
             val to = bands[i * bands.size / cur.size]
             cur[i] += (to - cur[i]) * if (to > cur[i]) up else down
+        }
+        life += ((if (on) 1f else 0f) - life) * down
+        resting = !on && life < 0.02f && cur.all { it < 0.02f }
+        if (resting) {
+            life = 0f
+            cur.fill(0f)
         }
     }
 
@@ -152,7 +203,7 @@ class P3xRowDecor(private val density: Float) : Drawable(), Animatable {
             paint.color = withAlpha(accent, 150)
             val h = b.height().toFloat()
             for (i in 0 until n) {
-                val bh = h * (0.10f + 0.88f * cur[i].coerceIn(0f, 1f))
+                val bh = h * (0.10f * life + 0.88f * cur[i].coerceIn(0f, 1f))
                 val l = b.left + i * (barW + gap)
                 rect.set(l, b.bottom - bh, l + barW, b.bottom.toFloat())
                 canvas.drawRoundRect(rect, barW / 2, barW / 2, paint)

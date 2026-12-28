@@ -42,6 +42,7 @@ import org.akanework.gramophone.ui.adapters.BlacklistFolderAdapter
 class BlacklistSettingsActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        delegate.localNightMode = androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_blacklist_settings)
@@ -89,6 +90,7 @@ class BlacklistSettingsActivity : BaseActivity() {
                 }
             }
         }.attach()
+        org.akanework.gramophone.logic.P3xWallpaper.apply(this)
     }
 }
 
