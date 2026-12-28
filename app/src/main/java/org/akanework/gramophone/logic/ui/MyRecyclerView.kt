@@ -183,11 +183,7 @@ open class MyRecyclerView : FixOnItemTouchListenerRecyclerView,
                 .useMd2Style()
                 .setThumbDrawable(run {
                     val d = resources.displayMetrics.density
-                    val bar = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(0xCCBDBDBD.toInt())
-                        cornerRadius = 6 * d
-                        setSize((12 * d).toInt(), (56 * d).toInt())
-                    }
+                    val bar = org.akanework.gramophone.logic.P3xThumb(d)
                     // the empty space to the left of the visible bar is part of the grab area
                     android.graphics.drawable.InsetDrawable(bar, (24 * d).toInt(), 0, 0, 0)
                 })

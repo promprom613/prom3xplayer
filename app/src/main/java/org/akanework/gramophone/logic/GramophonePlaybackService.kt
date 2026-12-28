@@ -222,6 +222,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
     private lateinit var playbackHandler: Handler
     private lateinit var nm: NotificationManagerCompat
     private lateinit var lastPlayedManager: LastPlayedManager
+    private val p3xSaveQueue = Runnable { lastPlayedManager.save() }
     private lateinit var prefs: SharedPreferences
     private var lastSentHighlightedLyric: String? = null
     private var lastSentNotificationLyric: String? = null
@@ -718,7 +719,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
                         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                     )
                 )
-                .setSystemUiPlaybackResumptionOptIn(false)
+                .setSystemUiPlaybackResumptionOptIn(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
                 // Workaround for AA bug where content cannot be scrolled (androidx/media#2192)
                 .setPeriodicPositionUpdateEnabled(false)
                 .build()
@@ -763,9 +764,59 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
                 )
             }
         }
-        // the app always starts empty: forget whatever queue was saved before
-        getSharedPreferences("LastPlayedManager", 0).edit().clear().apply()
-        lastPlaylistLoaded.complete(Unit)
+        scope.launch {
+            lastPlayedManager.restore { items ->
+                if (mediaSession == null) return@restore
+                if (items != null) {
+                    val list = mapMediaItemsForFavorites(items.items.mediaItems)
+                    withContext(Dispatchers.Main) {
+                        if (lastPlayedManager.allowSavingState)
+                            return@withContext // media items were already applied to player
+                        try {
+                            if (list.size >= items.items.startIndex) {
+                                endedWorkaroundPlayer?.setMediaItems(
+                                    list,
+                                    items.items.startIndex,
+                                    items.items.startPositionMs,
+                                    items.title,
+                                    false, /* TODO(MQ) */
+                                    true, /* TODO(MQ) */
+                                    items.isEnded,
+                                    items.repeatMode,
+                                    items.shuffle,
+                                    items.seed,
+                                    items.playbackParameters,
+                                )
+                            } else {
+                                endedWorkaroundPlayer?.setMediaItems(
+                                    list,
+                                    C.INDEX_UNSET,
+                                    C.TIME_UNSET,
+                                    items.title,
+                                    false, /* TODO(MQ) */
+                                    true, /* TODO(MQ) */
+                                    items.isEnded,
+                                    items.repeatMode,
+                                    items.shuffle,
+                                    items.seed,
+                                    items.playbackParameters,
+                                )
+                                Log.w(TAG, "failed to restore index")
+                            }
+                        } catch (e: IllegalSeekPositionException) {
+                            Log.e(TAG, "failed to restore", e)
+                        }
+                        if (mediaSession?.connectedControllers?.find {
+                                it.connectionHints
+                                    .getBoolean("PrepareWhenReady", false)
+                            } != null) {
+                            handler.post { endedWorkaroundPlayer?.prepare() }
+                        }
+                    }
+                } else
+                    lastPlaylistLoaded.complete(Unit)
+            }
+        }
         scope.launch(Dispatchers.Default) {
             gramophoneApplication.reader.playlistListFlow.map { it.find { p -> p is Favorite } }
                 .collect { list ->
@@ -940,7 +991,8 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         endedWorkaroundPlayer!!.stop()
         handler.removeCallbacks(timer)
         handler.removeCallbacks(sendLyrics)
-        mediaSession!!.setOptOutOfMediaButtonPlaybackResumption(true)
+        handler.removeCallbacks(p3xSaveQueue)
+        mediaSession!!.setOptOutOfMediaButtonPlaybackResumption(controller!!.currentTimeline.isEmpty)
         proxy?.let {
             it.adapter.closeProfileProxy(BluetoothProfile.A2DP, it.a2dp)
         }
@@ -967,8 +1019,13 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
             : MediaSession.ConnectionResult {
         Log.i(TAG, "onConnect(): $controller")
         val builder = MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+        val p3xTrusted = controller.uid == android.os.Process.myUid() || controller.isTrusted
+            || session.isMediaNotificationController(controller)
+            || session.isAutoCompanionController(controller)
+            || session.isAutomotiveController(controller)
         val availableSessionCommands =
-            MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+            (if (p3xTrusted) MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
+            else MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS).buildUpon()
         if (session.isMediaNotificationController(controller)
             || session.isAutoCompanionController(controller)
             || session.isAutomotiveController(controller)
@@ -990,11 +1047,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         }
         availableSessionCommands.add(SessionCommand.COMMAND_CODE_SESSION_SET_RATING)
         // the service is exported: private commands are for us and the system, not for any app
-        if (controller.uid == android.os.Process.myUid() || controller.isTrusted
-            || session.isMediaNotificationController(controller)
-            || session.isAutoCompanionController(controller)
-            || session.isAutomotiveController(controller)
-        ) {
+        if (p3xTrusted) {
             availableSessionCommands.add(SessionCommand(SERVICE_POWER_OFF, Bundle.EMPTY))
             availableSessionCommands.add(SessionCommand(SERVICE_SET_TIMER, Bundle.EMPTY))
             availableSessionCommands.add(SessionCommand(SERVICE_QUERY_TIMER, Bundle.EMPTY))
@@ -1530,7 +1583,6 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         controller: MediaSession.ControllerInfo,
         isForPlayback: Boolean
     ): ListenableFuture<MediaItemsWithStartPosition> {
-        if (true) return Futures.immediateFailedFuture(UnsupportedOperationException("no resumption"))
         val settable = SettableFuture.create<MediaItemsWithStartPosition>()
         if (isForPlayback) {
             scope.launch {
@@ -1897,7 +1949,10 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
 
     override fun onTimelineChanged(timeline: Timeline, reason: @Player.TimelineChangeReason Int) {
         if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+            lastPlayedManager.allowSavingState = true
             lastPlaylistLoaded.complete(Unit)
+            handler.removeCallbacks(p3xSaveQueue)
+            handler.postDelayed(p3xSaveQueue, 1500L)
             refreshMediaButtonCustomLayout()
             if (!computeRgMode(false))
                 throw IllegalStateException("unreachable, mode failed with force=false")

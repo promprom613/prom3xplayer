@@ -96,6 +96,7 @@ object P3xTint {
         if (v.visibility != View.VISIBLE || v is FullBottomSheet || v is LyricsView ||
             v.tag == SKIP || v.id == R.id.idle_play ||
             v.id == R.id.cover || v.id == R.id.preview_album_cover) return
+        if (Build.VERSION.SDK_INT >= 29 && v.transitionAlpha == 0f) return
         if (v is TabRail) {
             v.p3xAccent(accent)
             return

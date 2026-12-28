@@ -889,10 +889,7 @@ class PlaylistQueueSheet(
         }
 
         override fun removeItem(pos: Int) {
-            val name = getItem(pos).mediaMetadata.title
-            org.akanework.gramophone.logic.P3xUndo.confirm(
-                activity, "Remove \"$name\" from the queue?", { notifyItemChanged(pos) }
-            ) { p3xRemove(pos) }
+            p3xRemove(pos)
         }
 
         private fun p3xRemove(pos: Int) {
