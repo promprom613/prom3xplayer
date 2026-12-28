@@ -19,6 +19,9 @@ object P3xAccent {
         private set
 
     private var song = 0xFFFFFFFF.toInt()
+
+    /** the same color, observable by Compose screens */
+    val live = androidx.compose.runtime.mutableIntStateOf(0xFFFFFFFF.toInt())
     private var idle = true
     private var target = 0xFFFFFFFF.toInt()
     private var anim: android.animation.ValueAnimator? = null
@@ -54,6 +57,7 @@ object P3xAccent {
             duration = P3xAnim.ms(1300L)
             addUpdateListener {
                 color = it.animatedValue as Int
+                live.intValue = color
                 val live = synchronized(drawables) { drawables.mapNotNull { r -> r.get() } }
                 live.forEach { d -> d.invalidateSelf() }
                 P3xTint.poke()

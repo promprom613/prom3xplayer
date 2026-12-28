@@ -637,7 +637,11 @@ fun BottomSheetActions(
         ) {
             // TODO: no longer needed?
             Button(
-                colors = ButtonDefaults.textButtonColors(),
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = androidx.compose.ui.graphics.Color(
+                        org.akanework.gramophone.logic.P3xAccent.live.intValue
+                    )
+                ),
                 onClick = {
                     onDismiss?.invoke()
                     mqState.removeQueue()
@@ -653,7 +657,11 @@ fun BottomSheetActions(
             }
 
             Button(
-                colors = ButtonDefaults.textButtonColors(),
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = androidx.compose.ui.graphics.Color(
+                        org.akanework.gramophone.logic.P3xAccent.live.intValue
+                    )
+                ),
                 onClick = {
                     onRecyclerScrollTo?.invoke()
                 }

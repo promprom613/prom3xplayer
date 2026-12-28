@@ -132,6 +132,11 @@ object P3xTint {
                 v.trackTintList = ColorStateList(states, intArrayOf(accent, 0xFF202020.toInt()))
             }
         } else if (v is ImageView) {
+            if (v.id == R.id.queue_switch && v.getTag(R.id.p3x_tint) != accent) {
+                v.setTag(R.id.p3x_tint, accent)
+                (v.background?.mutate() as? GradientDrawable)
+                    ?.setStroke((2 * v.resources.displayMetrics.density).toInt(), accent)
+            }
             val tile = v.background
             if (v.tag == TILE && tile is GradientDrawable && v.getTag(R.id.p3x_tint) != accent) {
                 v.setTag(R.id.p3x_tint, accent)

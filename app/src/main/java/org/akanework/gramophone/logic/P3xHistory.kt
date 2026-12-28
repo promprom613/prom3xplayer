@@ -97,73 +97,165 @@ object P3xHistory {
             var current = 0
             var smartChips = 0
             var chipsBottom = 0
-            var turn: (Int) -> Unit = {}
+            var drag: (Float) -> Unit = {}
+            var release: (Float, Float) -> Unit = { _, _ -> }
+            var finish: () -> Unit = {}
             val pages = object : FrameLayout(a) {
                 private var x0 = 0f
                 private var y0 = 0f
                 private var armed = false
+                private var dragging = false
+                private var speed: android.view.VelocityTracker? = null
                 private val slop = android.view.ViewConfiguration.get(a).scaledTouchSlop
-                private fun sideways(e: android.view.MotionEvent) = armed &&
-                    kotlin.math.abs(e.x - x0) > 2 * slop &&
+
+                private fun track(e: android.view.MotionEvent) {
+                    // screen coordinates, so the moving page does not disturb the speed
+                    val m = android.view.MotionEvent.obtain(e)
+                    m.setLocation(e.rawX, e.rawY)
+                    speed?.addMovement(m)
+                    m.recycle()
+                }
+
+                private fun starts(e: android.view.MotionEvent) = armed &&
+                    kotlin.math.abs(e.x - x0) > slop &&
                     kotlin.math.abs(e.x - x0) > 1.5f * kotlin.math.abs(e.y - y0)
 
                 override fun onInterceptTouchEvent(e: android.view.MotionEvent): Boolean {
                     if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
+                        finish()
                         x0 = e.x
                         y0 = e.y
+                        dragging = false
+                        speed?.recycle()
+                        speed = android.view.VelocityTracker.obtain()
                         // the option chips scroll sideways themselves
                         armed = current == 1 || e.y > (if (current == 0) chipsBottom else smartChips)
-                        return false
                     }
-                    return e.actionMasked == android.view.MotionEvent.ACTION_MOVE && sideways(e)
+                    track(e)
+                    if (e.actionMasked == android.view.MotionEvent.ACTION_MOVE && starts(e)) {
+                        dragging = true
+                        parent?.requestDisallowInterceptTouchEvent(true)
+                        return true
+                    }
+                    return false
                 }
 
                 override fun onTouchEvent(e: android.view.MotionEvent): Boolean {
-                    if (e.actionMasked == android.view.MotionEvent.ACTION_UP && sideways(e))
-                        turn(current + if (e.x < x0) 1 else -1)
+                    if (e.actionMasked != android.view.MotionEvent.ACTION_DOWN) track(e)
+                    when (e.actionMasked) {
+                        android.view.MotionEvent.ACTION_MOVE -> {
+                            if (!dragging && starts(e)) dragging = true
+                            if (dragging) drag(e.x - x0)
+                        }
+                        android.view.MotionEvent.ACTION_UP,
+                        android.view.MotionEvent.ACTION_CANCEL -> if (dragging) {
+                            dragging = false
+                            speed?.computeCurrentVelocity(1000)
+                            val cancelled = e.actionMasked == android.view.MotionEvent.ACTION_CANCEL
+                            release(
+                                if (cancelled) 0f else e.x - x0,
+                                if (cancelled) 0f else speed?.xVelocity ?: 0f
+                            )
+                        }
+                    }
                     return true
                 }
             }
+            pages.outlineProvider = android.view.ViewOutlineProvider.BOUNDS
+            pages.clipToOutline = true
             val tabs = LinearLayout(a).apply { gravity = Gravity.BOTTOM }
             val historyTab = text(26f, Color.WHITE).apply { this.text = "History" }
-            val statsTab = text(20f, Color.GRAY).apply {
+            val statsTab = text(20f, Color.WHITE).apply {
                 this.text = "Stats"; setPadding(dp(20), 0, dp(12), 0)
             }
-            val smartTab = text(20f, Color.GRAY).apply {
+            val smartTab = text(20f, Color.WHITE).apply {
                 this.text = "Smart"; setPadding(dp(8), 0, dp(12), 0)
             }
             val heads = listOf(historyTab, statsTab, smartTab)
             val built = arrayOfNulls<View>(3)
             built[0] = historyPage
-            fun page(n: Int) {
-                if (n == current || n !in 0..2) return
-                val incoming = built[n] ?: (if (n == 1) P3xStatsPage.build(a) else P3xSmartPage.build(
-                    a, library.values.toList(), all, { smartChips = it }
-                )).also { built[n] = it; it.visibility = View.GONE; pages.addView(it) }
-                val outgoing = built[current]!!
-                val shift = pages.width * if (n > current) 0.25f else -0.25f
-                current = n
-                built.forEach { v ->
-                    v?.p3xCancel()
-                    if (v != null && v !== incoming && v !== outgoing) v.visibility = View.GONE
+            fun ready(n: Int): View = built[n] ?: (if (n == 1) P3xStatsPage.build(a) else P3xSmartPage.build(
+                a, library.values.toList(), all, { smartChips = it }
+            )).also { built[n] = it; it.visibility = View.INVISIBLE; pages.addView(it) }
+            var peer = -1
+            var offset = 0f
+            var settling: android.animation.ValueAnimator? = null
+            var done: (() -> Unit)? = null
+            // the selected tab is bright, and the light moves over with the finger
+            fun light(share: Float) = heads.forEachIndexed { i, t ->
+                t.alpha = 0.45f + 0.55f * when (i) {
+                    current -> 1f - share
+                    peer -> share
+                    else -> 0f
                 }
-                if (incoming.visibility != View.VISIBLE || incoming.alpha == 1f) {
-                    incoming.alpha = 0f
-                    incoming.translationX = shift
-                }
-                incoming.visibility = View.VISIBLE
-                incoming.p3xAnimate().alpha(1f).translationX(0f).setDuration(350L)
-                    .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
-                outgoing.p3xAnimate().alpha(0f).translationX(-shift).setDuration(350L)
-                    .setInterpolator(android.view.animation.DecelerateInterpolator())
-                    .withEndAction { outgoing.visibility = View.GONE }.start()
-                heads.forEachIndexed { i, t -> t.setTextColor(if (i == n) Color.WHITE else Color.GRAY) }
             }
-            turn = { page(it) }
+            fun place(x: Float) {
+                offset = x
+                val w = pages.width.toFloat()
+                built[current]?.translationX = x
+                if (peer >= 0) built[peer]?.translationX = x + if (peer > current) w else -w
+                light(if (w > 0f) (kotlin.math.abs(x) / w).coerceAtMost(1f) else 0f)
+            }
+            fun choose(n: Int) {
+                if (n == peer) return
+                if (peer >= 0) built[peer]?.visibility = View.INVISIBLE
+                peer = if (n in 0..2 && n != current) n else -1
+                if (peer >= 0) ready(peer).visibility = View.VISIBLE
+            }
+            fun settle(go: Boolean) {
+                val w = pages.width.toFloat()
+                val to = if (!go || peer < 0) 0f else if (peer > current) -w else w
+                done = {
+                    done = null
+                    val old = current
+                    if (go && peer >= 0) current = peer
+                    val hide = if (current == old) peer else old
+                    if (hide >= 0) built[hide]?.visibility = View.INVISIBLE
+                    built.forEach { it?.translationX = 0f }
+                    peer = -1
+                    offset = 0f
+                    light(0f)
+                }
+                val anim = android.animation.ValueAnimator.ofFloat(offset, to)
+                settling = anim
+                anim.duration = P3xAnim.ms(550L)
+                anim.interpolator = android.view.animation.DecelerateInterpolator()
+                anim.addUpdateListener {
+                    if (done == null) return@addUpdateListener
+                    place(it.animatedValue as Float)
+                    if (it.animatedFraction >= 1f) done?.invoke()
+                }
+                P3xAnim.start(anim, 550L)
+            }
+            finish = {
+                if (done != null) {
+                    P3xAnim.cancel(settling)
+                    done?.invoke()
+                }
+            }
+            drag = { dx ->
+                choose(current + if (dx < 0) 1 else -1)
+                // nothing further on: it only gives a little
+                place(if (peer >= 0) dx.coerceIn(-pages.width.toFloat(), pages.width.toFloat()) else dx * 0.25f)
+            }
+            release = { dx, v ->
+                val far = kotlin.math.abs(dx) > pages.width * 0.35f
+                val flick = kotlin.math.abs(v) > 600 * d && v * dx > 0
+                val back = kotlin.math.abs(v) > 600 * d && v * dx < 0
+                settle(peer >= 0 && !back && (far || flick))
+            }
             heads.forEachIndexed { i, t ->
-                t.setOnClickListener { page(i) }
+                t.setOnClickListener {
+                    finish()
+                    if (i != current) {
+                        choose(i)
+                        place(0f)
+                        settle(true)
+                    }
+                }
                 tabs.addView(t)
             }
+            light(0f)
             column.addView(tabs)
             pages.addView(historyPage)
             val list = ListView(a).apply { divider = null }
@@ -284,6 +376,8 @@ object P3xHistory {
             dialog.setContentView(root)
             dialog.show()
             dialog.window?.let { P3xTint.attach(it.decorView) }
+            // build the neighbour ahead of time, so the first swipe does not hitch
+            pages.postDelayed({ if (dialog.isShowing) ready(1) }, 400L)
         }
     }
 }
