@@ -147,9 +147,16 @@
             android:defaultValue="true"
             android:key="p3x_dtap"
             android:layout="@layout/preference_switch"
-            android:summary="Double tap beside the song title: left -10 s, right +10 s"
+            android:summary="Double tap beside the song title: left jumps back, right forward"
             android:title="Double-tap seeking"
             android:widgetLayout="@layout/preference_switch_widget"
+            app:iconSpaceReserved="false" />
+
+        <Preference
+            android:key="p3x_dtap_sec"
+            android:layout="@layout/preference_basic"
+            android:summary="2 to 40 seconds"
+            android:title="Double-tap jump length"
             app:iconSpaceReserved="false" />
 
         <SwitchPreferenceCompat

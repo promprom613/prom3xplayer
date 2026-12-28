@@ -22,6 +22,7 @@ class P3xSpectrum : BaseAudioProcessor() {
     private val twCos = FloatArray(N / 2) { cos(-2 * PI * it / N).toFloat() }
     private val twSin = FloatArray(N / 2) { sin(-2 * PI * it / N).toFloat() }
     private var filled = 0
+    private val scratch = ByteArray(BANDS)
     private var frames = 0L
     private var offsetUs = 0L
 
@@ -106,7 +107,7 @@ class P3xSpectrum : BaseAudioProcessor() {
             len *= 2
         }
         val rate = inputAudioFormat.sampleRate
-        val bands = ByteArray(BANDS)
+        val bands = scratch
         var lo = 50f
         val ratio = (14000f / 50f).pow(1f / BANDS)
         for (n in 0 until BANDS) {
@@ -135,7 +136,7 @@ class P3xSpectrum : BaseAudioProcessor() {
         const val BANDS = 32
         private const val SIZE = 1024
         private val times = LongArray(SIZE) { -1L }
-        private val data = arrayOfNulls<ByteArray>(SIZE)
+        private val data = Array(SIZE) { ByteArray(BANDS) }
         private var head = 0
 
         @Volatile
@@ -151,7 +152,7 @@ class P3xSpectrum : BaseAudioProcessor() {
         @Synchronized
         private fun store(ms: Long, bands: ByteArray) {
             times[head] = ms
-            data[head] = bands
+            bands.copyInto(data[head])
             head = (head + 1) % SIZE
         }
 
@@ -163,7 +164,7 @@ class P3xSpectrum : BaseAudioProcessor() {
                 val i = (head - back + SIZE) % SIZE
                 val t = times[i]
                 if (t >= 0 && t <= now && now - t < 150L) {
-                    val bands = data[i] ?: return false
+                    val bands = data[i]
                     for (n in out.indices) out[n] = bands[n] / 127f
                     return true
                 }

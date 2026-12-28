@@ -207,6 +207,7 @@ object P3xSelectionBar {
                         action = "Hide") {
                         P3xHidden.hide(a, ids)
                         P3xSelection.clear()
+                        P3xUndo.offer(a, "Hidden ${ids.size}") { P3xHidden.unhide(a, ids) }
                     }
                     true
                 }
@@ -233,7 +234,9 @@ object P3xSelectionBar {
                         .setTitle(R.string.delete)
                         .setMessage(a.getString(R.string.delete_really, "${items.size}"))
                         .setPositiveButton(R.string.delete) { _, _ ->
-                            res.invoke()
+                            P3xUndo.delete(a, items.map { it.mediaId }, "Deleted ${items.size}") {
+                                res.invoke()
+                            }
                             P3xSelection.clear()
                         }
                         .setNegativeButton(android.R.string.cancel) { _, _ -> }

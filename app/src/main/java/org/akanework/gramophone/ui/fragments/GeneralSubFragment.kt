@@ -166,10 +166,14 @@ class GeneralSubFragment : BaseFragment(true) {
                                             else org.akanework.gramophone.logic.P3xUndo.confirm(
                                                 ctx, "Remove this playlist cover?"
                                             ) {
-                                                org.akanework.gramophone.logic.PlaylistCovers
-                                                    .reset(ctx, pid)
-                                                org.akanework.gramophone.logic.PlaylistCovers
-                                                    .notifyChanged()
+                                                org.akanework.gramophone.logic.P3xUndo.offer(
+                                                    mainActivity.window.decorView as android.view.ViewGroup,
+                                                    "Cover removed", {}) {
+                                                    org.akanework.gramophone.logic.PlaylistCovers
+                                                        .reset(ctx, pid)
+                                                    org.akanework.gramophone.logic.PlaylistCovers
+                                                        .notifyChanged()
+                                                }
                                             }
                                         }
                                         .show()

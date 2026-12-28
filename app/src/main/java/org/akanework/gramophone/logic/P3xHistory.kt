@@ -243,8 +243,9 @@ object P3xHistory {
                 text = "Clear"
                 setOnClickListener {
                     P3xUndo.confirm(a, "Clear the whole play history?", action = "Clear") {
-                        prefs(a).edit().clear().apply()
                         dialog.dismiss()
+                        P3xUndo.offer(a.window.decorView as android.view.ViewGroup,
+                            "History cleared", {}) { prefs(a).edit().clear().apply() }
                     }
                 }
             }

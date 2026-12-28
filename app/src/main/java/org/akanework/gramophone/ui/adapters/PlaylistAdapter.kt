@@ -204,8 +204,11 @@ class PlaylistAdapter(
                         org.akanework.gramophone.logic.P3xUndo.confirm(
                             context, "Remove this playlist cover?"
                         ) {
-                            org.akanework.gramophone.logic.PlaylistCovers.reset(context, it)
-                            org.akanework.gramophone.logic.PlaylistCovers.notifyChanged()
+                            org.akanework.gramophone.logic.P3xUndo.offer(mainActivity.window.decorView as android.view.ViewGroup,
+                                "Cover removed", {}) {
+                                org.akanework.gramophone.logic.PlaylistCovers.reset(context, it)
+                                org.akanework.gramophone.logic.PlaylistCovers.notifyChanged()
+                            }
                         }
                     }
                 }
@@ -235,7 +238,7 @@ class PlaylistAdapter(
                                         )
                                     )
                                     .setPositiveButton(R.string.delete) { _, _ ->
-                                        res.invoke()
+                                        org.akanework.gramophone.logic.P3xUndo.delete(mainActivity, emptyList(), "Playlist deleted") { res.invoke() }
                                     }
                                     .setNegativeButton(android.R.string.cancel) { _, _ -> }
                                     .show()

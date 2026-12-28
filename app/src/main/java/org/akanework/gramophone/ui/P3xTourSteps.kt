@@ -79,7 +79,7 @@ internal object P3xTourSteps {
         f("f_player_menu", 5, R.string.p3x_tour_f_player_menu_t, R.string.p3x_tour_f_player_menu_b, P3xTourMocks.PLAYER, 2),
         f("f_lyrics", 5, R.string.p3x_tour_f_lyrics_t, R.string.p3x_tour_f_lyrics_b, P3xTourMocks.LYRICS),
         f("f_gestures", 5, R.string.p3x_tour_f_gestures_t, R.string.p3x_tour_f_gestures_b,
-            icon = R.drawable.ic_headphones, keys = listOf("p3x_dtap", "p3x_wave_full", "p3x_queue_warm")),
+            icon = R.drawable.ic_headphones, keys = listOf("p3x_dtap", "p3x_dtap_sec", "p3x_wave_full", "p3x_queue_warm")),
         f("f_history", 5, R.string.p3x_tour_f_history_t, R.string.p3x_tour_f_history_b,
             icon = R.drawable.ic_info),
         f("f_undo", 4, R.string.p3x_tour_f_undo_t, R.string.p3x_tour_f_undo_b,

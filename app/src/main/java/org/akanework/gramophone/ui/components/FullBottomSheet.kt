@@ -2279,7 +2279,9 @@ class FullBottomSheet
                 if (side == p3xTapSide && ev.eventTime - p3xTapTime < 350L) {
                     instance?.let { p ->
                         val end = if (p.duration > 0) p.duration else Long.MAX_VALUE
-                        p.seekTo((p.currentPosition + side * 10_000L).coerceIn(0L, end))
+                        val step = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+                            .getInt("p3x_dtap_sec", 10).coerceIn(2, 40) * 1000L
+                        p.seekTo((p.currentPosition + side * step).coerceIn(0L, end))
                     }
                     performHapticFeedback(android.view.HapticFeedbackConstants.CONTEXT_CLICK)
                     p3xTapTime = 0L

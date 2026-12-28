@@ -148,7 +148,7 @@ fun p3xSongMenu(mainActivity: MainActivity, item: MediaItem, popupMenu: PopupMen
                                         )
                                     )
                                     .setPositiveButton(R.string.delete) { _, _ ->
-                                        res.invoke()
+                                        org.akanework.gramophone.logic.P3xUndo.delete(mainActivity, listOf(item.mediaId), "Song deleted") { res.invoke() }
                                     }
                                     .setNegativeButton(android.R.string.cancel) { _, _ -> }
                                     .show()

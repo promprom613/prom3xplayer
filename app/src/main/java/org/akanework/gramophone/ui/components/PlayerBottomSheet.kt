@@ -128,11 +128,18 @@ class PlayerBottomSheet private constructor(
 
     /** An empty queue must never leave the (empty) player on screen, e.g. after power off. */
     fun hideIfEmpty() {
+        if ((instance?.mediaItemCount ?: 0) > 0) return
+        // a restored "open" player with nothing to play had hidden the library: bring it back
+        p3xShowBehind()
+        if (instance != null) p3xWasEmpty = true
         val b = standardBottomSheetBehavior ?: return
-        if ((instance?.mediaItemCount ?: 0) <= 0 && b.state != BottomSheetBehavior.STATE_HIDDEN) {
+        if (b.state != BottomSheetBehavior.STATE_HIDDEN) {
             b.state = BottomSheetBehavior.STATE_HIDDEN
         }
     }
+
+    /** the queue was empty: the next song starts in the mini player, not in a stale open one */
+    private var p3xWasEmpty = false
 
     fun open() {
         val b = standardBottomSheetBehavior ?: return
@@ -157,7 +164,8 @@ class PlayerBottomSheet private constructor(
 
     private val p3xHideRun = Runnable {
         if (standardBottomSheetBehavior?.state == BottomSheetBehavior.STATE_EXPANDED &&
-            fullPlayer.alpha >= 1f
+            fullPlayer.alpha >= 1f &&
+            visibility == View.VISIBLE && (instance?.mediaItemCount ?: 0) > 0
         ) {
             p3xBehindAlpha(0f)
             org.akanework.gramophone.logic.P3xPerf.mark("hide_behind")
@@ -236,6 +244,7 @@ class PlayerBottomSheet private constructor(
                 // settle a moment later: library hidden first, layers dropped one frame after
                 p3xSettleLater()
                 p3xHideBehindLater()
+                if (instance?.mediaItemCount == 0) post { hideIfEmpty() }
             } else {
                 p3xShowBehind()
                 removeCallbacks(p3xSettle)
@@ -516,6 +525,9 @@ class PlayerBottomSheet private constructor(
     ) {
         val shouldBeHidden = (instance?.mediaItemCount ?: 0) <= 0 || !visible
         visibility = if ((instance?.mediaItemCount ?: 0) > 0) VISIBLE else INVISIBLE
+        val hasSongs = (instance?.mediaItemCount ?: 0) > 0
+        val fromEmpty = p3xWasEmpty && hasSongs
+        if (hasSongs) p3xWasEmpty = false else hideIfEmpty()
         if ((instance?.mediaItemCount ?: 0) > 0)
             activity.findViewById<View>(R.id.idle_play)?.visibility = GONE
         CoroutineScope(Dispatchers.Main).launch {
@@ -525,7 +537,8 @@ class PlayerBottomSheet private constructor(
             doOnLayout {
                 val state = standardBottomSheetBehavior?.state
                 val newState = if (!shouldBeHidden) {
-                    if (state != BottomSheetBehavior.STATE_EXPANDED
+                    if (fromEmpty && state != BottomSheetBehavior.STATE_COLLAPSED ||
+                        state != BottomSheetBehavior.STATE_EXPANDED
                         && state != BottomSheetBehavior.STATE_COLLAPSED) {
                         BottomSheetBehavior.STATE_COLLAPSED
                     } else null
@@ -536,6 +549,9 @@ class PlayerBottomSheet private constructor(
                 // standardBottomSheetBehavior will be null
                 if (newState != null) {
                     standardBottomSheetBehavior?.state = newState
+                } else if (state == BottomSheetBehavior.STATE_EXPANDED) {
+                    // the controller can connect after the player was already restored open
+                    p3xHideBehindLater()
                 }
             }
         }

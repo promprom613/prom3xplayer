@@ -59,6 +59,28 @@ class BehaviorSettingsFragment : BasePreferenceFragment() {
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         setPreferencesFromResource(R.xml.settings_behavior, rootKey)
+        findPreference<androidx.preference.Preference>("p3x_dtap_sec")?.apply {
+            val prefs = preferenceManager.sharedPreferences!!
+            summary = "${prefs.getInt("p3x_dtap_sec", 10)} s"
+            setOnPreferenceClickListener {
+                val slider = com.google.android.material.slider.Slider(requireContext()).apply {
+                    valueFrom = 2f
+                    valueTo = 40f
+                    stepSize = 1f
+                    value = prefs.getInt("p3x_dtap_sec", 10).coerceIn(2, 40).toFloat()
+                    setLabelFormatter { "${it.toInt()} s" }
+                }
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(title)
+                    .setView(slider)
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        prefs.edit().putInt("p3x_dtap_sec", slider.value.toInt()).apply()
+                        summary = "${slider.value.toInt()} s"
+                    }
+                    .show()
+                true
+            }
+        }
         findPreference<androidx.preference.Preference>("p3x_xfade_length")?.setOnPreferenceClickListener {
             val prefs = preferenceManager.sharedPreferences!!
             val slider = com.google.android.material.slider.Slider(requireContext()).apply {

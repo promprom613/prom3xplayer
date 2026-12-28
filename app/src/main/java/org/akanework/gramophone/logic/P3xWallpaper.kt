@@ -48,6 +48,10 @@ object P3xWallpaper {
         }
     }
 
+    @Synchronized
+    private fun ready(uri: String, w: Int, h: Int): Bitmap? =
+        cached?.takeIf { key == "$uri|$w|$h|${P3xOpt.on("opt_wallpaper_light")}" }
+
     /** Settings screens: the library picture when one is chosen, else AMOLED black. */
     fun apply(a: Activity) {
         a.window.setBackgroundDrawable(ColorDrawable(Color.BLACK))
@@ -56,6 +60,10 @@ object P3xWallpaper {
         val uri = PreferenceManager.getDefaultSharedPreferences(a)
             .getString("main_bg_uri", null)?.takeIf { it.isNotEmpty() } ?: return
         val dm = a.resources.displayMetrics
+        ready(uri, dm.widthPixels, dm.heightPixels)?.let {
+            a.window.setBackgroundDrawable(Picture(a, it))
+            return
+        }
         Thread {
             val bmp = decode(a.applicationContext, Uri.parse(uri), dm.widthPixels, dm.heightPixels)
                 ?: return@Thread

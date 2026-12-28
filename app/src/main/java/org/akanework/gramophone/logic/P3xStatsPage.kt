@@ -111,8 +111,10 @@ object P3xStatsPage {
                 setPadding(0, dp(20), 0, dp(8))
                 setOnClickListener {
                     P3xUndo.confirm(c, "Erase all listening stats?", action = "Erase") {
-                        P3xStats.reset(c)
-                        fill()
+                        P3xUndo.offer(box.rootView as android.view.ViewGroup, "Stats erased", {}) {
+                            P3xStats.reset(c)
+                            fill()
+                        }
                     }
                 }
             })

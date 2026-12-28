@@ -122,7 +122,7 @@ class ArtistAdapter(
                                         )
                                     )
                                     .setPositiveButton(R.string.delete) { _, _ ->
-                                        res.invoke()
+                                        org.akanework.gramophone.logic.P3xUndo.delete(mainActivity, item.songList.map { it.mediaId }, "Artist deleted") { res.invoke() }
                                     }
                                     .setNegativeButton(android.R.string.cancel) { _, _ -> }
                                     .show()
