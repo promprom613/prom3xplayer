@@ -3,11 +3,16 @@ package org.akanework.gramophone.logic
 import android.app.Activity
 import android.app.Application
 import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.VectorDrawable
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
+import android.view.inspector.WindowInspector
+import android.widget.CheckedTextView
+import android.widget.CompoundButton
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.widget.SwitchCompat
@@ -29,6 +34,9 @@ object P3xTint {
 
     /** a text tagged with this is being colored by someone else right now */
     const val KEEP = "p3x_keep"
+
+    /** a rounded button whose frame follows the accent too */
+    const val TILE = "p3x_tile"
 
     private val roots = WeakHashMap<View, Boolean>()
 
@@ -55,16 +63,27 @@ object P3xTint {
             walk(root, P3xAccent.color)
             true
         }
+        // menus and dialogs are separate windows: when one takes focus, color it as well
+        val focus = ViewTreeObserver.OnWindowFocusChangeListener { focused ->
+            if (!focused && Build.VERSION.SDK_INT >= 29) root.post {
+                WindowInspector.getGlobalWindowViews().forEach { attach(it) }
+            }
+        }
         root.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
                 v.viewTreeObserver.addOnPreDrawListener(listener)
+                v.viewTreeObserver.addOnWindowFocusChangeListener(focus)
             }
 
             override fun onViewDetachedFromWindow(v: View) {
                 v.viewTreeObserver.removeOnPreDrawListener(listener)
+                v.viewTreeObserver.removeOnWindowFocusChangeListener(focus)
             }
         })
-        if (root.isAttachedToWindow) root.viewTreeObserver.addOnPreDrawListener(listener)
+        if (root.isAttachedToWindow) {
+            root.viewTreeObserver.addOnPreDrawListener(listener)
+            root.viewTreeObserver.addOnWindowFocusChangeListener(focus)
+        }
     }
 
     fun poke() {
@@ -87,8 +106,9 @@ object P3xTint {
             v.setCollapsedTitleTextColor(accent)
         }
         if (v is TextView) {
-            // a filled light button needs dark content to stay readable
-            val fill = (v as? MaterialButton)?.backgroundTintList?.defaultColor ?: 0
+            // only a filled text button (not an icon button) needs dark text to stay readable
+            val button = v as? MaterialButton
+            val fill = if (button != null && button.icon == null && button.text.isNotEmpty()) button.backgroundTintList?.defaultColor ?: 0 else 0
             val c = if ((fill ushr 24) > 128 && ColorUtils.calculateLuminance(fill) > 0.4)
                 0xFF000000.toInt() else accent
             val old = v.currentTextColor
@@ -96,9 +116,12 @@ object P3xTint {
                 val want = keepAlpha(old, c)
                 if (old != want) v.setTextColor(want)
             }
-            val compound = TextViewCompat.getCompoundDrawableTintList(v)
-            if (compound?.defaultColor != c && v.compoundDrawablesRelative.any { it != null })
+            if (TextViewCompat.getCompoundDrawableTintList(v)?.defaultColor != c)
                 TextViewCompat.setCompoundDrawableTintList(v, ColorStateList.valueOf(c))
+            if (v is CompoundButton && v !is SwitchCompat && v.buttonTintList?.defaultColor != accent)
+                v.buttonTintList = ColorStateList.valueOf(accent)
+            if (v is CheckedTextView && v.checkMarkTintList?.defaultColor != accent)
+                v.checkMarkTintList = ColorStateList.valueOf(accent)
             if (v is MaterialButton && v.icon != null && v.iconTint?.defaultColor != c)
                 v.iconTint = ColorStateList.valueOf(c)
             if (v is SwitchCompat && v.getTag(R.id.p3x_tint) != accent) {
@@ -108,10 +131,17 @@ object P3xTint {
                 v.trackTintList = ColorStateList(states, intArrayOf(accent, 0xFF202020.toInt()))
             }
         } else if (v is ImageView) {
+            val tile = v.background
+            if (v.tag == TILE && tile is GradientDrawable && v.getTag(R.id.p3x_tint) != accent) {
+                v.setTag(R.id.p3x_tint, accent)
+                tile.setColor((accent and 0x00FFFFFF) or 0x33000000)
+                tile.setStroke((2 * v.resources.displayMetrics.density).toInt(),
+                    (accent and 0x00FFFFFF) or (0x99 shl 24))
+            }
             // icons only (vectors), never cover pictures
             val icon = v.drawable
             if (icon is VectorDrawable &&
-                v.width <= 72 * v.resources.displayMetrics.density) {
+                v.width <= 140 * v.resources.displayMetrics.density) {
                 val old = v.imageTintList?.defaultColor ?: -1
                 if (old != LikedSongs.PINK && old != accent) v.imageTintList = ColorStateList.valueOf(accent)
             }

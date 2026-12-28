@@ -423,7 +423,15 @@ abstract class BaseAdapter<T : Any>(
             val dr = androidx.appcompat.content.res.AppCompatResources.getDrawable(context, R.drawable.p3x_l_badge)!!
             val px = (13 * context.resources.displayMetrics.density).toInt()
             dr.setBounds(0, 0, px, px)
-            sp.setSpan(android.text.style.ImageSpan(dr, android.text.style.ImageSpan.ALIGN_BASELINE),
+            sp.setSpan(object : android.text.style.ImageSpan(dr, android.text.style.ImageSpan.ALIGN_BASELINE) {
+                override fun draw(
+                    canvas: android.graphics.Canvas, text: CharSequence?, start: Int, end: Int,
+                    x: Float, top: Int, y: Int, bottom: Int, paint: android.graphics.Paint
+                ) {
+                    drawable.setTint(paint.color)
+                    super.draw(canvas, text, start, end, x, top, y, bottom, paint)
+                }
+            },
                 sp.length - 1, sp.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             holder.title.text = sp
         }

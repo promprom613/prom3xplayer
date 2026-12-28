@@ -176,6 +176,7 @@ class AdapterFragment : BaseFragment(null) {
                     setStroke((2 * d).toInt(), 0x99FFFFFF.toInt())
                 }
                 contentDescription = getString(R.string.create_playlist)
+                tag = org.akanework.gramophone.logic.P3xTint.TILE
                 visibility = View.GONE
                 setOnClickListener { pl.p3xCreatePlaylist() }
             }

@@ -140,12 +140,14 @@ class TransformableImageView @JvmOverloads constructor(
             super.onDraw(canvas)
             return
         }
-        // the bottom 18% melts into the blurred background
-        val top = height * 0.82f
+        // the bottom third melts into the blurred background, eased so no edge line shows
+        val top = height * 0.66f
         if (fadeHeight != height) {
             fadeHeight = height
             fadePaint.shader = android.graphics.LinearGradient(
-                0f, top, 0f, height.toFloat(), 0, 0xFF000000.toInt(),
+                0f, top, 0f, height.toFloat(),
+                intArrayOf(0, 0x17000000, 0x59000000, 0xA6000000.toInt(), 0xE8000000.toInt(), 0xFF000000.toInt()),
+                floatArrayOf(0f, 0.2f, 0.4f, 0.6f, 0.8f, 1f),
                 android.graphics.Shader.TileMode.CLAMP
             )
         }

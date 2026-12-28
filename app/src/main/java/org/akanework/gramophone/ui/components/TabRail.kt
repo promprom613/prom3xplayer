@@ -37,6 +37,7 @@ class TabRail @JvmOverloads constructor(
     private var selected = -1
     private val idleTint get() = org.akanework.gramophone.logic.P3xAccent.color
     private var shownAccent = 0
+    private var powerButton: View? = null
 
     fun p3xAccent(c: Int) {
         if (c == shownAccent) return
@@ -44,6 +45,7 @@ class TabRail @JvmOverloads constructor(
         circles.forEach { it.setColor(c) }
         for (i in 0 until childCount) {
             val v = getChildAt(i) as? ImageView ?: continue
+            if (v === powerButton) continue // power stays red
             val on = selected >= 0 && tabButtons.getOrNull(selected) === v
             v.imageTintList = ColorStateList.valueOf(if (on) onAccent() else c)
         }
@@ -118,6 +120,7 @@ class TabRail @JvmOverloads constructor(
             setBackgroundResource(R.drawable.bg_flat_ripple)
             setOnClickListener { org.akanework.gramophone.logic.P3xHistory.show(context) }
         }
+        powerButton = power
         addView(history, LayoutParams(buttonSize, buttonSize))
         addView(power, LayoutParams(buttonSize, buttonSize))
     }

@@ -749,6 +749,10 @@ class PlaylistQueueSheet(
             }
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int, payloads: List<Any?>) {
+            if (payloads.isNotEmpty() && payloads.all { it == "p3x_sel" }) {
+                p3xSelectable(holder, position)
+                return
+            }
             p3xBind(holder, position, payloads)
             p3xSelectable(holder, position)
             val playing = currentMediaItemIndex != null && position == currentMediaItemIndex
@@ -776,7 +780,7 @@ class PlaylistQueueSheet(
                 queueHead.visibility =
                     if (org.akanework.gramophone.logic.P3xSelection.items.isEmpty()) View.VISIBLE
                     else View.INVISIBLE
-                notifyItemRangeChanged(0, itemCount)
+                notifyItemRangeChanged(0, itemCount, "p3x_sel")
             }
         }
 

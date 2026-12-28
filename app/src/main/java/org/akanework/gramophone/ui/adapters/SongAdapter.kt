@@ -397,7 +397,7 @@ class SongAdapter(
 
     override fun p3xRefresh() {
         val n = getItemCount()
-        if (n > 0) notifyItemRangeChanged(0, n, false)
+        if (n > 0) notifyItemRangeChanged(0, n, "p3x_sel")
     }
 
     private fun p3xApplyDecor(holder: ViewHolder, position: Int) {
@@ -447,7 +447,7 @@ class SongAdapter(
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int, payloads: MutableList<Any>) {
-        p3xBind(holder, position, payloads)
+        if (payloads.isEmpty() || payloads.any { it != "p3x_sel" }) p3xBind(holder, position, payloads)
         p3xApplyDecor(holder, position)
     }
 

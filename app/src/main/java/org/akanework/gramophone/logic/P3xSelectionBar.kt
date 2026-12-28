@@ -90,7 +90,7 @@ object P3xSelectionBar {
         val d = a.resources.displayMetrics.density
         return ImageButton(a).apply {
             setImageResource(res)
-            setColorFilter(Color.WHITE)
+            imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
             setBackgroundColor(Color.TRANSPARENT)
             contentDescription = a.getString(desc)
             layoutParams = LinearLayout.LayoutParams((48 * d).toInt(), (48 * d).toInt())
