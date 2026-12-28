@@ -71,7 +71,14 @@ object P3xHistory {
                     all.groupBy { it[1] }.values
                         .map { g -> g[0].take(4) + g.size.toString() }
                         .sortedByDescending { it[4].toInt() }
-                else all.map { it.take(4) + "1" }
+                else ArrayList<List<String>>().also { out ->
+                    for (play in all) {
+                        val last = out.lastOrNull()
+                        if (last != null && last[1] == play[1])
+                            out[out.lastIndex] = last.take(4) + (last[4].toInt() + 1).toString()
+                        else out.add(play.take(4) + "1")
+                    }
+                }
             }
             build()
             // the same live background as the queue: the player's mirrored picture, same fade
@@ -100,6 +107,8 @@ object P3xHistory {
             var drag: (Float) -> Unit = {}
             var release: (Float, Float) -> Unit = { _, _ -> }
             var finish: () -> Unit = {}
+            // non-null when a page was caught mid-slide: its offset from the current page
+            var grab: () -> Float? = { null }
             val pages = object : FrameLayout(a) {
                 private var x0 = 0f
                 private var y0 = 0f
@@ -122,14 +131,20 @@ object P3xHistory {
 
                 override fun onInterceptTouchEvent(e: android.view.MotionEvent): Boolean {
                     if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) {
-                        finish()
-                        x0 = e.x
+                        val caught = grab()
+                        x0 = e.x - (caught ?: 0f)
                         y0 = e.y
-                        dragging = false
+                        dragging = caught != null
                         speed?.recycle()
                         speed = android.view.VelocityTracker.obtain()
                         // the option chips scroll sideways themselves
-                        armed = current == 1 || e.y > (if (current == 0) chipsBottom else smartChips)
+                        armed = dragging ||
+                            current == 1 || e.y > (if (current == 0) chipsBottom else smartChips)
+                        if (dragging) {
+                            track(e)
+                            parent?.requestDisallowInterceptTouchEvent(true)
+                            return true
+                        }
                     }
                     track(e)
                     if (e.actionMasked == android.view.MotionEvent.ACTION_MOVE && starts(e)) {
@@ -227,6 +242,22 @@ object P3xHistory {
                 }
                 P3xAnim.start(anim, 550L)
             }
+            grab = {
+                if (done == null) null else {
+                    done = null
+                    P3xAnim.cancel(settling)
+                    val w = pages.width.toFloat()
+                    // past halfway the incoming page counts as the current one
+                    if (peer >= 0 && kotlin.math.abs(offset) > w / 2) {
+                        val shift = if (peer > current) w else -w
+                        val old = current
+                        current = peer
+                        peer = old
+                        place(offset + shift)
+                    }
+                    offset
+                }
+            }
             finish = {
                 if (done != null) {
                     P3xAnim.cancel(settling)
@@ -304,7 +335,8 @@ object P3xHistory {
                         else DateUtils.getRelativeTimeSpanString(at)
                     (lines.getChildAt(0) as TextView).text = p[2]
                     (lines.getChildAt(1) as TextView).text =
-                        if (op.getBoolean("top", false)) "${p[3]}  •  ${p[4]} plays" else "${p[3]}  •  $time"
+                        if (op.getBoolean("top", false)) "${p[3]}  •  ${p[4]} plays"
+                        else if (p[4] != "1") "${p[3]}  •  $time  •  ${p[4]}×" else "${p[3]}  •  $time"
                     if (covers) {
                         val id = p[1].filter { it.isDigit() }.toLongOrNull()
                         cover.load(library[p[1]]?.mediaMetadata?.artworkUri) {

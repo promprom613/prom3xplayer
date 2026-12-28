@@ -803,13 +803,29 @@ class PlaylistQueueSheet(
             }
         }
 
+        private fun p3xHandleRight(holder: ViewHolder) {
+            val parent = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.PARENT_ID
+            val unset = androidx.constraintlayout.widget.ConstraintLayout.LayoutParams.UNSET
+            val handle = holder.dragHandle
+            val lp = handle.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+            if (lp.endToEnd == R.id.more) return
+            lp.startToStart = R.id.more
+            lp.endToEnd = R.id.more
+            handle.layoutParams = lp
+            val side = (10 * handle.resources.displayMetrics.density).toInt()
+            handle.setPaddingRelative(side, handle.paddingTop, side, handle.paddingBottom)
+            val cover = holder.itemView.findViewById<View>(R.id.coverCardView)
+            val c = cover.layoutParams as androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+            c.startToEnd = unset
+            c.startToStart = parent
+            cover.layoutParams = c
+        }
+
         private fun p3xBind(holder: ViewHolder, position: Int, payloads: List<Any?>) {
             holder.dragHandle.visibility = if (mqState!!.isDetached()) View.GONE else View.VISIBLE
-            holder.closeButton.visibility = View.GONE
-            // no button at the end any more (swipe removes): keep titles off the screen edge
-            val row = holder.itemView
-            row.setPaddingRelative(row.paddingStart, row.paddingTop,
-                (16 * row.resources.displayMetrics.density).toInt(), row.paddingBottom)
+            // swiping removes, so the drag handle takes the place of the old X button
+            holder.closeButton.visibility = View.INVISIBLE
+            p3xHandleRight(holder)
             if (payloads.isNotEmpty()) {
                 if (payloads.none { it is Boolean && it }) {
                     holder.nowPlaying.drawable?.level =
@@ -846,11 +862,7 @@ class PlaylistQueueSheet(
             holder.nowPlaying.setImageDrawable(null)
             holder.nowPlaying.visibility = View.GONE
             holder.dragHandle.visibility = if (mqState!!.isDetached()) View.GONE else View.VISIBLE
-            holder.closeButton.visibility = View.GONE
-            // no button at the end any more (swipe removes): keep titles off the screen edge
-            val row = holder.itemView
-            row.setPaddingRelative(row.paddingStart, row.paddingTop,
-                (16 * row.resources.displayMetrics.density).toInt(), row.paddingBottom)
+            holder.closeButton.visibility = View.INVISIBLE
             super.onViewRecycled(holder)
         }
 

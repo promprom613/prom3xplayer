@@ -143,6 +143,22 @@ abstract class EditSongAdapter(
             return false
         }
 
+        /** Held near the top or bottom: starts brisk and gets fast within a second. */
+        override fun interpolateOutOfBoundsScroll(
+            recyclerView: RecyclerView,
+            viewSize: Int,
+            viewSizeOutOfBounds: Int,
+            totalSize: Int,
+            msSinceStartScroll: Long
+        ): Int {
+            if (viewSizeOutOfBounds == 0) return 0
+            val d = recyclerView.resources.displayMetrics.density
+            val depth = (kotlin.math.abs(viewSizeOutOfBounds).toFloat() / viewSize).coerceIn(0.25f, 1f)
+            val ramp = (msSinceStartScroll / 1000f).coerceIn(0f, 1f)
+            val step = ((10 + 34 * ramp) * depth * d).toInt().coerceAtLeast(1)
+            return if (viewSizeOutOfBounds > 0) step else -step
+        }
+
         override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
             val vhBap = viewHolder.bindingAdapterPosition
             if (vhBap != RecyclerView.NO_POSITION) {
